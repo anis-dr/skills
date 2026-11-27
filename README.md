@@ -55,6 +55,7 @@ Add `-g` to install into your user folder instead of the current project. Not su
 - [reflect](skills/engineering/reflect/SKILL.md): Mine the active transcript for durable learnings and route each to a concrete edit on an existing skill.
 - [retro](skills/engineering/retro/SKILL.md): Conduct a retrospective on a coding session.
 - [setup-matt-pocock-skills](skills/engineering/setup-matt-pocock-skills/SKILL.md): Configure a repo for the skills
+- [setup-traits](skills/engineering/setup-traits/SKILL.md): Install Traits and its MCP server in a project
 - [sharpen](skills/engineering/sharpen/SKILL.md): Make a task deeper, not bigger, then rewrite the prompt.
 - [statechart](skills/engineering/statechart/SKILL.md): Check a TLA+ model of a system that moves between states, such as a product flow, a protocol, or a service, and draw it as a Mermaid statechart.
 - [swarm](skills/engineering/swarm/SKILL.md): Fan out N parallel workers, drain them, and return one report.
@@ -83,6 +84,7 @@ Add `-g` to install into your user folder instead of the current project. Not su
 - [diagnosing-bugs](skills/engineering/diagnosing-bugs/SKILL.md): Diagnose hard bugs and regressions
 - [domain-modeling](skills/engineering/domain-modeling/SKILL.md): Build and sharpen a domain model
 - [drizzle-postgres](skills/engineering/drizzle-postgres/SKILL.md): Drizzle bulk params, migration merges, baselines
+- [effect-ai](skills/engineering/effect-ai/SKILL.md): AI features and typed RPC with Effect
 - [effect-ts](skills/engineering/effect-ts/SKILL.md): Use this skill when setting up a repository that uses the Effect Typescript library.
 - [estimate](skills/engineering/estimate/SKILL.md): Ranged, calibrated estimates for agent runs, tickets and quotes
 - [fable-5-2-prompt-audit](skills/engineering/fable-5-2-prompt-audit/SKILL.md): Audit the prompts and instructions in a project for lines written for earlier Claude models that Anthropic says to reconsider on Claude Fable 5.2: standing delegation rules, token budgets written into the prompt, harness code that edits earlier turns, "treat that answer as done" lines, think-less instructions, hard style limits, and cautions that have piled up in notes and memory.

@@ -894,6 +894,16 @@
     "mode": "ours"
   },
   {
+    "name": "effect-ai",
+    "bucket": "engineering",
+    "mode": "ours"
+  },
+  {
+    "name": "setup-traits",
+    "bucket": "engineering",
+    "mode": "ours"
+  },
+  {
     "name": "rds-snapshot-dump",
     "bucket": "engineering",
     "mode": "ours"

@@ -16,6 +16,10 @@ Before implementing Effect-heavy code:
 3. Prefer the installed Effect package over old Effect v2/v3 memory: call the Skill tool with "effect-ts", then read `node_modules/effect/AGENTS.md` and the installed `node_modules/effect/src` for current APIs and examples.
 4. If a source file referenced by instructions is missing, say so and continue with available local examples.
 
+## Advanced patterns
+
+When the same tag, mapping or wiring repeats across files, or a stored effect, file write or HTTP error is fragile, read [advanced-patterns.md](references/advanced-patterns.md). It covers service factories, layers as plugins, capability tags, carried context and the Scope trap, self-rendering errors, atomic writes, variant schemas, a shared env, layers that register, one memoMap across runtimes and correlating requests with `Deferred`.
+
 ## Simplification rule
 
 Ask these before adding machinery:

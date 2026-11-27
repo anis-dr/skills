@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup Traits"
+  short_description: "Install Traits and its MCP server in a project"
+policy:
+  allow_implicit_invocation: false

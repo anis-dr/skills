@@ -1,0 +1,3 @@
+interface:
+  display_name: "Effect AI"
+  short_description: "AI features and typed RPC with Effect"
