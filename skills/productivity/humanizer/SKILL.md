@@ -14,6 +14,11 @@ metadata:
 
 Rewrite AI-sounding text so it reads like the writer, not a chatbot. Keep what it says.
 
+## Which branch applies
+
+- **Message:** the text is addressed to a named person or channel (Slack message, ClickUp comment, email, PR reply), whether you drafted it or the user pasted it. You must finish the steps in [references/message.md](references/message.md) before step 1 of "How to work". There, what the reader needs overrides "Keep what it says".
+- **Any other text** (pasted prose, a named file, a document): follow this file alone and keep every claim.
+
 ## Why AI text sounds the way it does
 
 A language model writes whatever is most likely to come next, so by default it makes the choice that fits the widest range of readers and subjects. A person chooses for one reader and one subject, so their choices are uneven and specific. Every pattern below is one form of the default choice:

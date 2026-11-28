@@ -1,0 +1,34 @@
+diff --git a/SKILL.md b/SKILL.md
+index bc51a89..f001902 100644
+--- a/SKILL.md
++++ b/SKILL.md
+@@ -14,6 +14,11 @@ metadata:
+ 
+ Rewrite AI-sounding text so it reads like the writer, not a chatbot. Keep what it says.
+ 
++## Which branch applies
++
++- **Message:** the text is addressed to a named person or channel (Slack message, ClickUp comment, email, PR reply), whether you drafted it or the user pasted it. You must finish the steps in [references/message.md](references/message.md) before step 1 of "How to work". There, what the reader needs overrides "Keep what it says".
++- **Any other text** (pasted prose, a named file, a document): follow this file alone and keep every claim.
++
+ ## Why AI text sounds the way it does
+ 
+ A language model writes whatever is most likely to come next, so by default it makes the choice that fits the widest range of readers and subjects. A person chooses for one reader and one subject, so their choices are uneven and specific. Every pattern below is one form of the default choice:
+diff --git a/references/message.md b/references/message.md
+new file mode 100644
+index 0000000..aa6d53e
+--- /dev/null
++++ b/references/message.md
+@@ -0,0 +1,12 @@
++# Message branch
++
++A message has one reader: a named person or channel, in a Slack message, ClickUp comment, email, or PR reply. Finish these steps in order, then run steps 1 to 4 of "How to work" in `SKILL.md` on what remains.
++
++1. **Name the reader.** Write one line: who reads this, and what they already know. Take it from the thread or the user's request. When neither says what they know, treat them as outside the codebase. Done when the line names the reader and says whether they know the codebase.
++2. **Keep what the reader acts on.** Keep a claim only when this reader needs it to act or decide. This overrides "Keep every supported claim" in `SKILL.md`: cut a true claim the reader does not need. Done when you can say, for each claim left, what the reader does or decides with it.
++3. **Use the reader's words.** Use terms the reader has used or been told. For a reader outside the codebase, name what changed for them (the page, the feature, the date) where the draft has a file path, function name, or internal tool name. Mention hours spent or ticket mechanics only when the reader asked for them. Done when every term left is one this reader already has.
++4. **Send how-it-works to a diagram.** When the reader needs to know how a system works, call the Skill tool with "show-me" for a diagram, and keep one sentence in the message that says what the diagram shows. Done when that sentence is the only place the message explains a mechanism.
++5. **Fit five lines.** Count sentences and list items. Above five, cut the claim the reader needs least and count again, unless the user asked for a longer message. Done when the count is five or fewer, or the length the user asked for.
++6. **List the cuts.** In every return mode, add one line below the message and outside it: `Cut: <each thing removed>`, so the user can ask for any of it back. Done when every claim cut in steps 2 to 5 is on that line.
++
++In step 3 of "How to work", the cuts on that line are deliberate. Check every kept fact, name, number, and date against the draft as usual.
