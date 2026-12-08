@@ -1,56 +1,140 @@
 ---
-type: design
-eyebrow: "technical-html · Interactive example"
-lede: "A `.svx` document: Markdown with Svelte in it. The page is prerendered, so it reads with JavaScript off, and the parts below that react hydrate when it is on."
-meta: "21 Oct 2026 · built with `scripts/build.ts` from `assets/examples/interactive.svx` · the retry policy is an example, not a real service"
+eyebrow: "technical-html · Interactive explainer"
+lede: "Doubling the wait between retries spaces out failures, but synchronized clients still wake up together and crush the recovering server. Watch the thundering herd form, then dissolve it with jitter."
+meta: "9 Dec 2026 · built from `assets/examples/interactive.svx` · interactive Svelte 5, Tailwind CSS and shadcn-svelte inside the house vertical grid"
 toc: false
 ---
 
 <script lang="ts">
-  import Backoff from "./Backoff.svelte";
+  import * as Tabs from "$ui/tabs";
+  import Backoff, { type Strategy } from "./Backoff.svelte";
 
-  // A document has one <script>. State for the controls below lives here.
-  let attempts = $state(4);
+  // Shared state across the simulator and the retry-window diagram below.
+  let strategy = $state<Strategy>("exponential");
   let base = $state(1);
+
+  const WINDOW_MAX = 12;
+  const STRATEGY_LABELS: Record<Strategy, { tab: string; full: string }> = {
+    fixed: { tab: "Fixed", full: "Fixed interval (no jitter)" },
+    exponential: { tab: "Exp (none)", full: "Exponential backoff (no jitter)" },
+    equal: { tab: "Exp + equal", full: "Exponential backoff + equal jitter" },
+    full: { tab: "Exp + full", full: "Exponential backoff + full jitter" },
+  };
+
+  const windows = $derived(
+    [0, 1, 2, 3].map((n) => {
+      const cap = Math.min(WINDOW_MAX, base * 2 ** n);
+      if (strategy === "fixed") return { n: n + 1, min: base, max: base, cap: base };
+      if (strategy === "exponential") return { n: n + 1, min: cap, max: cap, cap };
+      if (strategy === "equal") return { n: n + 1, min: cap / 2, max: cap, cap };
+      return { n: n + 1, min: 0, max: cap, cap };
+    }),
+  );
+
+  const WX = (s: number) => 84 + (s / WINDOW_MAX) * 536;
 </script>
 
-# Retries with exponential backoff
+# Why exponential backoff still melts servers
 
-## The policy
+## The thundering herd
 
-A client that gets a `503` waits, then tries again. Each wait doubles, so a service that is down for a minute sees a few retries, not a flood. Two numbers set the policy: how many retries, and the first wait.
+When an upstream service drops for two seconds, every in-flight caller gets a `503` at nearly the same instant. Plain exponential backoff doubles each caller's wait (`1 s`, `2 s`, `4 s`, `8 s`), which lowers the *average* request rate, yet leaves all 20 callers synchronized. The moment the server comes back, every caller wakes up on the same tick, blows past capacity, and triggers another wave of `503` overload drops [@aws].
 
-<div class="controls">
-  <label>Retries <input type="range" min="1" max="8" bind:value={attempts} /> <output>{attempts}</output></label>
-  <label>First wait (s) <input type="range" min="1" max="5" bind:value={base} /> <output>{base}</output></label>
+Switch between **Exp · no jitter** and **Exp · full jitter** below, or hit **Simulate** to watch 20 clients retry against a server that accepts 6 requests per half-second [@backoff].
+
+<Backoff bind:strategy bind:base />
+
+Notice two things when you switch from **Exp · no jitter** to **Exp · full jitter**:
+
+- **Peak load collapses below capacity.** Instead of 20 clients colliding at `3.0 s` and dropping 14 requests, retries smear across the window so nearly every request succeeds on first contact after recovery.
+- **Tail recovery gets faster, not slower.** Because plain exponential backoff pushes overloaded clients into 4-second and 8-second waits, spreading retries early recovers the whole fleet in a fraction of the time.
+
+## Why the wait distribution matters
+
+The difference comes down to where each client can land inside attempt `n`'s window `[0, min(cap, base × 2ⁿ)]`. Deterministic policies concentrate 100% of probability mass at a single spike; jitter turns that spike into a flat band [@interactive].
+
+<div class="my-6 rounded-[var(--radius)] border border-border bg-card p-5">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <div class="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Wait probability window</div>
+      <div class="text-sm font-medium text-foreground">{STRATEGY_LABELS[strategy].full} · base {base.toFixed(1)} s · cap 12 s</div>
+    </div>
+    <Tabs.Root bind:value={strategy}>
+      <Tabs.List>
+        {#each (["fixed", "exponential", "equal", "full"] as const) as s (s)}
+          <Tabs.Trigger value={s}>{STRATEGY_LABELS[s].tab}</Tabs.Trigger>
+        {/each}
+      </Tabs.List>
+    </Tabs.Root>
+  </div>
+
+  <svg viewBox="0 0 650 144" class="w-full" role="img" aria-label="Wait interval distribution for attempts 1 to 4 under the selected strategy">
+    {#each [0, 2, 4, 6, 8, 10, 12] as sec (sec)}
+      <line x1={WX(sec)} y1="12" x2={WX(sec)} y2="116" stroke="var(--line)" stroke-width="0.75" opacity="0.7" />
+      <text x={WX(sec)} y="134" text-anchor="middle" fill="var(--muted)" font-size="10" font-family="var(--mono)">{sec}s</text>
+    {/each}
+
+    {#each windows as row, idx (row.n)}
+      {@const y = 26 + idx * 26}
+      {@const isPoint = row.min === row.max}
+      <text x="72" y={y + 4} text-anchor="end" fill="var(--muted)" font-size="11" font-family="var(--mono)">Attempt {row.n}</text>
+      <line x1={WX(0)} y1={y} x2={WX(WINDOW_MAX)} y2={y} stroke="var(--line)" stroke-width="1" opacity="0.55" />
+
+      {#if isPoint}
+        <line x1={WX(0)} y1={y} x2={WX(row.max)} y2={y} stroke="var(--red)" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.45" />
+        <line x1={WX(row.max)} y1={y - 9} x2={WX(row.max)} y2={y + 9} stroke="var(--red)" stroke-width="3" stroke-linecap="round" />
+        <text x={WX(row.max) + 8} y={y + 4} fill="var(--red)" font-size="10" font-weight="600" font-family="var(--mono)">
+          {row.max.toFixed(1)}s spike
+        </text>
+      {:else}
+        <rect
+          x={WX(row.min)}
+          y={y - 8}
+          width={Math.max(4, WX(row.max) - WX(row.min))}
+          height="16"
+          rx="4"
+          fill={strategy === "full" ? "var(--green-bg)" : "var(--blue-bg)"}
+          stroke={strategy === "full" ? "var(--green)" : "var(--blue)"}
+          stroke-width="1.25"
+        />
+        <text
+          x={Math.min(614, WX(row.max) + 8)}
+          y={y + 4}
+          fill={strategy === "full" ? "var(--green)" : "var(--blue)"}
+          font-size="10"
+          font-weight="600"
+          font-family="var(--mono)"
+        >
+          [{row.min.toFixed(1)}, {row.max.toFixed(1)}]s
+        </text>
+      {/if}
+    {/each}
+  </svg>
 </div>
 
-<Backoff {attempts} {base} />
-
-The table comes from `Backoff.svelte`, a component next to this document [@backoff]. The two sliders and their state are written inline, in this file [@interactive].
-
 > [!NOTE]
-> Without JavaScript the sliders do not move, and the table shows the prerendered policy: 4 retries from 1 s. Every other part of the page is plain HTML.
+> The simulator above uses a seeded random generator so the prerendered HTML matches client hydration identically. With JavaScript disabled, readers still see the full synchronized spike chart, client swimlanes, wait distribution, and 4-strategy scoreboard.
 
-## The change
+## The three-line fix
 
-The policy lives in one function, and the client calls it. This git diff touches two files, so it renders as one block with a unified and split switch [@reference]. The switch needs JavaScript; without it the diff stays unified.
+Switching a retry helper from bare exponential backoff to capped full jitter takes one `Math.min` and one `Math.random` call [@reference]. This multi-file git diff renders with a unified and split toggle.
 
 ```diff
 diff --git a/src/retry.ts b/src/retry.ts
 index 3f1a2c4..8d0e9b7 100644
 --- a/src/retry.ts
 +++ b/src/retry.ts
-@@ -1,10 +1,10 @@
+@@ -1,10 +1,11 @@
 -export async function retry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
-+export async function retry<T>(run: () => Promise<T>, attempts = 4, base = 1000): Promise<T> {
++export async function retry<T>(run: () => Promise<T>, attempts = 5, baseMs = 1000, capMs = 12000): Promise<T> {
    for (let i = 0; ; i++) {
      try {
        return await run();
      } catch (error) {
        if (i >= attempts) throw error;
--      await sleep(1000);
-+      await sleep(base * 2 ** i);
+-      await sleep(1000 * 2 ** i);
++      const ceil = Math.min(capMs, baseMs * 2 ** i);
++      await sleep(Math.random() * ceil);
      }
    }
  }
@@ -60,13 +144,6 @@ index 51b7a0e..c2d4f19 100644
 +++ b/src/client.ts
 @@ -12,2 +12,2 @@ export function getOrder(id: string) {
 -  return retry(() => fetchJson(`/orders/${id}`));
-+  return retry(() => fetchJson(`/orders/${id}`), 4, 1000);
++  return retry(() => fetchJson(`/orders/${id}`), 5, 1000, 12000);
  }
 ```
-
-<style>
-  .controls { display: grid; gap: 10px; margin: 24px 0 4px; padding: 16px 20px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
-  .controls label { display: grid; grid-template-columns: 9em 1fr 2ch; gap: 12px; align-items: center; font-size: 14px; color: var(--muted); }
-  .controls input { accent-color: var(--blue); }
-  .controls output { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
-</style>

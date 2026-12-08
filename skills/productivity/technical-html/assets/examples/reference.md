@@ -1,8 +1,7 @@
 ---
-type: reference
 eyebrow: "technical-html · Reference"
 lede: "Every piece of syntax that `scripts/build.ts` reads in a `.md` or `.svx` document, what it renders to, and every condition that stops a build."
-meta: "21 Oct 2026 · matches `scripts/build.ts`, `app/plugins/` and `assets/style.css` in the technical-html skill"
+meta: "9 Dec 2026 · matches `scripts/build.ts`, `app/plugins/` and `assets/style.css` in the technical-html skill"
 toc: true
 ---
 
@@ -41,41 +40,42 @@ Frontmatter is optional YAML between two `---` lines at the very top of the file
 
 ```yaml
 ---
-type: status
-eyebrow: "acme-api · Status report"
+eyebrow: "acme-api · Migration update"
 lede: "Where the v2 migration stands and what blocks the cutover."
 meta: "16 Oct 2026 · checked against `main` · [runbook](https://example.com/runbook)"
 stats:
   - { value: "7 of 9", label: "endpoints on v2", tone: good }
   - { value: "2", label: "endpoints still on v1", tone: gap }
+width: normal
 toc: auto
 ---
 ```
 
 | Field | Value | Default | Renders as |
 |---|---|---|---|
-| `type` | `status`, `design`, `how-to` or `reference` | None: `<body>` has no class | `<body class="doc-status">` and so on |
+| `title` | Plain text | First `#` heading | `<title>` fallback when the page uses a custom header instead of a Markdown `#` heading |
 | `eyebrow` | Plain text | None | `<p class="eyebrow">` above the title |
 | `lede` | Inline Markdown | None | `<p class="lede">` under the title |
 | `meta` | Inline Markdown | None | `<p class="meta">` under the lede |
-| `stats` | List of 2 to 4 cards | No cards | `<div class="stats">` with one `<div class="stat">` per card |
+| `stats` | List of cards | No cards | `<div class="stats">` with one `<div class="stat">` per card |
 | `stats[].value` | Plain text or a number | Required | `<b>` in the card |
 | `stats[].label` | Inline Markdown | Required | `<span>` in the card |
 | `stats[].tone` | `good`, `gap`, `wait` or `none` | `none` | Card class: green, red, amber or neutral |
+| `width` | `normal` or `wide` | `normal` | `784px` reading column (`normal`), or `1040px` (`wide`, `<body class="doc-wide">`) |
 | `bibliography` | A path to a BibTeX file, relative to the document | `<doc>.bib` beside the document, if it exists | The Sources section; see [Citations](#citations) |
 | `toc` | `auto`, `true` or `false` | `auto` | `<nav class="toc">` listing every `##` heading. `auto` shows it when the page has 4 or more. |
 
 ## Title and headings
 
-The first `#` heading is the page title. The build moves it into `<header class="doc-header">` together with the eyebrow, lede, meta and stats, and copies its text into `<title>`. A file with no `#` heading does not build.
+The first `#` heading is the page title. The build moves it into `<header class="doc-header">` together with the eyebrow, lede, meta and stats, and copies its text into `<title>`. If you build a custom hero header without a Markdown `#` heading, set frontmatter `title` so `<title>` is populated.
 
 Every other heading gets an `id` made from its text. The table of contents links to the `##` headings only, so `###` headings never appear in it.
 
 ## Diagrams
 
-A fenced block with the language `d2` becomes a diagram. After the language it carries a label, `#fig:<name>`, made of letters, digits, `-` and `_`. The paragraph after the closing fence must be entirely italic: it becomes the caption. The caption names the figure, like a title: at most 10 words and no full stop. If the reader needs help with the arrows, explain them in a normal paragraph before or after the diagram.
+A fenced block with the language `d2` renders with TALA and inlines as SVG. Adding `#fig:<name>` after `d2` (letters, digits, `-` and `_`) gives the diagram an `id` and auto-numbers it (`Figure 1`, `Figure 2`, ...) in document order so prose can link to it with `[@fig:<name>]`. An italic-only paragraph immediately after the closing fence becomes its `<figcaption>`. Both the label and the caption are optional.
 
-The build numbers diagrams from 1 in document order. The prose refers to each one with `[@fig:<name>]`, written like a citation, and the build replaces it with a link reading "Figure N". A reference may come before its figure. Every figure needs at least one reference, and a figure number typed by hand fails the build, so adding a figure never leaves a stale number.
+Custom inline SVGs, animated SVGs, Canvas and interactive Svelte visuals are first-class alternatives when a D2 box-and-arrow layout is not the clearest medium. Style them with Tailwind's mapped house tokens or the house CSS variables so they work in both light and dark modes, and keep them aligned to the document's single vertical grid (use frontmatter `width: wide` if the whole page needs a `1040px` column).
 
 ````markdown
 [@fig:order] shows the write and its confirmation.
@@ -349,7 +349,7 @@ An inline code span that holds the word `status`, a colon and a kind becomes a p
 | `here` | We are here | Blue | `status:here` |
 | `partly` with a custom label | The text after the kind | Amber | `status:partly Weekly only` |
 
-Renders as `<span class="pill built">Built</span>`. Pills work in paragraphs, list items, table cells and the frontmatter `lede`, `meta` and stat labels. Inside a fenced code block the text stays literal. An unknown kind fails the build.
+Renders as `<span class="pill built">Built</span>`. Pills work in paragraphs, list items, table cells and the frontmatter `lede`, `meta` and stat labels. Inside a fenced code block the text stays literal, and an inline code span with any other `status:*` value (such as `` `status:200` `` or `` `status:open` ``) stays plain code.
 
 ## Fenced divs
 
@@ -457,16 +457,17 @@ A `.svx` document is the same Markdown with Svelte allowed in it: every rule abo
 |---|---|
 | `<script>` | At most one instance `<script lang="ts">`, anywhere at the top level. It holds imports and state for the whole document. A second one fails the build. |
 | Components | Write them inline as Svelte markup, or import a `.svelte` file with a path relative to the document, such as `import Backoff from "./Backoff.svelte"`. Leave a blank line around Markdown inside a component. |
-| `<style>` | One `<style>`, scoped to the markup in this document. Use the house variables, such as `var(--line)`, `var(--paper)`, `var(--radius)` and `var(--blue)`, so the part follows light and dark. |
+| `<style>` | One `<style>`, scoped to the markup in this document. Because CSS layers run `theme, base, house, components, utilities`, Tailwind classes and scoped styles override house defaults cleanly. Use Tailwind semantic tokens or house CSS variables (`var(--line)`, `var(--paper)`, `var(--radius)`, `var(--blue)`) so the part follows light and dark. |
+| Tailwind and shadcn-svelte | Tailwind CSS v4 utilities work in `.md`, `.svx` and imported `.svelte` files (scanned per document so unused utilities are omitted). Bundled shadcn-svelte components are available via `$ui/<name>` (`accordion`, `alert`, `badge`, `button`, `card`, `checkbox`, `dialog`, `input`, `label`, `popover`, `progress`, `select`, `separator`, `slider`, `switch`, `tabs`, `textarea`, `toggle`, `toggle-group`, `tooltip`), with `cn` from `$ui/utils` and icons from `@lucide/svelte`. |
 | Braces | `{` and `}` in prose start a Svelte expression. Write a literal brace as `&#123;` and `&#125;`. Braces in code spans and fenced blocks stay literal. |
 | Frontmatter | The frontmatter keys are constants in the document, so `{lede}` prints the lede. Do not declare a variable with the name of a key. |
 | No JavaScript | The page is prerendered: it shows each component in its first state. |
 
-A `.svx` document with a `<script>` or a component hydrates the whole page; one without them ships no more script than a `.md` document. In a `.md` document, braces and `$` are always literal text.
+A `.svx` document with a `<script>`, a component, an event handler or a `bind:` directive hydrates the whole page; one without them ships no more script than a `.md` document. In a `.md` document, braces and `$` are always literal text.
 
 ## Raw HTML
 
-Raw HTML in the Markdown passes through unchanged. It is allowed and discouraged: the class names above are the styling contract, and raw HTML can step outside it. In a `.md` document, a capitalised tag such as `<Card>` is read as a Svelte component and fails, so keep raw HTML to lowercase tags.
+Raw HTML in Markdown passes through unchanged, including custom `<svg>`, `<canvas>`, `<figure>` or Tailwind-styled `<div>` blocks. Keep every block aligned to the document's single vertical grid (`main`). In a `.md` document, a capitalised tag such as `<Card>` is read as a Svelte component and fails, and `<script>` tags do not hydrate, so use `.svx` whenever the page needs client-side interactivity.
 
 ## Light and dark
 
@@ -488,14 +489,13 @@ Each failure prints `build: <message>` and exits with code 1. Where the source h
 | Condition | Message contains |
 |---|---|
 | No path given, a file that is not `.md` or `.svx`, or a file that cannot be read | `usage:`, `must be a .md or .svx file` or `cannot read` |
-| No `#` heading | `no H1` |
+| Neither a `#` heading nor frontmatter `title` | `no title` |
 | Frontmatter that is not a YAML mapping | `frontmatter must be a YAML mapping` or `frontmatter is not valid YAML` |
-| `eyebrow`, `lede`, `meta` or `type` that is not a string | `frontmatter "<key>" must be a string` |
-| `type` outside the four values | `frontmatter type` |
-| 1 card, or more than 4, in `stats` | `frontmatter stats must be a list of 2 to 4 cards` |
+| `title`, `width`, `eyebrow`, `lede` or `meta` that is not a string | `frontmatter "<key>" must be a string` |
+| `width` outside `normal` and `wide` | `frontmatter width` |
+| `stats` that is not a list | `frontmatter stats must be a list` |
 | A card without `value` or `label`, or with an unknown `tone` | `frontmatter stats[n]` |
 | `toc` outside `auto`, `true` and `false` | `frontmatter toc must be auto, true or false` |
-| A pill with an unknown kind | `unknown status kind` |
 | An unknown fenced div kind | `unknown fenced div kind` |
 | A div inside a div | `fenced divs do not nest` |
 | A `:::` with no open div, or an open div at the end of the file | `":::" closes nothing` or `unclosed` |
@@ -514,14 +514,9 @@ Each failure prints `build: <message>` and exits with code 1. Where the source h
 | A `diff` block without file headers, language or path | `needs a language or a file path` |
 | A `diff` block whose hunks do not match their `@@` line counts | `diff does not parse` |
 | A `\|md` label in a `d2` block | `d2 uses a \|md label` |
-| A diagram without an italic caption | `diagram has no caption` |
-| A diagram caption over 10 words or with a full stop | `diagram caption is a sentence` |
-| A `d2` block without a `#fig:<name>` label | `diagram has no label` |
-| A label that is not `#fig:<name>` | `is not #fig:<name>` |
+| A `d2` label that is not `#fig:<name>` | `is not #fig:<name>` |
 | Two diagrams with the same label | `is already used at line` |
 | A `[@fig:<name>]` with no diagram of that label | `unknown figure "@fig:<name>"` |
-| A diagram that nothing refers to | `is never referenced` |
-| A figure number typed in prose, such as `Figure 2` | `is a figure number typed by hand` |
 | A `d2` block that is never closed | `unclosed d2 code fence` |
 | A `d2` block that does not compile, or no `d2` on the path | `d2 failed for the diagram` or `cannot find the` |
 | A `d2` block with `vars` other than one `d2-legend` block | `a diagram declares no vars but its key` |
@@ -538,6 +533,5 @@ Each failure prints `build: <message>` and exits with code 1. Where the source h
 | A read step over 20 words or longer than one sentence | `read step is more than one short sentence` |
 | A `.svx` document that is not valid Svelte, such as one with two `<script>` blocks | The Svelte message, such as `A component can have a single top-level <script>`, at its file, line and column |
 | A `.svx` component that throws while the page prerenders, such as an undefined variable | `the page threw while prerendering`, with the error. It has no line. |
-| A `script`, `link`, `img`, `iframe`, `source`, `video` or `audio` tag that loads an `http(s)` URL, a CSS `url()` with one, or an `@import` | `external resource` |
 
-A normal link to a web page is not an external resource and builds fine. If the first run cannot install the app's dependencies, the build prints `bun install failed` with the app's folder.
+If the first run cannot install the app's dependencies, the build prints `bun install failed` with the app's folder.

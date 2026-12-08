@@ -1,0 +1,130 @@
+@layer theme, base, house, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "../../assets/style.css";
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "tw-animate-css";
+/* __TECHNICAL_HTML_SOURCES__ */
+
+/* Match style.css's light/dark toggle (<meta name="color-scheme">) and OS scheme so `dark:*` utilities follow both. */
+@custom-variant dark {
+  &:where(:root:has(> head > meta[name="color-scheme"][content="dark"]) *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(:has(> head > meta[name="color-scheme"][content="light"])) *) {
+      @slot;
+    }
+  }
+}
+
+/* Custom variants used by shadcn-svelte + bits-ui primitives. */
+@custom-variant data-open {
+  &:where([data-state="open"]),
+  &:where([data-open]:not([data-open="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-closed {
+  &:where([data-state="closed"]),
+  &:where([data-closed]:not([data-closed="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-checked {
+  &:where([data-state="checked"]),
+  &:where([data-checked]:not([data-checked="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-unchecked {
+  &:where([data-state="unchecked"]),
+  &:where([data-unchecked]:not([data-unchecked="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-disabled {
+  &:where([data-disabled="true"]),
+  &:where([data-disabled]:not([data-disabled="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-active {
+  &:where([data-state="active"]),
+  &:where([data-active]:not([data-active="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-horizontal {
+  &:where([data-orientation="horizontal"]) {
+    @slot;
+  }
+}
+@custom-variant data-vertical {
+  &:where([data-orientation="vertical"]) {
+    @slot;
+  }
+}
+
+/* Tokens directly referenced by shadcn-svelte components via var(--...). Kept separate from style.css's --muted (text). */
+:root {
+  --foreground: var(--ink);
+  --secondary: var(--grey-bg);
+}
+
+/* Map Tailwind and shadcn-svelte semantic tokens onto the house palette (light and dark automatically via style.css). */
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-card: var(--paper);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--paper);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--blue);
+  --color-primary-foreground: var(--on-accent);
+  --color-secondary: var(--grey-bg);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--grey-bg);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--tint);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--red);
+  --color-destructive-foreground: var(--on-accent);
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--blue);
+
+  /* House palette tokens directly available as Tailwind colors (e.g. bg-paper, text-ink-2, bg-house-blue-bg). */
+  --color-paper: var(--paper);
+  --color-code-bg: var(--code-bg);
+  --color-tint: var(--tint);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-house-blue: var(--blue);
+  --color-house-blue-bg: var(--blue-bg);
+  --color-house-green: var(--green);
+  --color-house-green-bg: var(--green-bg);
+  --color-house-amber: var(--amber);
+  --color-house-amber-bg: var(--amber-bg);
+  --color-house-red: var(--red);
+  --color-house-red-bg: var(--red-bg);
+  --color-house-grey-bg: var(--grey-bg);
+
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  @keyframes accordion-down {
+    from { height: 0; }
+    to { height: var(--bits-accordion-content-height, auto); }
+  }
+  @keyframes accordion-up {
+    from { height: var(--bits-accordion-content-height, auto); }
+    to { height: 0; }
+  }
+}

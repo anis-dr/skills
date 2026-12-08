@@ -40,13 +40,13 @@ export const PILLS: Record<string, string> = {
 export const decode = (s: string) =>
   s.replace(/&#123;/g, "{").replace(/&#125;/g, "}").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 
-// `status:<kind>` or `status:<kind> Custom label` -> <span class="pill kind">label</span>; undefined if not a pill.
-export function pill(code: string, file: string, line: number | undefined): string | undefined {
+// `status:<kind>` or `status:<kind> Custom label` -> <span class="pill kind">label</span>; undefined if not a known pill.
+export function pill(code: string): string | undefined {
   const m = /^status:(\S*)(.*)$/s.exec(decode(code));
   if (m === null) return undefined;
   const kind = m[1] ?? "";
   const label = PILLS[kind];
-  if (label === undefined) fail(file, line, `unknown status kind "${kind}" (known: ${Object.keys(PILLS).join(", ")})`);
+  if (label === undefined) return undefined;
   return `<span class="pill ${kind}">${esc((m[2] ?? "").trim() || label)}</span>`;
 }
 
@@ -135,7 +135,7 @@ export const blocks = () => (tree: Node, file: File) => {
       node.data = { hName: "aside", hProperties: { className: ["callout", `callout-${kind}`] } };
       node.children?.unshift(box("calloutLabel", "p", ["callout-label"], [{ type: "text", value: `${kind[0]?.toUpperCase()}${kind.slice(1)}` }]));
     } else if (node.type === "inlineCode") {
-      const html = pill(node.value ?? "", name, node.position?.start.line);
+      const html = pill(node.value ?? "");
       if (html !== undefined) parent.children?.splice(index, 1, { type: "html", value: html });
     } else if (node.type === "table") {
       parent.children?.splice(index, 1, box("tableWrap", "div", ["table-wrap"], [node]));

@@ -1,3 +1,9 @@
 {
-  "extends": "$app/tsconfig"
+  "extends": "$app/tsconfig",
+  "compilerOptions": {
+    "paths": {
+      "#lib/*": ["./src/lib/*"],
+      "$ui/*": ["./src/lib/components/ui/*"]
+    }
+  }
 }

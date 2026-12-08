@@ -2,8 +2,10 @@
 // sets the environment and runs this config; see SKILL.md. Kit 3 reads its options from here, not svelte.config.js.
 import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
+import tailwindcss from "@tailwindcss/vite";
 import { mdsvex } from "mdsvex";
-import { dirname, join } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundledLanguagesInfo } from "shiki";
 import { defineConfig } from "vite";
@@ -17,6 +19,10 @@ import { frontmatter, page } from "./plugins/page.ts";
 
 const doc = process.env.TECHNICAL_HTML_DOC ?? "";
 const out = process.env.TECHNICAL_HTML_OUT ?? "";
+const appDir = fileURLToPath(new URL(".", import.meta.url));
+const appPkg = fileURLToPath(new URL("./package.json", import.meta.url));
+const uiDir = fileURLToPath(new URL("./src/lib/components/ui", import.meta.url));
+const utilsFile = fileURLToPath(new URL("./src/lib/utils.ts", import.meta.url));
 const stub = (f) => fileURLToPath(new URL(`./src/stubs/${f}`, import.meta.url));
 const isDoc = (file) => /\.(md|svx)$/i.test(file ?? "");
 
@@ -27,6 +33,52 @@ const markdown = mdsvex({
   frontmatter: { type: "yaml", marker: "-", parse: frontmatter },
   remarkPlugins: [blocks, figures, cite, fences, page, escapeMarkdown],
 });
+
+// Collect only the document and the components it actually imports (local .svelte/.ts files and $ui/* components)
+// so Tailwind scans every class the page uses without crawling sibling HTML builds or unused UI components.
+const collectTailwindSources = (entry) => {
+  if (!entry || !existsSync(entry)) return [];
+  const visited = new Set();
+  const queue = [entry];
+  const pushFile = (file) => {
+    if (existsSync(file) && statSync(file).isFile() && !visited.has(file)) {
+      visited.add(file);
+      queue.push(file);
+    }
+  };
+  const pushUiDir = (name) => {
+    const dir = join(uiDir, name);
+    if (!existsSync(dir) || !statSync(dir).isDirectory()) return;
+    for (const item of readdirSync(dir)) {
+      if (/\.(svelte|ts|js)$/.test(item)) pushFile(join(dir, item));
+    }
+  };
+  const resolveLocal = (base, spec) => {
+    const raw = resolve(base, spec);
+    for (const candidate of [raw, `${raw}.svelte`, `${raw}.ts`, `${raw}.js`, join(raw, "index.ts"), join(raw, "index.js")]) {
+      if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+    }
+    return undefined;
+  };
+  visited.add(entry);
+  while (queue.length > 0) {
+    const file = queue.shift();
+    const text = readFileSync(file, "utf8");
+    const base = dirname(file);
+    for (const match of text.matchAll(/(?:from|import)\s*["']([^"']+)["']/g)) {
+      const spec = match[1];
+      if (!spec) continue;
+      const uiMatch = /^(?:\$ui|[#$]lib\/components\/ui)\/([a-z0-9-]+)/.exec(spec);
+      if (uiMatch) {
+        pushUiDir(uiMatch[1]);
+      } else if (spec.startsWith(".")) {
+        const target = resolveLocal(base, spec);
+        if (target) pushFile(target);
+      }
+    }
+  }
+  return [...visited];
+};
 
 // The client re-highlights only the languages the document's diff islands use; fences.ts collects them while the
 // document compiles, which happens before Pierre's `shiki/langs` import is resolved.
@@ -44,16 +96,38 @@ export default defineConfig({
     {
       name: "technical-html",
       enforce: "pre",
-      resolveId(source, importer) {
+      async resolveId(source, importer) {
         if (source === "shiki/langs") return "\0island-langs";
         // The pseudo grammar is registered with Pierre directly (src/lib/pierre.ts), not through `shiki/langs`.
         if (source === "./pseudo.ts" && importer?.endsWith("pierre.ts") && !islandLangs.has("pseudo")) return stub("empty.ts");
         // Pierre lazily imports its Highlights backend (265 kB); the island never selects it.
         if (/backends\/highlights\.js$/.test(source) && importer?.includes("@pierre/diffs")) return stub("empty.ts");
+        // Let documents and sibling .svelte files outside app/ import packages installed in app/ (e.g. @lucide/svelte, bits-ui).
+        if (
+          importer &&
+          !importer.startsWith(appDir) &&
+          !source.startsWith(".") &&
+          !source.startsWith("/") &&
+          !source.startsWith("$") &&
+          !source.startsWith("\0")
+        ) {
+          const resolved = await this.resolve(source, appPkg, { skipSelf: true });
+          if (resolved) return resolved;
+        }
         return null;
       },
       load: (id) => (id === "\0island-langs" ? langsModule() : null),
+      transform(code, id) {
+        if (id.split("?")[0].endsWith("/src/app.css") && code.includes("/* __TECHNICAL_HTML_SOURCES__ */")) {
+          const directives = collectTailwindSources(doc)
+            .map((file) => `@source ${JSON.stringify(file)};`)
+            .join("\n");
+          return { code: code.replace("/* __TECHNICAL_HTML_SOURCES__ */", directives), map: null };
+        }
+        return null;
+      },
     },
+    tailwindcss(),
     sveltekit({
       extensions: [".svelte", ".svx", ".md"],
       // `::: kind` lines become HTML comments before mdsvex parses the document; see plugins/divs.ts.
@@ -69,6 +143,8 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^\$doc$/, replacement: doc },
+      { find: /^\$ui\/utils$/, replacement: utilsFile },
+      { find: /^\$ui\/(.*)$/, replacement: `${uiDir}/$1` },
       ...["shiki/engine/oniguruma", "shiki/wasm", "@pierre/highlights/themes/loader", "@pierre/theming/themes"].map((find) => ({ find, replacement: stub("empty.ts") })),
     ],
     // Components next to the document resolve `svelte` from this app, not from the document's folder.

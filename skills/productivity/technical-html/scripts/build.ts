@@ -61,13 +61,6 @@ rmSync(out, { recursive: true, force: true });
 process.chdir(cwd);
 if (error !== undefined) fail(error);
 
-const external = /<(?:script|link|img|iframe|source|video|audio)\b[^>]*(?:src|href)=["']?https?:|url\(\s*["']?https?:|@import\s+["']?(?:url\(\s*["']?)?https?:/i.exec(page);
-if (external !== null) {
-  const url = /https?:[^"'\s)>]*/i.exec(page.slice(external.index, external.index + 400))?.[0] ?? "";
-  const line = readFileSync(input, "utf8").split("\n").findIndex((l) => l.includes(url)) + 1 || 1;
-  fail(`${input}:${line}: external resource (${external[0].slice(0, 60)}); the page must be self-contained`);
-}
-
 const target = join(dirname(input), `${basename(input).replace(/\.(md|svx)$/i, "")}.html`);
 writeFileSync(target, page);
 const scripts = [...page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].reduce((n, m) => n + Buffer.byteLength(m[1] ?? ""), 0);

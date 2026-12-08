@@ -1,106 +1,75 @@
 ---
 name: technical-html
-description: "Write a technical document in Markdown, or Markdown with Svelte components, and build it into one self-contained HTML page in the house style: status report, design doc, how-to or reference, with stat cards, callouts, status pills, step cards, a table of contents, D2 diagrams laid out with TALA, highlighted code and diffs, and light and dark modes. Use when the user wants a document or report as HTML, a shareable page, a nicer view of a Markdown file, or 'a document like the last one'. For a PDF use technical-pdf instead."
+description: "Write any HTML document, article, blog post, report, explanation, teammate handoff, runbook or interactive page in Markdown (.md) or Markdown with Svelte (.svx), and build it into one self-contained HTML file in the house visual style: light and dark modes, highlighted code and diffs, file browsers, callouts, status pills, step cards, stat cards, D2 diagrams, custom SVGs, animations and embedded mini-apps. Use when the user wants a document, article, handoff or report as HTML, a shareable page, or a nicer view of a Markdown file. For a PDF use technical-pdf instead."
 ---
 
 # Technical HTML
 
-You write Markdown (`.md`), or Markdown with Svelte components (`.svx`). `scripts/build.ts` prerenders it with SvelteKit into one `.html` file: no network, house CSS inlined, diagrams rendered with TALA and inlined as SVG, code and diffs highlighted at build time. The page reads with JavaScript off. It follows the reader's light or dark setting, and a small button at the top right switches it. In a `.md` page that toggle is the only JavaScript; a page with a multi-file diff, a `::: files` block, a diagram key or read steps, or Svelte components also hydrates those. The look lives in [assets/style.css](assets/style.css). Do not restyle it per document.
+Write Markdown (`.md`) for static pages, or Markdown with Svelte 5 (`.svx`) whenever interactivity, animations, reactive SVGs or embedded mini-apps explain the topic better. `scripts/build.ts` prerenders the source with SvelteKit into **one self-contained `.html` file** with house CSS, scripts and diagrams inlined. External assets (images, fonts, scripts) are allowed when needed.
 
-## Files
+You have full creative freedom over structure, voice and format. Shape each page for its reader and purpose (blog post, report, article, teammate handoff, interactive explainer, runbook, reference) instead of forcing a fixed template.
 
-- [assets/examples/](assets/examples/): one real document per type, as `.md` source, a `.bib` of its sources when it cites any, and built `.html`. Copy the closest one; do not start from a blank page.
-  - [status.md](assets/examples/status.md): status report, roadmap or any living document. Stat cards, summary with a warning, status table with pills, roadmap steps, open decisions, risks.
-  - [design.md](assets/examples/design.md): design doc or explanation. Context, one diagram, trade-offs, with a table of contents.
-  - [how-to.md](assets/examples/how-to.md): how-to or runbook. Prerequisites, numbered step cards with commands, troubleshooting table.
-  - [reference.md](assets/examples/reference.md): reference. Tables and code. It is also the full syntax reference for this skill: read it before you write.
-  - [interactive.svx](assets/examples/interactive.svx): a `.svx` document. State in its one `<script>`, a scoped `<style>`, a component imported from [Backoff.svelte](assets/examples/Backoff.svelte) beside it, and a multi-file diff with a unified and split switch. Copy it only when the document needs something a reader changes.
-- [assets/house.d2](assets/house.d2): D2 variables and classes. The build adds it to every diagram, so diagrams never declare them; a diagram's only `vars` is its key, `d2-legend`.
-- [scripts/build.ts](scripts/build.ts): the builder. Needs Bun and the `d2` CLI with TALA. The first run installs the SvelteKit app in [app/](app/).
-- [app/](app/): the SvelteKit app that prerenders the one page. The Markdown dialect lives in `app/plugins/`, one remark plugin per concern.
+Keep the house visual style as your foundation. The typography, spacing, warm surfaces and light/dark tokens live in [assets/style.css](assets/style.css), and the builder ships **Tailwind CSS v4** plus **shadcn-svelte** (`$ui/*`) and **`@lucide/svelte`** icons wired directly to those house tokens. CSS layers run in order `theme, base, house, components, utilities`, so Tailwind utilities, shadcn components and scoped `<style>` blocks in `.svx` or `.svelte` files override house defaults cleanly without specificity fights. Every block (prose, tables, code, diagrams, SVGs and mini-apps) stays inside the document's single vertical grid (`main`); if a whole page needs more horizontal room, set frontmatter `width: wide` (`1040px`) rather than breaking individual boxes out of the column. Respect `prefers-reduced-motion` on custom animations.
 
-## Syntax in one screen
+## Reference files
 
-Full details and every build failure are in [reference.md](assets/examples/reference.md).
+The files in [assets/examples/](assets/examples/) are **feature references** showing how the builder's syntax and components work. Treat them as documentation, not templates to copy or start from.
 
-- Frontmatter: `type` (`status`, `design`, `how-to`, `reference`), `eyebrow`, `lede`, `meta`, `stats` (2 to 4 cards, `tone`: `good`, `gap`, `wait`, `none`), `toc` (`auto`, `true`, `false`), `bibliography` (a `.bib` path, when it is not `<doc>.bib`).
-- The first `#` heading is the page title.
-- ` ```d2 #fig:<name> ` fenced block: a diagram, numbered Figure 1, 2, ... in document order. The paragraph right after it, entirely in italics, is its caption: the figure's name, at most 10 words and no full stop. Refer to it in the prose with `[@fig:<name>]`, which renders as a link reading "Figure N". Never type a figure number. The build fails on a diagram without a label or caption, a sentence as a caption, a duplicate label, an unknown `[@fig:...]`, a figure nothing refers to, and "Figure 2" typed in prose.
-- Key: inside the `d2` block, d2's own `vars: { d2-legend: { ... } }` with one entry per symbol to explain, each named in 1 to 4 words (`s: "Service" {class: part}`, `s -> t: "Reply" {class: back}`). It is the only `vars` a block may declare. The reader opens it from a Key button, and pointing at an entry lights every part drawn the same way. An entry that matches nothing in the diagram, or a name that is a sentence, fails the build.
-- ` ```read #fig:<name> ` fenced block, anywhere in the document: a walkthrough of that figure. Each line is one step, `api, api -> db, db: One short sentence.`, naming the d2 nodes and edges it lights. An id not in the figure, a line without `: `, a step longer than one sentence of 20 words, an unknown figure or a second `read` fence for one figure fails the build.
-- `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`: callouts.
-- Inline code `status:built`, `status:gap`, `status:partly`, `status:none`, `status:done`, `status:here`, optionally followed by a label: pills.
-- `::: steps` around an ordered list: numbered step cards. Bold first line is the step title. A `status:done` pill marks a finished step, one `status:here` pill marks the current one.
-- A fenced block in a language Shiki knows (`ts`, `bash`, `yaml`, `json`, ...): highlighted at build time. Other languages stay plain.
-- ` ```pseudo ` for logic and algorithms: pseudocode with its keywords, calls, strings and comments highlighted. ` ```text ` for file trees and call trees: no highlighting.
-- ` ```diff ` fenced block: a highlighted diff. Without git file headers it names a language or a path (` ```diff ts `, ` ```diff pseudo `, ` ```diff text `, ` ```diff apps/x.ts `), or the build fails. `split` after it shows two columns. A pasted `git diff` of two or more files gets a unified and split switch.
-- In a diff, a changed line is a `-` line and a `+` line, each one whole. Pierre parses every diff line as real code, so never wrap a long `+` line onto a second `+` line by hand.
-- `::: files` around two or more code fences, each with a file path after its language (` ```ts src/agent.ts `): several files as one block, a file tree of the paths beside the selected file's code, the first file open. Clicking a file in the tree shows it. Like an editor, the block keeps one height, its longest file's, up to `min(640px, 75vh)`; past that the code scrolls inside it. Without JavaScript every file shows, stacked under its path. A fence without a path, a path used twice, anything but code fences inside, or fewer than two files fails the build.
-- `::: card`: a bordered card. Divs do not nest.
-- Sources: write them in `<doc>.bib` beside the document (or point frontmatter `bibliography:` at one), and cite each where its claim is made with `[@key]`, or `[@a; @b]` for several. The build numbers them in first-citation order and adds a Sources section at the end. An unknown key, an entry nothing cites, or citations without a `.bib` file fail the build. Use `@online` for a web page and `@software` for code:
+- [reference.md](assets/examples/reference.md): complete syntax and build-error reference. Read it when using house syntax.
+- [interactive.svx](assets/examples/interactive.svx) and [Backoff.svelte](assets/examples/Backoff.svelte): reference for a rich interactive `.svx` explainer with a discrete-event animated SVG simulator (load histogram, client swimlanes, scrubbable playhead, hover inspection, synced probability diagram), Tailwind classes, shadcn-svelte (`$ui/*`) and multi-file diffs.
+- [status.md](assets/examples/status.md), [design.md](assets/examples/design.md), [how-to.md](assets/examples/how-to.md): reference examples of stat cards, status pills, step cards, D2 diagrams with keys and read steps, tables and BibTeX citations.
+- [assets/house.d2](assets/house.d2): D2 variables and classes prepended to every ` ```d2 ` block.
+- [scripts/build.ts](scripts/build.ts): the builder. Needs Bun (and the `d2` CLI with TALA if the page uses ` ```d2 ` blocks). Installs [app/](app/) dependencies on first run.
+- [app/](app/): the SvelteKit app and remark plugins (`app/plugins/`).
 
-  ```bibtex
-  @online{step,
-    author = {{Trigger.dev}},
-    title = {Step class},
-    url = {https://example.com/docs/step},
-    urldate = {2026-10-21},
-    note = {The retry options a step accepts.},
-  }
+## Building blocks
 
-  @software{sync,
-    title = {Sync pipeline},
-    organization = {anis-dr/skills},
-    path = {src/sync.ts},
-    version = {af49a3a},
-    urldate = {2026-10-16},
-    note = {The stages, in order.},
-  }
-  ```
+Every feature below is optional. Pick only what serves the page. Full syntax details are in [reference.md](assets/examples/reference.md).
 
-- `::: footer`: a colophon only, muted and smaller: how the page was made, or a caveat. Sources never go here.
-- `.svx` only: one `<script>`, Svelte markup, components imported by a path relative to the document, one scoped `<style>` with the house variables. `{` in prose starts an expression, so write `&#123;`. In `.md`, braces are text.
+- **Frontmatter (all optional):** `title` (fallback `<title>` when using a custom header instead of a Markdown `#` H1), `eyebrow`, `lede`, `meta`, `stats` (any number of cards with `value`, `label`, `tone`: `good`, `gap`, `wait`, `none`), `width` (`normal` at `784px` or `wide` at `1040px`), `toc` (`auto`, `true`, `false`), `bibliography` (custom `.bib` path).
+- **Title and column width:** The first `#` heading becomes the page title inside `.doc-header` (or omit `#` and set frontmatter `title` for a custom hero). Keep every block aligned to the document's single vertical grid (`784px` by default, or `1040px` across the whole page with frontmatter `width: wide`).
+- **Tailwind CSS v4 and shadcn-svelte:** Tailwind utilities work in `.md`, `.svx` and sibling `.svelte` files (the build scans only the document and its imported components, so unused CSS is never shipped). Semantic colors (`bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-primary`, `bg-secondary`, `text-destructive`, plus `bg-paper`, `text-ink-2`, `bg-house-blue-bg`, `text-house-green`, etc.) and `dark:*` variants automatically follow both OS dark mode and the page's scheme toggle. In `.svx` and `.svelte`, import bundled shadcn-svelte components from `$ui/<name>` (`accordion`, `alert`, `badge`, `button`, `card`, `checkbox`, `dialog`, `input`, `label`, `popover`, `progress`, `select`, `separator`, `slider`, `switch`, `tabs`, `textarea`, `toggle`, `toggle-group`, `tooltip`), `cn` from `$ui/utils`, and icons from `@lucide/svelte`.
+- **Custom SVGs, animations and mini-apps (`.svx`):** Write inline `<svg>`, Canvas, CSS/SVG animations, or Svelte 5 components directly in `.svx` (one top-level `<script lang="ts">`, optional scoped `<style>`, and imported `.svelte` files beside the document). Escape literal braces in `.svx` prose as `&#123;` and `&#125;`. Plain HTML passes through in both `.md` and `.svx` (keep HTML tags lowercase in `.md`, and note that interactive `<script>` tags only hydrate in `.svx`).
+- **D2 diagrams (optional):** ` ```d2 ` renders with TALA and inlines as SVG. Add `#fig:<name>` to auto-number (`Figure 1`, `Figure 2`, ...) and link from prose with `[@fig:<name>]`. An italic-only paragraph right after the fence becomes `<figcaption>`. Optional `vars: { d2-legend: { ... } }` adds an interactive Key button, and ` ```read #fig:<name> ` adds step-by-step Read walkthrough highlights.
+- **Code, diffs and file browsers:** Shiki languages (`ts`, `bash`, `yaml`, `json`, ...) highlight at build time via Pierre. ` ```pseudo ` highlights pseudocode; ` ```text ` stays plain. ` ```diff ` highlights diffs (name a language or path if there are no git headers; add `split` for two columns; multi-file git diffs get a unified/split toggle). `::: files` wraps two or more fenced files (` ```ts path/to/file.ts `) into an editor-style file tree and code viewer.
+- **Callouts, pills, steps and cards:** `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` become callouts. Inline code `status:built`, `status:gap`, `status:partly`, `status:none`, `status:done`, `status:here` (optionally followed by a custom label) become pills; any other `status:*` inline code stays plain code. `::: steps` turns an ordered list into numbered step cards (`status:done` / `status:here` style items). `::: card` makes a bordered card. `::: footer` makes a muted colophon. Divs do not nest.
+- **Sources (optional):** Only add a `<doc>.bib` file when the document actually cites sources. Cite inline with `[@key]` or `[@a; @b]`; the build numbers them in first-citation order and appends a Sources section with back-links. Omit `.bib` completely when no bibliography is needed.
 
-## Skills to load
+## Optional skills
 
-Call the Skill tool once for each, at the step named. Skip one only when the document has nothing for it.
+Load only the skills that help the piece you are writing.
 
-| Skill | When | Why |
+| Skill | When to load | Why |
 |---|---|---|
-| "principles" | Before writing. Read `references/prove-it-works.md` and `references/explain-the-number.md`. | Every claim is grounded. Every number says what it counts. |
-| "scratchpad" | Before creating files | Decides the output folder. |
-| "technical-writing" | Step 1 and step 3 | Picks the document mode (Diátaxis) and owns the sentence rules. It calls the prose passes itself. |
-| "show-me" | Step 2 | Picks the smallest view per point: table, list, code sketch, call tree, diff or diagram. Here, diagrams are D2, not Mermaid, and nothing is opened on the user's screen. |
-| "diagram-rules" | Before any diagram | Whether to draw, which kind, what goes in a node. |
-| "d2" | Before writing a `d2` block | Syntax. If "d2" isn't installed, ask the user to run `npx skills add benjaminwestern/google-engineer-skills --skill d2`, then continue. |
-| "verify-this" | When a claim about running behaviour is not yet checked | Turns it into a fresh check or marks it unverified. |
-| "craft-design-engineering", "apple-design", "emil-design-eng" | Only when you change `assets/style.css` | The look was designed with these. If "craft-design-engineering" isn't installed, ask the user to run `npx skills add gustavo-fior/craft --skill craft-design-engineering`, then continue. |
+| "scratchpad" | Before creating files | Picks the output folder. |
+| "principles" | When writing an evidence-backed report or quoting measurements (`references/prove-it-works.md`, `references/explain-the-number.md`) | Keeps claims grounded and numbers scoped. |
+| "verify-this" | When a claim about running behavior has not been checked yet | Verifies it or marks it unverified. |
+| "technical-writing" | For formal docs, specs, references or runbooks, or when prose needs tightening | Clear structure and sentences. Skip its strict Diátaxis/STE constraints on blogs, essays, narrative explainers or teammate handoffs where they hurt flow. |
+| "show-me" | When choosing between prose, tables, code sketches, diffs, SVGs or interactive visuals | Picks the clearest visual form for each point. |
+| "diagram-rules" | Before drawing a conceptual or architecture diagram | Keeps node count, labels and layout legible. |
+| "d2" | When writing a ` ```d2 ` block | D2 syntax. If "d2" isn't installed, ask the user to run `npx skills add benjaminwestern/google-engineer-skills --skill d2`, then continue. |
+| "craft-design-engineering", "apple-design", "emil-design-eng" | Only when modifying `assets/style.css` | The house style was designed with these. If "craft-design-engineering" isn't installed, ask the user to run `npx skills add gustavo-fior/craft --skill craft-design-engineering`, then continue. |
 
 ## Workflow
 
-1. **Pick the type.** Use the technical-writing modes: `status` for where work stands (status reports, roadmaps, living documents), `design` for why and how something works, `how-to` for steps to a goal, `reference` for lookup. One document, one type. If the user brings an existing Markdown file, keep its content and fit it to the type.
-2. **Ground and plan.** Collect evidence first: code on the main branch, tickets, notes, measurements. Write each number with what it counts and when, and mark inference. Record each source as you read it: file, commit, URL, date and what it supports. Then plan visuals with show-me: one question per diagram, at most about nine nodes, comparisons as tables, sequences as step cards. Roadmaps, status and decisions are tables and steps, never diagrams.
-3. **Write.** Copy the closest example to `.scratchpad/<slug>/<slug>.md` (folder per the scratchpad skill; if the repo has no gitignored scratchpad, ask where). Replace all of its content; keep the structure that fits. Write the prose with technical-writing. Write the sources in `.scratchpad/<slug>/<slug>.bib`, one entry per source, and cite each one with `[@key]` in the sentence that makes its claim.
-4. **Build.** `bun <skill-dir>/scripts/build.ts .scratchpad/<slug>/<slug>.md` writes `<slug>.html` beside it and leaves nothing else. It fails with `build: <file>:<line>: <message>` on bad syntax, a D2 error, a diagram without a label or short caption, a figure reference that is unknown or missing, a figure number typed by hand, a key entry or read step that names nothing in its diagram, a diff without a language, a `::: files` fence without a path, a citation without a `.bib` entry, a `.bib` entry nothing cites, invalid Svelte or any external resource. Fix the source and rebuild. Write `.md` unless the reader must change something on the page; then write `.svx`.
-5. **Verify.** Run the checklist below. Fix, rebuild, look again.
-6. **Deliver.** Tell the user the path to the `.html`. The `.md` source and its `.bib` stay beside it.
+1. **Choose format and structure.** Decide what shape best serves the reader (blog, report, article, handoff, explainer, runbook, reference). Pick `.md` for static pages, or `.svx` when interactive widgets, animations or custom Svelte components add clarity. Gather any code, measurements or sources the piece relies on.
+2. **Write.** Save the source to `.scratchpad/<slug>/<slug>.md` or `.svx` (per the `"scratchpad"` skill; if the repo has no gitignored scratchpad, ask where). Add `<slug>.bib` only if you are citing sources.
+3. **Build.** Run `bun <skill-dir>/scripts/build.ts .scratchpad/<slug>/<slug>.md` (or `.svx`). It writes `<slug>.html` beside the source and removes temporary build files. On error it prints `build: <file>:<line>: <message>`; fix and rebuild.
+4. **Verify visually.** Render headless in Chrome and inspect the screenshots (checklist below). Fix any visual, layout, dark-mode or overflow issues, rebuild and check again.
+5. **Deliver.** Tell the user the path to `<slug>.html`. Keep the `.md`/`.svx` source (and `.bib`, if used) beside it.
 
-**Living documents.** A status page or roadmap is updated, not rewritten. When the work moves, edit the same `.md`: re-ground every number and claim and update the `.bib` entries behind them (commit, `urldate`), move `status:here` to the new current step and mark finished steps `status:done`, retire risks and decisions that are settled, change the meta line to "Updated <date>" with the commit or source it was counted at, then rebuild. The lede says it is a living document.
+**Living documents.** When updating an existing status page, roadmap or living doc, edit the same `.md`/`.svx` in place, refresh counts/dates/citations, move `status:here` / `status:done` pills, and rebuild.
 
-## Diagram rules
+## Visuals and diagrams
 
-- D2 with TALA. No Mermaid in these documents. Diagrams are landscape: `house.d2` sets `direction: right`. Override it only when the content is a true top-down hierarchy.
-- Plain string labels with `\n` for line breaks. Never `|md ... |` labels: the build rejects them.
-- Use the house classes: `person`, `part`, `store`, `provider`, `replace`, `group`, and `class: back` for dashed replies and optional paths. Red dashed (`replace`) marks the thing being replaced. Add a class only when a new role repeats.
-- The caption names the figure, like a title: *From working tree to installed agent*. If the diagram needs help to read, say so in the prose around it, not in the caption.
-- The prose refers to every figure by its reference, `[@fig:<name>]`, in the sentence that needs it: "[@fig:sync] shows the five stages."
-- Key: optional. Add it when the reader needs a symbol explained: what a box style or an arrow style means. List only those symbols, each named in 1 to 4 words ("Data we keep", "Refused"), not every class the diagram uses. Never name colours in the prose: name a box by its label (the box "Server already knows"), and leave what a style means to the key.
-- Read steps: optional. Add them when the diagram tells a story in order. One short sentence per step, in the order of the story, each naming the nodes and edges it is about.
-- Diagrams sit at natural width. Below 720 px they keep at least 600 px and scroll sideways like tables, so a phone reader scrolls a wide one. If a diagram needs more than one sideways scroll to read, split it.
+- **Choose the right medium.** Use custom inline SVGs (static or animated), Canvas, or interactive Svelte widgets when explaining mechanics, timelines, data, state machines or spatial ideas. Use ` ```d2 ` when TALA auto-layout fits a box-and-arrow architecture diagram.
+- **Interactive craft bar:** Do not settle for bare sliders above a static table. When building an interactive `.svx` section or mini-app, let the reader *see* the mechanism directly: animated SVGs, timelines, histograms, state machines, flow visualizers, hover/click inspection, scrubbable playback and instant scenario presets using `$ui/*` components and Tailwind tokens. Use deterministic seeded randomness so prerendered HTML matches client hydration cleanly, and make sure the prerendered initial state already tells the full story with JavaScript off.
+- **When using custom SVGs or apps:** style with Tailwind's mapped house tokens (`bg-card`, `text-muted-foreground`, `border-border`, `bg-primary`, ...) or CSS variables (`--paper`, `--ink`, `--line`, `--blue`, ...) so light and dark modes stay balanced, keep every widget aligned to the document vertical grid, keep text legible at mobile widths, include a sensible initial prerendered state for no-JS readers, and wrap animations in `@media (prefers-reduced-motion: no-preference)` (or provide a reduced-motion fallback).
+- **When using ` ```d2 `:** `house.d2` sets `direction: right` and defines `person`, `part`, `store`, `provider`, `replace`, `group`, plus `class: back` for dashed replies. Use plain string labels with `\n` (not `|md ... |`). For labeled figures (` ```d2 #fig:<name> `), refer to them with `[@fig:<name>]` and keep captions short.
 
 ## Verification checklist
 
-Render headless and read the screenshots. Never `open` the file or a screenshot on the user's screen.
+Render headless and read the screenshots so you verify what the reader actually sees. Never `open` the file or a screenshot on the user's screen.
 
 ```bash
 chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"   # or chromium on Linux
@@ -109,16 +78,14 @@ page="file://$PWD/.scratchpad/<slug>/<slug>.html"
 "$chrome" --headless=new --disable-gpu --hide-scrollbars --window-size=1280,6000 --screenshot="$tmp/desktop.png" "$page"
 "$chrome" --headless=new --disable-gpu --hide-scrollbars --window-size=520,9000 --screenshot="$tmp/narrow.png" "$page"
 "$chrome" --headless=new --disable-gpu --hide-scrollbars --blink-settings=preferredColorScheme=0 --window-size=1280,6000 --screenshot="$tmp/dark.png" "$page"
-"$chrome" --headless=new --disable-gpu --hide-scrollbars --blink-settings=scriptEnabled=false --window-size=1280,6000 --screenshot="$tmp/nojs.png" "$page"   # .svx, multi-file diffs and ::: files
-for shot in desktop narrow dark nojs; do w=1280; [ $shot = narrow ] && w=520; magick "$tmp/$shot.png" -trim +repage -crop ${w}x1500 +repage "$tmp/$shot-%d.png"; done
+"$chrome" --headless=new --disable-gpu --hide-scrollbars --blink-settings=scriptEnabled=false --window-size=1280,6000 --screenshot="$tmp/nojs.png" "$page"   # for .svx, multi-file diffs and ::: files
+for shot in desktop narrow dark nojs; do [ -f "$tmp/$shot.png" ] || continue; w=1280; [ $shot = narrow ] && w=520; magick "$tmp/$shot.png" -trim +repage -crop ${w}x1500 +repage "$tmp/$shot-%d.png"; done
 ```
 
-A tall screenshot is shrunk when you read it, so read every slice, then `rm -rf "$tmp"`. Check:
+A tall screenshot shrinks when viewed whole, so inspect every slice, then `rm -rf "$tmp"`. Check:
 
-- Every diagram is legible at both widths and in dark mode, with no clipped label.
-- With JavaScript off, every interactive part shows a sensible first state. With it on, each one reacts.
-- Nothing overflows the page at 520 px. Tables scroll inside their frame.
-- Every pill matches its row's evidence. "Built" means proven by the stated basis, and the basis is on the page.
-- Every number has its unit and scope. Inferences are marked.
-- Every claim that rests on a source cites it, and each Sources entry says what it supports.
-- The prose passes ran. No em dashes.
+- Layout, typography, custom SVGs, diagrams and widgets are crisp and unclipped at both desktop (`1280px`) and narrow (`520px`) widths, and legible in dark mode.
+- Nothing overflows horizontally at `520px` (tables and wide diagrams scroll inside their frame).
+- Interactive `.svx` widgets, animations and controls render a useful initial state without JavaScript and behave cleanly with it on.
+- Factual claims, numbers and citations (when used) are accurate and grounded.
+- Prose reads naturally for its audience (no AI filler or em dashes).

@@ -22,7 +22,6 @@ export function frontmatter(text: string): Record<string, unknown> {
   return parsed as Record<string, unknown>;
 }
 
-const TYPES = ["status", "design", "how-to", "reference"];
 const TONES = ["good", "gap", "wait", "none"];
 
 const slug = (s: string) =>
@@ -50,19 +49,22 @@ export const page = () => (tree: Node, file: File) => {
     return v;
   };
   // One line of inline Markdown, pills included.
-  const inline = (s: string, line: number) =>
+  const inline = (s: string) =>
     (marked.parseInline(s) as string)
       .replace(/[{}]/g, (c) => `&#${c.charCodeAt(0)};`)
-      .replace(/<code>(status:[^<]*)<\/code>/g, (all, code: string) => pill(code, name, line) ?? all);
+      .replace(/<code>(status:[^<]*)<\/code>/g, (all, code: string) => pill(code) ?? all);
 
-  const type = text("type");
-  if (type !== undefined && !TYPES.includes(type)) fail(name, lineOf("type"), `frontmatter type "${type}" is unknown (${TYPES.join(", ")})`);
+  const fmTitle = text("title");
+  const width = text("width");
+  if (width !== undefined && width !== "normal" && width !== "wide") {
+    fail(name, lineOf("width"), `frontmatter width "${width}" is unknown (normal, wide)`);
+  }
   const eyebrow = text("eyebrow");
   const lede = text("lede");
   const meta = text("meta");
   const stats = fm.stats ?? [];
-  if (!Array.isArray(stats) || (stats.length !== 0 && (stats.length < 2 || stats.length > 4))) {
-    fail(name, lineOf("stats"), "frontmatter stats must be a list of 2 to 4 cards (or omitted)");
+  if (!Array.isArray(stats)) {
+    fail(name, lineOf("stats"), "frontmatter stats must be a list of cards (or omitted)");
   }
   const cards = (stats as unknown[]).map((raw, i) => {
     const card = (raw ?? {}) as Record<string, unknown>;
@@ -71,7 +73,7 @@ export const page = () => (tree: Node, file: File) => {
     if ((typeof card.value !== "string" && typeof card.value !== "number") || typeof card.label !== "string") {
       fail(name, lineOf("stats", i), `frontmatter stats[${i}] needs a value and a label`);
     }
-    return `<div class="stat ${tone}"><b>${esc(String(card.value))}</b><span>${inline(String(card.label), lineOf("stats", i))}</span></div>`;
+    return `<div class="stat ${tone}"><b>${esc(String(card.value))}</b><span>${inline(String(card.label))}</span></div>`;
   });
   const tocSetting = fm.toc ?? "auto";
   if (tocSetting !== "auto" && typeof tocSetting !== "boolean") fail(name, lineOf("toc"), "frontmatter toc must be auto, true or false");
@@ -91,19 +93,24 @@ export const page = () => (tree: Node, file: File) => {
     node.data = { ...node.data, hProperties: { ...node.data?.hProperties, id } };
     if (node.depth === 2) h2s.push({ id, text: toString(node as never) });
   });
-  if (h1 === undefined) return fail(name, 1, "no H1: the document needs a `# Title` heading");
-  h1.parent.children?.splice(h1.parent.children.indexOf(h1.node), 1);
-  fm.title = toString(h1.node as never);
+  if (h1 === undefined && fmTitle === undefined) return fail(name, 1, "no title: add a `# Title` heading or frontmatter `title`");
+  if (h1 !== undefined) {
+    h1.parent.children?.splice(h1.parent.children.indexOf(h1.node), 1);
+    fm.title = toString(h1.node as never);
+  } else {
+    fm.title = fmTitle;
+  }
 
   const html = (value: string): Node => ({ type: "html", value });
-  const header = box("docHeader", "header", ["doc-header"], [
+  const headerChildren: Node[] = [
     ...(eyebrow === undefined ? [] : [html(`<p class="eyebrow">${esc(eyebrow)}</p>`)]),
-    h1.node,
-    ...(lede === undefined ? [] : [html(`<p class="lede">${inline(lede, lineOf("lede"))}</p>`)]),
-    ...(meta === undefined ? [] : [html(`<p class="meta">${inline(meta, lineOf("meta"))}</p>`)]),
+    ...(h1 === undefined ? [] : [h1.node]),
+    ...(lede === undefined ? [] : [html(`<p class="lede">${inline(lede)}</p>`)]),
+    ...(meta === undefined ? [] : [html(`<p class="meta">${inline(meta)}</p>`)]),
     ...(cards.length === 0 ? [] : [html(`<div class="stats">${cards.join("")}</div>`)]),
-  ]);
+  ];
+  const header = headerChildren.length > 0 ? [box("docHeader", "header", ["doc-header"], headerChildren)] : [];
   const showToc = h2s.length > 0 && (tocSetting === "auto" ? h2s.length >= 4 : tocSetting === true);
   const toc = `<nav class="toc" aria-label="Contents">\n<ol>\n${h2s.map((h) => `<li><a href="#${h.id}">${esc(h.text)}</a></li>`).join("\n")}\n</ol>\n</nav>`;
-  tree.children?.unshift(header, ...(showToc ? [html(toc)] : []));
+  tree.children?.unshift(...header, ...(showToc ? [html(toc)] : []));
 };

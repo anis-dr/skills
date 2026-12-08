@@ -1,5 +1,4 @@
 ---
-type: status
 eyebrow: "anis-dr/skills · Status report"
 lede: "Where the skill catalogue stands on 16 October 2026: what it holds, which rules a script checks, and where the technical-html work goes next. A living document: it is rewritten in place as the work moves. For the repo owner and anyone who installs from the repo."
 meta: "Updated 16 Oct 2026 · counted on `main` at `1113ecf` · [upstream/sources.json](https://github.com/anis-dr/skills/blob/main/upstream/sources.json)"

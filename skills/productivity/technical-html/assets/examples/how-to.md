@@ -1,5 +1,4 @@
 ---
-type: how-to
 eyebrow: "anis-dr/skills · How-to guide"
 lede: "Add a new skill of your own to anis-dr/skills so that `bun run skills check` passes and the `/ask-anis` router lists it. For a contributor with a clone of the repo."
 meta: "16 Oct 2026 · commands from `src/cli.ts`, rules from [CONVENTIONS.md](https://github.com/anis-dr/skills/blob/main/CONVENTIONS.md)"

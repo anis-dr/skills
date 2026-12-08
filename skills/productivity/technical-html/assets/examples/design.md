@@ -1,5 +1,4 @@
 ---
-type: design
 eyebrow: "anis-dr/skills · Design note"
 lede: "Why a vendored skill folder is build output, and what `bun run skills sync` does to turn a pinned upstream commit into it. For anyone who edits a vendored skill or adds a rule to `src/rules.ts`."
 meta: "16 Oct 2026 · read from `src/sync.ts`, `src/rules.ts`, `src/Upstream.ts` and `src/SkillTree.ts` at `af49a3a` · [CONVENTIONS.md](https://github.com/anis-dr/skills/blob/main/CONVENTIONS.md)"

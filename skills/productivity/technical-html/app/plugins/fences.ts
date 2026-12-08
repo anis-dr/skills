@@ -18,7 +18,6 @@ import darkTheme from "@pierre/theme/themes/pierre-dark.json" with { type: "json
 import lightTheme from "@pierre/theme/themes/pierre-light.json" with { type: "json" };
 import { themeToTreeStyles } from "@pierre/trees";
 import { preloadFileTree, serializeFileTreeSsrPayload } from "@pierre/trees/ssr";
-import { toString } from "mdast-util-to-string";
 import { fileURLToPath } from "node:url";
 import { normalizeTheme } from "shiki/core";
 import { SKIP, visit } from "unist-util-visit";
@@ -53,8 +52,6 @@ const TREE_STYLE = [
 // Fence languages that are not a file's code.
 const NOT_FILES = ["diff", "d2", "read"];
 
-// A diagram caption names the figure, like a title; longer text is an explanation and belongs in the prose.
-const CAPTION_WORDS = 10;
 // A read step is one short sentence.
 const STEP_WORDS = 20;
 
@@ -68,7 +65,7 @@ function readFences(tree: Node, name: string): Map<string, Read> {
   const reads = new Map<string, Read>();
   visit(tree as never, "code", (node: FigureNode) => {
     const at = node.position?.start.line ?? 1;
-    if (node.lang === "d2") figures.add(node.figure!.id);
+    if (node.lang === "d2" && node.figure !== undefined) figures.add(node.figure.id);
     if (node.lang !== "read") return;
     const label = /^#fig:([A-Za-z0-9_-]+)$/.exec((node.meta ?? "").trim())?.[1];
     if (label === undefined) fail(name, at, "read fence has no figure label; write ```read #fig:<name> for the figure it walks through");
@@ -102,6 +99,7 @@ export const fences = () => async (tree: Node, file: File) => {
   const islands = new Set<"DiffIsland" | "DiagramTools" | "FilesIsland">();
   const reads = readFences(tree, name);
   let trees = 0;
+  let anonDiagrams = 0;
 
   // `::: files`: two or more code fences, each with a unique file path, and nothing else.
   async function files(div: Node): Promise<Node> {
@@ -169,19 +167,14 @@ export const fences = () => async (tree: Node, file: File) => {
     const at = node.position?.start.line ?? 1;
     const lang = node.lang ?? "";
     if (lang === "d2") {
-      // Caption: the next paragraph, which must be entirely italic.
+      // Optional caption: an italic-only paragraph immediately after the closing fence.
       const next = parent.children?.[index + 1];
-      const em = next?.type === "paragraph" && next.children?.length === 1 ? next.children[0] : undefined;
-      if (em?.type !== "emphasis") fail(name, at, "diagram has no caption; put an italic paragraph (*...*) right after the closing fence");
-      // The caption is the figure's name; how to read the diagram goes in the prose beside it.
-      const caption = toString(em as never).trim();
-      if (caption.split(/\s+/).length > CAPTION_WORDS || /[.!?](\s|$)/.test(caption)) {
-        fail(name, at, `diagram caption is a sentence; name the figure in at most ${CAPTION_WORDS} words with no full stop, and put any reading guide in the prose`);
-      }
-      const { id, n } = (node as FigureNode).figure!;
+      const em = next?.type === "paragraph" && next.children?.length === 1 && next.children[0]?.type === "emphasis" ? next.children[0] : undefined;
+      const fig = (node as FigureNode).figure;
+      const id = fig?.id ?? `d2-${++anonDiagrams}`;
       const { svg, legend, ids } = d2(node.value ?? "", name, at, id);
       // Each read id is a d2 id or an edge as written in d2 (`a -> b` matches every a -> b edge).
-      const steps = (reads.get(id)?.steps ?? []).map((step) => ({
+      const steps = fig === undefined ? [] : (reads.get(id)?.steps ?? []).map((step) => ({
         text: step.text,
         targets: [...new Set(step.ids.flatMap((d2id) => {
           const edge = /^(.*?)\s*(<->|->|<-|--)\s*(.*)$/.exec(d2id);
@@ -189,15 +182,21 @@ export const fences = () => async (tree: Node, file: File) => {
           return tokens ?? fail(name, step.line, `"${d2id}" is not in figure "#${id.replace("-", ":")}"`);
         }))],
       }));
-      const label = html(`<span class="fig-num">Figure ${n}</span> `);
-      const children = [html(ssrOnly(svg)), box("figcaption", "figcaption", [], [label, ...(em.children ?? [])])];
+      const children: Node[] = [html(ssrOnly(svg))];
+      if (fig !== undefined || em !== undefined) {
+        const capChildren: Node[] = [
+          ...(fig === undefined ? [] : [html(`<span class="fig-num">Figure ${fig.n}</span>${em === undefined ? "" : " "}`)]),
+          ...(em?.children ?? []),
+        ];
+        children.push(box("figcaption", "figcaption", [], capChildren));
+      }
       if (legend.length > 0 || steps.length > 0) {
         islands.add("DiagramTools");
         children.push(html(`<DiagramTools legend={${JSON.stringify(legend)}} steps={${JSON.stringify(steps)}} />`));
       }
       const figure = box("figure", "figure", ["diagram"], children);
-      figure.data!.hProperties = { ...figure.data!.hProperties, id };
-      jobs.push({ node, parent, caption: next, render: Promise.resolve(figure) });
+      if (fig !== undefined) figure.data!.hProperties = { ...figure.data!.hProperties, id };
+      jobs.push({ node, parent, caption: em === undefined ? undefined : next, render: Promise.resolve(figure) });
     } else if (lang === "read") {
       jobs.push({ node, parent, render: Promise.resolve(undefined) });
     } else if (lang === "diff") {
@@ -221,7 +220,7 @@ export const fences = () => async (tree: Node, file: File) => {
   const svx = name.endsWith(".svx");
   let svelte = false;
   visit(tree as never, "html", (node: Node) => {
-    if (/^<script\b|<[A-Z]/.test(node.value ?? "")) svelte = true;
+    if (/<script\b|<[A-Z]|\bon[a-z]+\s*=\s*\{|\bbind:/.test(node.value ?? "")) svelte = true;
   });
   (file.data.fm ??= {}).interactive = islands.size > 0 || (svx && svelte);
   if (islands.size === 0) return;

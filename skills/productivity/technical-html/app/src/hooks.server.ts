@@ -3,9 +3,9 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { metadata } from "$doc";
 
-// <body class="doc-<type>"> from the frontmatter; app.html holds the placeholder.
+// Optional <body class="doc-wide"> from frontmatter `width: wide`; app.html holds the placeholder.
 export const handle: Handle = ({ event, resolve }) =>
-  resolve(event, { transformPageChunk: ({ html }) => html.replace("%doc.body%", metadata.type === undefined ? "" : ` class="doc-${metadata.type}"`) });
+  resolve(event, { transformPageChunk: ({ html }) => html.replace("%doc.body%", metadata.width === "wide" ? ' class="doc-wide"' : "") });
 
 // A component that throws while the page prerenders. Kit prerenders in another process, so the message goes to a file
 // that scripts/build.ts reports.

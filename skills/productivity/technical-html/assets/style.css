@@ -1,5 +1,5 @@
 /* House look for technical-html. Light and dark: follows the system, or the stored override set by the toggle.
-   Documents do not animate, so nothing transitions when the scheme changes. */
+   Scheme switches stay instant; custom animations in components or SVGs should respect prefers-reduced-motion. */
 :root {
   /* Raw pairs. Dark is a warm near-black, never pure black; raised surfaces (paper) are lighter than the page. */
   --bg-light: #f6f6f4;        --bg-dark: #161614;
@@ -19,6 +19,7 @@
   --green-light: #1f7a4f;     --green-dark: #6dcc96;
   --green-bg-light: #e9f6ef;  --green-bg-dark: #173123;
   --grey-bg-light: #f2f2f4;   --grey-bg-dark: #2b2a27;
+  --on-accent-light: #ffffff; --on-accent-dark: #161614;
 
   --bg: var(--bg-light);
   --paper: var(--paper-light);
@@ -37,6 +38,7 @@
   --green: var(--green-light);
   --green-bg: var(--green-bg-light);
   --grey-bg: var(--grey-bg-light);
+  --on-accent: var(--on-accent-light);
   --radius: 14px;
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -65,6 +67,7 @@
     --green: var(--green-dark);
     --green-bg: var(--green-bg-dark);
     --grey-bg: var(--grey-bg-dark);
+    --on-accent: var(--on-accent-dark);
   }
 }
 @supports (color: light-dark(white, black)) {
@@ -86,8 +89,12 @@
     --green: light-dark(var(--green-light), var(--green-dark));
     --green-bg: light-dark(var(--green-bg-light), var(--green-bg-dark));
     --grey-bg: light-dark(var(--grey-bg-light), var(--grey-bg-dark));
+    --on-accent: light-dark(var(--on-accent-light), var(--on-accent-dark));
   }
 }
+
+/* Screen rules live in @layer house so scoped <style> blocks in .svx/.svelte components override defaults cleanly. */
+@layer house {
 html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* In-page anchors (contents, citations, back-links) glide; with reduced motion they jump. */
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
@@ -98,9 +105,10 @@ body {
   -webkit-font-smoothing: antialiased;
   font-optical-sizing: auto;
 }
-.page { max-width: 1180px; margin: 0 auto; }
-/* One measure: text, tables, code and diagrams share the same right edge (~78ch of body text). */
-main { max-width: 784px; margin: 0 auto; padding: 64px 32px 96px; }
+.page { max-width: 1180px; margin: 0 auto; container-type: inline-size; }
+/* One measure: text, tables, code, diagrams and embedded apps share one vertical grid (~78ch of body text). */
+main { box-sizing: content-box; max-width: 784px; margin: 0 auto; padding: 64px 32px 96px; }
+body.doc-wide main { max-width: 1040px; }
 
 /* Type: tracking tightens as size grows, leading loosens as size shrinks. */
 .doc-header { margin-bottom: 48px; }
@@ -128,14 +136,20 @@ h2 {
   text-wrap: balance;
 }
 h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.012em; margin: 36px 0 10px; }
+h4 { font-size: 16px; line-height: 1.4; font-weight: 600; margin: 24px 0 8px; }
 h2, h3 { scroll-margin-top: 24px; }
 :is(h1, h2, h3) code { font-size: 0.82em; letter-spacing: -0.03em; padding: 0 0.2em; border-radius: 0.18em; }
+p { margin: 1em 0; }
 p, li { text-wrap: pretty; }
 .lede { font-size: 19px; line-height: 1.5; letter-spacing: -0.006em; color: var(--ink-2); margin: 0; }
 .meta { font-size: 14px; line-height: 1.5; color: var(--muted); margin: 16px 0 0; font-variant-numeric: tabular-nums; }
-ul, ol { padding-left: 1.3em; }
+ul, ol { margin: 1em 0; padding-left: 1.3em; }
+ul { list-style: disc; }
+ol { list-style: decimal; }
+ul ul { list-style: circle; }
 li { margin: 4px 0; }
 li > ul, li > ol { margin: 4px 0 8px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0; }
 strong { font-weight: 600; }
 
 /* Links stay underlined so they read as links without colour; hover is instant. */
@@ -156,8 +170,8 @@ code {
   box-decoration-break: clone;
 }
 
-/* Header stats: one column per card, tabular figures. */
-.stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin: 32px 0 0; }
+/* Header stats: responsive cards, tabular figures. */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 32px 0 0; }
 .stat {
   background: var(--paper);
   border: 1px solid var(--line);
@@ -195,9 +209,9 @@ code {
 .toc a { display: block; padding: 4px 0; color: var(--ink-2); text-decoration: none; }
 .toc a:hover { color: var(--blue); }
 @media (min-width: 1100px) {
-  main:has(> .toc) { max-width: 784px; padding-left: 280px; }
+  body:not(.doc-wide) main:has(> .toc) { max-width: 784px; padding-left: 280px; }
   /* ponytail: 50% of the viewport ignores a classic scrollbar, so the sidebar can sit ~8px off the column there. */
-  .toc {
+  body:not(.doc-wide) .toc {
     position: fixed;
     top: 64px;
     left: max(32px, calc(50% - 516px));
@@ -208,10 +222,10 @@ code {
     padding: 0;
     border: 0;
   }
-  .toc::before { margin-bottom: 10px; }
-  .toc ol { border-left: 1px solid var(--line); }
-  .toc a { padding: 5px 0 5px 14px; margin-left: -1px; border-left: 1px solid transparent; color: var(--muted); }
-  .toc a:hover { color: var(--ink); border-left-color: var(--ink); }
+  body:not(.doc-wide) .toc::before { margin-bottom: 10px; }
+  body:not(.doc-wide) .toc ol { border-left: 1px solid var(--line); }
+  body:not(.doc-wide) .toc a { padding: 5px 0 5px 14px; margin-left: -1px; border-left: 1px solid transparent; color: var(--muted); }
+  body:not(.doc-wide) .toc a:hover { color: var(--ink); border-left-color: var(--ink); }
 }
 
 /* Surfaces: white bordered cards on the warm page. */
@@ -233,8 +247,8 @@ figure {
   padding: 24px;
   overflow-x: auto;
 }
-/* --w is the diagram's natural width, set by the build. */
-figure > svg { display: block; width: 100%; max-width: var(--w, 100%); height: auto; margin: 0 auto; }
+/* --w is the diagram's natural width, set by the build. Scoped to D2 diagrams so custom SVGs keep their own sizing. */
+figure.diagram > svg { display: block; width: 100%; max-width: var(--w, 100%); height: auto; margin: 0 auto; }
 figcaption {
   margin: 18px auto 0;
   font-size: 14px;
@@ -245,31 +259,6 @@ figcaption {
 }
 /* "Figure N" leads the caption: ink and weight set it apart from the muted name; it never breaks inside itself. */
 .fig-num { color: var(--ink-2); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* Dark diagrams. d2 writes colours as attributes, some also as theme classes (`.d2-<hash> .fill-N1`, specificity
-   0,2,0); these rules (0,2,2) win. They map the house.d2 palette and d2 theme 0; light values are unchanged.
-   Without light-dark() the diagrams keep their light colours. */
-@supports (color: light-dark(white, black)) {
-  figure.diagram svg [fill="#ffffff" i] { fill: var(--paper); }
-  figure.diagram svg [fill="#0a0f25" i] { fill: light-dark(#0a0f25, var(--ink-dark)); }
-  figure.diagram svg [fill="#676c7e" i] { fill: light-dark(#676c7e, var(--muted-dark)); }
-  figure.diagram svg [fill="#0d32b2" i] { fill: light-dark(#0d32b2, #8fa5ee); }
-  figure.diagram svg [stroke="#0d32b2" i] { stroke: light-dark(#0d32b2, #8fa5ee); }
-  figure.diagram svg [fill="#f7f8fe" i] { fill: light-dark(#f7f8fe, #1e2232); }
-  figure.diagram svg [fill="#edf0fd" i] { fill: light-dark(#edf0fd, #20253a); }
-  figure.diagram svg [fill="#e3e9fd" i] { fill: light-dark(#e3e9fd, #262d45); }
-  figure.diagram svg [stroke="#2a2a33" i] { stroke: light-dark(#2a2a33, #a9a9a4); }
-  figure.diagram svg [fill="#eaf2f8" i] { fill: var(--blue-bg); }
-  figure.diagram svg [stroke="#005f9e" i] { stroke: var(--blue); }
-  figure.diagram svg [fill="#fdecea" i] { fill: var(--red-bg); }
-  figure.diagram svg [fill="#c0392b" i] { fill: var(--red); }
-  figure.diagram svg [stroke="#c0392b" i] { stroke: var(--red); }
-  figure.diagram svg [fill="#fdf2f0" i] { fill: light-dark(#fdf2f0, #2e1d1a); }
-  figure.diagram svg [stroke="#c53a2f" i] { stroke: light-dark(#c53a2f, var(--red-dark)); }
-  figure.diagram svg [fill="#f4f4f6" i] { fill: light-dark(#f4f4f6, var(--grey-bg-dark)); }
-  figure.diagram svg [stroke="#465669" i] { stroke: light-dark(#465669, #9fabba); }
-  figure.diagram svg [fill="#fafafa" i] { fill: light-dark(#fafafa, var(--code-bg-dark)); }
-  figure.diagram svg [stroke="#9fa7d0" i] { stroke: light-dark(#9fa7d0, #6c75a6); }
-}
 
 pre {
   background: var(--code-bg);
@@ -845,7 +834,7 @@ a.xref:focus-visible,
   .card { padding: 20px; }
   figure { padding: 16px 12px; }
   /* Below ~600px wide d2 labels drop under ~11px; scroll the diagram sideways instead. */
-  figure > svg { min-width: min(var(--w, 0px), 600px); }
+  figure.diagram > svg { min-width: min(var(--w, 0px), 600px); }
   table { font-size: 14px; }
   th, td { padding: 10px 12px; }
   /* Code needs the width: the tree sits above it, at most four and a half rows (the half row shows there is more),
@@ -868,6 +857,33 @@ a.xref:focus-visible,
   .doc-sources li { padding-left: 2.5em; overflow-wrap: anywhere; }
   .doc-sources li::before { width: 2em; }
 }
+}
+
+/* Dark diagrams. d2 writes colours as attributes and unlayered theme classes (`.d2-<hash> .fill-N1`, specificity
+   0,2,0); these unlayered rules (0,2,2) win. They map the house.d2 palette and d2 theme 0; light values are unchanged.
+   Without light-dark() the diagrams keep their light colours. */
+@supports (color: light-dark(white, black)) {
+  figure.diagram svg [fill="#ffffff" i] { fill: var(--paper); }
+  figure.diagram svg [fill="#0a0f25" i] { fill: light-dark(#0a0f25, var(--ink-dark)); }
+  figure.diagram svg [fill="#676c7e" i] { fill: light-dark(#676c7e, var(--muted-dark)); }
+  figure.diagram svg [fill="#0d32b2" i] { fill: light-dark(#0d32b2, #8fa5ee); }
+  figure.diagram svg [stroke="#0d32b2" i] { stroke: light-dark(#0d32b2, #8fa5ee); }
+  figure.diagram svg [fill="#f7f8fe" i] { fill: light-dark(#f7f8fe, #1e2232); }
+  figure.diagram svg [fill="#edf0fd" i] { fill: light-dark(#edf0fd, #20253a); }
+  figure.diagram svg [fill="#e3e9fd" i] { fill: light-dark(#e3e9fd, #262d45); }
+  figure.diagram svg [stroke="#2a2a33" i] { stroke: light-dark(#2a2a33, #a9a9a4); }
+  figure.diagram svg [fill="#eaf2f8" i] { fill: var(--blue-bg); }
+  figure.diagram svg [stroke="#005f9e" i] { stroke: var(--blue); }
+  figure.diagram svg [fill="#fdecea" i] { fill: var(--red-bg); }
+  figure.diagram svg [fill="#c0392b" i] { fill: var(--red); }
+  figure.diagram svg [stroke="#c0392b" i] { stroke: var(--red); }
+  figure.diagram svg [fill="#fdf2f0" i] { fill: light-dark(#fdf2f0, #2e1d1a); }
+  figure.diagram svg [stroke="#c53a2f" i] { stroke: light-dark(#c53a2f, var(--red-dark)); }
+  figure.diagram svg [fill="#f4f4f6" i] { fill: light-dark(#f4f4f6, var(--grey-bg-dark)); }
+  figure.diagram svg [stroke="#465669" i] { stroke: light-dark(#465669, #9fabba); }
+  figure.diagram svg [fill="#fafafa" i] { fill: light-dark(#fafafa, var(--code-bg-dark)); }
+  figure.diagram svg [stroke="#9fa7d0" i] { stroke: light-dark(#9fa7d0, #6c75a6); }
+}
 
 @media print {
   @page { margin: 16mm 14mm; }
@@ -886,7 +902,7 @@ a.xref:focus-visible,
   h2, h3 { break-after: avoid; }
   figure, .card, .steps > ol > li, .callout, pre, .stat, tr, .doc-sources li { break-inside: avoid; }
   pre { white-space: pre-wrap; overflow: visible; }
-  figure > svg { max-height: 170mm; }
+  figure.diagram > svg { max-height: 170mm; }
   .table-wrap, figure { overflow: visible; }
   a { color: inherit; text-decoration-color: currentColor; }
   /* On paper a figure reference is plain "Figure N" text, and a landed figure prints without its ring. */

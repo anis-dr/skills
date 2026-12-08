@@ -1,7 +1,7 @@
-// Remark plugin for figure numbers, build time only. Every ```d2 fence carries a label in its meta (```d2 #fig:sync);
-// figures are numbered in document order before anything else reads them, so a reference may come before its figure.
+// Remark plugin for figure numbers, build time only. A ```d2 fence with a label in its meta (```d2 #fig:sync) is
+// numbered in document order before anything else reads it, so a reference may come before its figure.
 // `[@fig:sync]` in prose becomes a link reading "Figure 1". It runs before plugins/cite.ts, which would otherwise read
-// `[@fig:sync]` as a citation, and tags each d2 node with its id and number for plugins/fences.ts to render.
+// `[@fig:sync]` as a citation, and tags each labeled d2 node with its id and number for plugins/fences.ts to render.
 import { toString } from "mdast-util-to-string";
 import { visit } from "unist-util-visit";
 import type { File, Node } from "./blocks.ts";
@@ -12,8 +12,6 @@ export type FigureNode = Node & { figure?: Figure };
 
 const LABEL = /^#fig:([A-Za-z0-9_-]+)$/;
 const REF = /^@fig:([A-Za-z0-9_-]+)$/;
-// "Figure 2", "Fig. 2", "figures 2": a number the writer typed, which goes stale when a figure is added above it.
-const TYPED = /\bfig(?:ure)?s?\.?\s+\d/i;
 
 export const figures = () => (tree: Node, file: File) => {
   const doc = file.filename;
@@ -23,9 +21,10 @@ export const figures = () => (tree: Node, file: File) => {
     if (node.lang !== "d2") return;
     const line = node.position?.start.line ?? 1;
     const meta = (node.meta ?? "").trim();
+    if (meta === "") return;
     const m = LABEL.exec(meta);
     if (m === null) {
-      fail(doc, line, meta === "" ? "diagram has no label; add one after the language, e.g. ```d2 #fig:sync, and refer to it with [@fig:sync]" : `diagram label "${meta}" is not #fig:<name> (letters, digits, - and _)`);
+      fail(doc, line, `diagram label "${meta}" is not #fig:<name> (letters, digits, - and _)`);
     }
     const label = m[1]!;
     const seen = labels.get(label);
@@ -37,9 +36,6 @@ export const figures = () => (tree: Node, file: File) => {
 
   visit(tree as never, (node: Node & { referenceType?: string }, index: number | undefined, parent: Node | undefined) => {
     const line = node.position?.start.line;
-    if (node.type === "text" && TYPED.test(node.value ?? "")) {
-      fail(doc, line, `"${TYPED.exec(node.value ?? "")![0]}…" is a figure number typed by hand; refer to the figure with [@fig:<name>]`);
-    }
     if (node.type !== "linkReference" || node.referenceType !== "shortcut" || index === undefined || parent === undefined) return;
     const text = toString(node as never);
     if (!text.includes("@fig:")) return;
@@ -51,8 +47,4 @@ export const figures = () => (tree: Node, file: File) => {
     parent.children?.splice(index, 1, { type: "html", value: `<a class="xref" href="#${esc(figure.id)}">Figure ${figure.n}</a>` });
     return index + 1;
   });
-
-  for (const [label, figure] of labels) {
-    if (!figure.used) fail(doc, figure.line, `figure "#fig:${label}" is never referenced; refer to it in the prose with [@fig:${label}]`);
-  }
 };
