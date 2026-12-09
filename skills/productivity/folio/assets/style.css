@@ -338,8 +338,8 @@ diffs-container {
    the code pane, until the island hydrates; with scripting on, all but the first hide before then, so nothing jumps. */
 .files {
   --files-max: min(640px, 75vh);
-  /* A Pierre file: its 44px path header, 20px per line (diffs-container's line height) and a 2px bottom gap. */
-  --files-code-h: calc(var(--files-lines) * 20px + 46px);
+  /* A Pierre file: its 44px path header, 20px per line (diffs-container's line height) and an 8px bottom gap. */
+  --files-code-h: calc(var(--files-lines) * 20px + 52px);
   /* The tree: 30px rows (trees' default density) and 8px above and below. */
   --files-tree-h: calc(var(--rows) * 30px + 16px);
   display: grid;
