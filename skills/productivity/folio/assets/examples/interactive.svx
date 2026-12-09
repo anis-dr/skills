@@ -53,11 +53,11 @@ Notice two things when you switch from **Exp · no jitter** to **Exp · full jit
 
 The difference comes down to where each client can land inside attempt `n`'s window `[0, min(cap, base × 2ⁿ)]`. Deterministic policies concentrate 100% of probability mass at a single spike; jitter turns that spike into a flat band [@interactive].
 
-<div class="my-6 rounded-[var(--radius)] border border-border bg-card p-5">
+<div class="my-6 rounded-[var(--radius)] border border-border bg-card p-panel">
   <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
     <div>
       <div class="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Wait probability window</div>
-      <div class="text-sm font-medium text-foreground">{STRATEGY_LABELS[strategy].full} · base {base.toFixed(1)} s · cap 12 s</div>
+      <div class="text-sm font-semibold text-foreground">{STRATEGY_LABELS[strategy].full} · base {base.toFixed(1)} s · cap 12 s</div>
     </div>
     <Tabs.Root bind:value={strategy}>
       <Tabs.List>

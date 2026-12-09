@@ -234,24 +234,34 @@
   );
   const activeStrategy = $derived(STRATEGIES.find((s) => s.id === strategy) ?? STRATEGIES[1]);
 
-  // SVG geometry
-  const W = 680;
-  const H = 382;
-  const PLOT_L = 44;
-  const PLOT_R = 666;
-  const PLOT_W = PLOT_R - PLOT_L;
-  const HIST_T = 28;
-  const HIST_B = 132;
-  const HIST_H = HIST_B - HIST_T;
-  const AXIS_Y = 148;
-  const LANE_T = 176;
-  const LANE_B = 368;
-  const LANE_H = LANE_B - LANE_T;
+  // SVG geometry. The SVG is drawn 1:1 with its box (W is the measured width), so its 12px labels render at 12px on a
+  // phone too. The two header rows (band title, outage or legend) are HTML above the SVG: they wrap on a narrow
+  // screen, and the bands below start under their measured height. 680 and 20 are the server render's guesses.
+  let chartW = $state(0);
+  let head1H = $state(0);
+  let head2H = $state(0);
+  const W = $derived(chartW || 680);
+  const narrow = $derived(W < 520);
+  const PLOT_L = 32; // room for three mono digits ("c24") from x = 0, the panel line
+  const PLOT_R = $derived(W - 12); // half the "16s" tick label
+  const PLOT_W = $derived(PLOT_R - PLOT_L);
+  const HIST_T = $derived((head1H || 20) + 8);
+  const HIST_H = 104;
+  const HIST_B = $derived(HIST_T + HIST_H);
+  const AXIS_Y = $derived(HIST_B + 16);
+  const HEAD2_T = $derived(AXIS_Y + 10);
+  const LANE_T = $derived(HEAD2_T + (head2H || 20) + 8);
+  const LANE_H = 192;
+  const LANE_B = $derived(LANE_T + LANE_H);
+  const H = $derived(LANE_B + 8);
+  const ticks = $derived(narrow ? [0, 4, 8, 12, 16] : [0, 2, 4, 6, 8, 10, 12, 14, 16]);
 
   const xOf = (t: number) => PLOT_L + (t / T_MAX) * PLOT_W;
   const yScaleMax = $derived(Math.max(capacity + 2, sim.maxBucketTotal, 10));
   const histY = (val: number) => HIST_B - (val / yScaleMax) * HIST_H;
   const capY = $derived(histY(capacity));
+  // The capacity label sits above its line, or below it when the line runs close under the band's top.
+  const capBoxY = $derived(capY - 22 < HIST_T ? capY + 4 : capY - 22);
   const laneY = (idx: number) => LANE_T + ((idx + 0.5) / Math.max(1, clients)) * LANE_H;
 
   // Live metrics up to the playhead cursor (equals full sim when cursor === T_MAX).
@@ -354,18 +364,18 @@
         role="tab"
         aria-selected={active}
         onclick={() => (strategy = item.id)}
-        class="relative cursor-pointer px-3.5 py-3 text-left transition-colors hover:bg-accent {i > 0 ? 'border-l border-border' : ''} {i >= 2 ? 'border-t border-border sm:border-t-0' : ''} {active ? 'bg-house-blue-bg/60' : 'bg-card'}"
+        class="relative cursor-pointer px-panel py-3 text-left transition-colors hover:bg-accent {i > 0 ? 'border-l border-border' : ''} {i >= 2 ? 'border-t border-border sm:border-t-0' : ''} {active ? 'bg-house-blue-bg/60' : 'bg-card'}"
       >
         {#if active}
           <span class="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-primary"></span>
         {/if}
         <div class="flex items-center justify-between gap-1.5">
           <span class="truncate text-xs font-semibold {active ? 'text-primary' : 'text-foreground'}">{item.label}</span>
-          <span class="shrink-0 font-mono text-[11px] font-semibold tabular-nums {item.result.overloadDrops > 0 ? 'text-house-red' : 'text-house-green'}">
+          <span class="shrink-0 font-mono text-xs font-semibold tabular-nums {item.result.overloadDrops > 0 ? 'text-danger' : 'text-success'}">
             {item.result.overloadDrops} {item.result.overloadDrops === 1 ? "drop" : "drops"}
           </span>
         </div>
-        <div class="mt-1 flex items-center justify-between font-mono text-[11px] text-muted-foreground tabular-nums">
+        <div class="mt-1 flex items-center justify-between font-mono text-xs text-muted-foreground tabular-nums">
           <span>peak {item.result.peakLoad}/{capacity}</span>
           <span>{item.result.p95Recovery !== null ? `p95 ${item.result.p95Recovery.toFixed(1)}s` : `${item.result.recovered}/${clients} ok`}</span>
         </div>
@@ -374,13 +384,13 @@
   </div>
 
   <!-- Strategy context: formula + one-line takeaway (fixed height, zero layout shift) -->
-  <div class="border-b border-border bg-code-bg px-4 py-3 sm:px-5">
+  <div class="border-b border-border bg-code-bg px-panel py-3">
     <div class="font-mono text-xs font-semibold text-foreground">{activeStrategy.formula}</div>
     <p class="m-0 mt-1 text-xs leading-relaxed text-muted-foreground">{activeStrategy.summary}</p>
   </div>
 
   <!-- Playback transport & live playhead telemetry (fixed-width items so clicking Simulate never shifts layout) -->
-  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-2.5 sm:px-5">
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-panel py-2.5">
     <div class="flex items-center gap-1.5">
       <Button size="sm" variant={playing ? "secondary" : "default"} class="w-[6.25rem]" onclick={togglePlay}>
         {#if playing}
@@ -421,22 +431,22 @@
 
     <div class="flex items-center gap-4 text-xs tabular-nums">
       <div class="flex items-baseline gap-1.5">
-        <span class="text-[11px] text-muted-foreground">Time</span>
+        <span class="text-xs text-muted-foreground">Time</span>
         <span class="inline-block w-[3.1rem] text-right font-mono font-semibold {isScrubbing ? 'text-primary' : 'text-foreground'}">
           {cursor.toFixed(1)}s
         </span>
       </div>
       <div class="h-3.5 w-px bg-border"></div>
       <div class="flex items-baseline gap-1.5">
-        <span class="text-[11px] text-muted-foreground">Drops</span>
-        <span class="inline-block w-[1.75rem] text-right font-mono font-semibold {(isScrubbing ? liveOverload : sim.overloadDrops) > 0 ? 'text-house-red' : 'text-house-green'}">
+        <span class="text-xs text-muted-foreground">Drops</span>
+        <span class="inline-block w-[1.75rem] text-right font-mono font-semibold {(isScrubbing ? liveOverload : sim.overloadDrops) > 0 ? 'text-danger' : 'text-success'}">
           {isScrubbing ? liveOverload : sim.overloadDrops}
         </span>
       </div>
       <div class="h-3.5 w-px bg-border"></div>
       <div class="flex items-baseline gap-1.5">
-        <span class="text-[11px] text-muted-foreground">Recovered</span>
-        <span class="inline-block w-[3.25rem] text-right font-mono font-semibold {(isScrubbing ? liveRecovered : sim.recovered) === clients ? 'text-house-green' : 'text-house-amber'}">
+        <span class="text-xs text-muted-foreground">Recovered</span>
+        <span class="inline-block w-[3.25rem] text-right font-mono font-semibold {(isScrubbing ? liveRecovered : sim.recovered) === clients ? 'text-success' : 'text-warning'}">
           {isScrubbing ? liveRecovered : sim.recovered}<span class="font-normal text-muted-foreground">/{clients}</span>
         </span>
       </div>
@@ -444,11 +454,24 @@
   </div>
 
   <!-- Main SVG Visualization: Histogram + 20-client Swimlanes -->
-  <div class="px-3 pt-3 pb-2 sm:px-4">
+  <div class="px-panel pt-3 pb-2">
+    <div class="relative" bind:clientWidth={chartW}>
+    <div class="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-baseline justify-between gap-x-4 text-xs leading-5" bind:clientHeight={head1H}>
+      <span class="font-semibold text-muted-foreground">Server load (requests per 0.5 s)</span>
+      <span class="font-mono font-semibold text-danger tabular-nums">outage: 0–{outage.toFixed(1)}s</span>
+    </div>
+    <div class="pointer-events-none absolute inset-x-0 flex flex-wrap items-baseline justify-between gap-x-4 text-xs leading-5 text-muted-foreground" style:top="{HEAD2_T}px" bind:clientHeight={head2H}>
+      <span class="font-semibold">Client swimlanes ({clients} clients)</span>
+      <span class="flex flex-wrap gap-x-3">
+        <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-success"></span>200 OK</span>
+        <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-warning"></span>503 Outage</span>
+        <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-danger"></span>503 Overload</span>
+      </span>
+    </div>
     <svg
       bind:this={svgEl}
       viewBox="0 0 {W} {H}"
-      class="w-full touch-none select-none"
+      class="block w-full touch-none select-none"
       role="img"
       aria-label="Retry timeline showing server load histogram and per-client retry attempts across 16 seconds"
       onpointerdown={onPointerDown}
@@ -479,20 +502,13 @@
         opacity="0.65"
       />
 
-      <!-- Vertical time gridlines every 2s -->
+      <!-- Vertical time gridlines every 2s, labelled every 2s (every 4s on a phone) -->
       {#each [0, 2, 4, 6, 8, 10, 12, 14, 16] as sec (sec)}
         <line x1={xOf(sec)} y1={HIST_T} x2={xOf(sec)} y2={HIST_B} stroke="var(--line)" stroke-width="0.75" opacity="0.65" />
         <line x1={xOf(sec)} y1={LANE_T} x2={xOf(sec)} y2={LANE_B} stroke="var(--line)" stroke-width="0.75" opacity="0.5" />
-        <text
-          x={xOf(sec)}
-          y={AXIS_Y}
-          text-anchor="middle"
-          fill="var(--muted)"
-          font-size="10"
-          font-family="var(--mono)"
-        >
-          {sec}s
-        </text>
+      {/each}
+      {#each ticks as sec (sec)}
+        <text x={xOf(sec)} y={AXIS_Y} text-anchor="middle" fill="var(--muted)" font-size="12" font-family="var(--mono)">{sec}s</text>
       {/each}
 
       <!-- Hovered bucket highlight column -->
@@ -507,35 +523,13 @@
         />
       {/if}
 
-      <!-- Band 1 label & y-axis -->
-      <text
-        x={PLOT_L}
-        y={16}
-        fill="var(--muted)"
-        font-size="10"
-        font-weight="600"
-        font-family="var(--sans)"
-        letter-spacing="0.05em"
-      >
-        SERVER LOAD (REQ / 0.5S)
-      </text>
-      <text
-        x={PLOT_R}
-        y={16}
-        text-anchor="end"
-        fill="var(--red)"
-        font-size="10"
-        font-weight="600"
-        font-family="var(--mono)"
-      >
-        outage: 0–{outage.toFixed(1)}s
-      </text>
-      <text x={PLOT_L - 8} y={HIST_T + 4} text-anchor="end" fill="var(--muted)" font-size="9.5" font-family="var(--mono)">
-        {yScaleMax}
-      </text>
-      <text x={PLOT_L - 8} y={HIST_B + 3} text-anchor="end" fill="var(--muted)" font-size="9.5" font-family="var(--mono)">
-        0
-      </text>
+      <!-- Band 1 y-axis: labels start at x = 0, on the panel line; a label the capacity label would touch is left out -->
+      {#if capY - HIST_T >= 14}
+        <text x="0" y={HIST_T + 4} fill="var(--muted)" font-size="12" font-family="var(--mono)">{yScaleMax}</text>
+      {/if}
+      {#if HIST_B - capY >= 14}
+        <text x="0" y={HIST_B + 4} fill="var(--muted)" font-size="12" font-family="var(--mono)">0</text>
+      {/if}
       <line x1={PLOT_L} y1={HIST_B} x2={PLOT_R} y2={HIST_B} stroke="var(--line)" stroke-width="1" />
 
       <!-- Histogram stacked bars: ok (green), outage (amber), overload (red) -->
@@ -570,43 +564,18 @@
         stroke-dasharray="4 3"
         opacity="0.7"
       />
-      <text x={PLOT_L - 8} y={capY + 3} text-anchor="end" fill="var(--ink-2)" font-size="9.5" font-weight="600" font-family="var(--mono)">
-        {capacity}
-      </text>
-      <rect x={PLOT_R - 80} y={capY - 17} width="76" height="14" rx="4" fill="var(--paper)" stroke="var(--line)" stroke-width="0.75" />
-      <text x={PLOT_R - 42} y={capY - 7} text-anchor="middle" fill="var(--ink-2)" font-size="9" font-weight="600" font-family="var(--mono)">
+      <text x="0" y={capY + 4} fill="var(--ink-2)" font-size="12" font-weight="600" font-family="var(--mono)">{capacity}</text>
+      <rect x={PLOT_R - 88} y={capBoxY} width="88" height="18" rx="4" fill="var(--paper)" stroke="var(--line)" stroke-width="0.75" />
+      <text x={PLOT_R - 44} y={capBoxY + 13} text-anchor="middle" fill="var(--ink-2)" font-size="12" font-weight="600" font-family="var(--mono)">
         cap {capacity}/0.5s
       </text>
-
-      <!-- Band 2 label & inline legend -->
-      <text
-        x={PLOT_L}
-        y={168}
-        fill="var(--muted)"
-        font-size="10"
-        font-weight="600"
-        font-family="var(--sans)"
-        letter-spacing="0.05em"
-      >
-        CLIENT SWIMLANES ({clients} CLIENTS)
-      </text>
-      <g font-size="10" font-family="var(--sans)" fill="var(--muted)">
-        <circle cx={PLOT_R - 216} cy={164.5} r="3.5" fill="var(--green)" />
-        <text x={PLOT_R - 209} y={168}>200 OK</text>
-        <circle cx={PLOT_R - 148} cy={164.5} r="3.5" fill="var(--amber)" />
-        <text x={PLOT_R - 141} y={168}>503 Outage</text>
-        <circle cx={PLOT_R - 66} cy={164.5} r="3.5" fill="var(--red)" />
-        <text x={PLOT_R - 59} y={168}>503 Overload</text>
-      </g>
 
       <!-- Client tracks + attempt markers -->
       {#each sim.runs as run (run.id)}
         {@const y = laneY(run.id)}
         {@const lastT = run.attempts[run.attempts.length - 1]?.t ?? 0}
         {#if run.id === 0 || run.id === clients - 1 || (run.id + 1) % 5 === 0}
-          <text x={PLOT_L - 8} y={y + 3} text-anchor="end" fill="var(--muted)" font-size="9" font-family="var(--mono)">
-            c{String(run.id + 1).padStart(2, "0")}
-          </text>
+          <text x="0" y={y + 4} fill="var(--muted)" font-size="12" font-family="var(--mono)">c{String(run.id + 1).padStart(2, "0")}</text>
         {/if}
 
         <!-- Track guide -->
@@ -662,9 +631,10 @@
         <polygon points="{px - 5},{HIST_T - 2} {px + 5},{HIST_T - 2} {px},{HIST_T + 5}" fill="var(--blue)" />
       {/if}
     </svg>
+    </div>
 
     <!-- Bucket inspector readout -->
-    <div class="mt-1 flex min-h-6 flex-wrap items-center justify-between gap-2 px-1.5 text-xs text-muted-foreground">
+    <div class="mt-1 flex min-h-6 flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
       {#if inspectedBucket}
         <div class="flex flex-wrap items-center gap-3 font-mono tabular-nums">
           <span class="font-semibold text-foreground">
@@ -672,26 +642,26 @@
           </span>
           <span>{inspectedBucket.total} reqs</span>
           {#if inspectedBucket.ok > 0}
-            <span class="text-house-green">{inspectedBucket.ok} ok</span>
+            <span class="text-success">{inspectedBucket.ok} ok</span>
           {/if}
           {#if inspectedBucket.outage > 0}
-            <span class="text-house-amber">{inspectedBucket.outage} outage</span>
+            <span class="text-warning">{inspectedBucket.outage} outage</span>
           {/if}
           {#if inspectedBucket.overload > 0}
-            <span class="text-house-red">{inspectedBucket.overload} overload</span>
+            <span class="text-danger">{inspectedBucket.overload} overload</span>
           {/if}
         </div>
       {:else}
         <span>Click or drag anywhere on the chart to scrub time, or hover a bar to inspect load.</span>
       {/if}
-      <span class="font-mono text-[11px] tabular-nums">
+      <span class="font-mono text-xs tabular-nums">
         p95 recovery: {sim.p95Recovery !== null ? `${sim.p95Recovery.toFixed(1)}s` : "incomplete"}
       </span>
     </div>
   </div>
 
   <!-- Parameter sliders -->
-  <div class="grid gap-x-6 gap-y-4 border-t border-border bg-code-bg px-4 py-4 sm:grid-cols-2 sm:px-5">
+  <div class="grid gap-x-6 gap-y-4 border-t border-border bg-code-bg px-panel py-4 sm:grid-cols-2">
     <div class="space-y-2">
       <div class="flex items-center justify-between text-xs">
         <span class="text-muted-foreground">Clients</span>

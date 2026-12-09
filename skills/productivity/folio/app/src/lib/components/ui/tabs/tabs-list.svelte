@@ -2,10 +2,12 @@
 	import { tv, type VariantProps } from "tailwind-variants";
 
 	export const tabsListVariants = tv({
-		base: "rounded-lg p-[3px] group-data-horizontal/tabs:h-8 data-[variant=line]:rounded-none group/tabs-list inline-flex w-fit items-center justify-center text-muted-foreground group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col",
+		base: "rounded-md p-0.5 group-data-horizontal/tabs:min-h-8 data-[variant=line]:rounded-none group/tabs-list inline-flex w-fit items-center justify-center text-muted-foreground group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col",
 		variants: {
 			variant: {
-				default: "bg-muted",
+				// Segmented control: equal segments sized by the longest label, thumb radius concentric with the track.
+				default:
+					"bg-segment-track text-foreground group-data-horizontal/tabs:inline-grid group-data-horizontal/tabs:grid-flow-col group-data-horizontal/tabs:auto-cols-fr",
 				line: "gap-1 bg-transparent",
 			},
 		},

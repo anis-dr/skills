@@ -88,13 +88,27 @@
   --color-muted-foreground: var(--muted);
   --color-accent: var(--tint);
   --color-accent-foreground: var(--ink);
-  --color-destructive: var(--red);
+  --color-destructive: var(--danger);
   --color-destructive-foreground: var(--on-accent);
   --color-border: var(--line);
-  --color-input: var(--line);
+  --color-input: var(--input);
   --color-ring: var(--blue);
 
-  /* House palette tokens directly available as Tailwind colors (e.g. bg-paper, text-ink-2, bg-house-blue-bg). */
+  /* Roles: reach for these in components (text-danger, bg-warning-bg, border-success). */
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-segment-track: var(--segment-track);
+  --color-segment-thumb: var(--segment-thumb);
+  --shadow-segment: var(--segment-shadow);
+  /* The house panel inset as a spacing step: px-panel, p-panel. 20px, 16px under 720px. */
+  --spacing-panel: var(--panel-inset);
+
+  /* House palette tokens directly available as Tailwind colors (e.g. bg-paper, text-ink-2). The house-* hues stay
+     for older documents; new work uses the roles above, plus primary for the accent. */
   --color-paper: var(--paper);
   --color-code-bg: var(--code-bg);
   --color-tint: var(--tint);
@@ -110,6 +124,11 @@
   --color-house-red: var(--red);
   --color-house-red-bg: var(--red-bg);
   --color-house-grey-bg: var(--grey-bg);
+
+  /* Motion: Tailwind's ease-out and its default transition follow the house curve. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --default-transition-timing-function: var(--ease-out);
+  --default-transition-duration: var(--dur-short);
 
   --font-sans: var(--sans);
   --font-mono: var(--mono);

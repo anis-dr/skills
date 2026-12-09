@@ -24,9 +24,18 @@ export async function registerThemes() {
   }
 }
 
+// Puts Pierre's first column on the house panel line, like the text in a callout, table or card. --panel-inset comes
+// from the page (custom properties inherit into the shadow root). Pierre wraps this in its last cascade layer, so it
+// beats Pierre's own 16px header and 2ch gutter.
+export const insetCSS = `
+  [data-diffs-header] { padding-inline: var(--panel-inset, 16px); }
+  [data-column-number] { padding-left: var(--panel-inset, 16px); }
+`;
+
 export type DiffStyle = "unified" | "split";
 export const diffOptions = (style: DiffStyle, headless = false) => ({
   diffStyle: style, overflow: "wrap" as const, hunkSeparators: "line-info" as const, disableFileHeader: headless,
+  unsafeCSS: insetCSS,
 });
 
 export const parseFiles = (patch: string, lang?: string): FileDiffMetadata[] =>

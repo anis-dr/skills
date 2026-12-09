@@ -21,7 +21,7 @@ import { preloadFileTree, serializeFileTreeSsrPayload } from "@pierre/trees/ssr"
 import { fileURLToPath } from "node:url";
 import { normalizeTheme } from "shiki/core";
 import { SKIP, visit } from "unist-util-visit";
-import { diffOptions, parseFiles, registerThemes } from "../src/lib/pierre.ts";
+import { diffOptions, insetCSS, parseFiles, registerThemes } from "../src/lib/pierre.ts";
 import { treeOptions } from "../src/lib/tree.ts";
 import type { File, Node } from "./blocks.ts";
 import { box, decode } from "./blocks.ts";
@@ -120,7 +120,7 @@ export const fences = () => async (tree: Node, file: File) => {
     if (items.length < 2) fail(name, at, `"::: files" holds ${items.length} file${items.length === 1 ? "" : "s"}; it needs two or more, else write a plain code fence`);
     // Long lines run on, as in an editor, and each file scrolls sideways in Pierre's own scroller.
     const htmls = await Promise.all(
-      items.map(async ({ path, lang, contents }) => shadow((await preloadFile({ file: { name: path, contents, lang }, options: { overflow: "scroll" } })).prerenderedHTML)),
+      items.map(async ({ path, lang, contents }) => shadow((await preloadFile({ file: { name: path, contents, lang }, options: { overflow: "scroll", unsafeCSS: insetCSS } })).prerenderedHTML)),
     );
     const paths = items.map((f) => f.path);
     const id = `file-tree-${++trees}`;
@@ -202,7 +202,7 @@ export const fences = () => async (tree: Node, file: File) => {
     } else if (lang === "diff") {
       jobs.push({ node, parent, render: diff(node, at) });
     } else if (isLang(lang)) {
-      const render = preloadFile({ file: { name: `code.${lang}`, contents: node.value ?? "", lang }, options: { overflow: "wrap", disableFileHeader: true } });
+      const render = preloadFile({ file: { name: `code.${lang}`, contents: node.value ?? "", lang }, options: { overflow: "wrap", disableFileHeader: true, unsafeCSS: insetCSS } });
       jobs.push({ node, parent, render: render.then((r) => html(ssrOnly(shadow(r.prerenderedHTML)))) });
     } else {
       jobs.push({ node, parent, render: Promise.resolve(html(`<pre data-lang="${esc(lang)}"><code>${esc(node.value ?? "")}</code></pre>`)) });

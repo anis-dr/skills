@@ -137,6 +137,8 @@ export const blocks = () => (tree: Node, file: File) => {
     } else if (node.type === "inlineCode") {
       const html = pill(node.value ?? "");
       if (html !== undefined) parent.children?.splice(index, 1, { type: "html", value: html });
+      // Code that opens a paragraph or cell hangs by its padding (code.lead in style.css).
+      else if (index === 0 && (parent.type === "paragraph" || parent.type === "tableCell")) node.data = { hProperties: { className: ["lead"] } };
     } else if (node.type === "table") {
       parent.children?.splice(index, 1, box("tableWrap", "div", ["table-wrap"], [node]));
       return index + 1; // past the frame; the table's own cells are still visited

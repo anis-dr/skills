@@ -49,21 +49,23 @@
 </div>
 
 <style>
-  /* Segmented control. Outer radius 10 = inner 7 + 3px padding (nested radii share a centre). */
-  .seg { --pad: 3px; position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; margin: 20px 0 -8px; padding: var(--pad);
-    border-radius: 10px; background: var(--tint); font: 600 12px var(--sans); opacity: .55; transition: opacity 150ms ease-out; }
+  /* Segmented control, drawn like $ui/tabs: the same track, thumb and shadow tokens, the label size and tracking, and
+     full-ink labels that turn semibold when chosen. 32px tall: 2px padding round a 28px button (20px line + 4px).
+     Outer radius 10 = inner 8 + 2px padding (nested radii share a centre). */
+  .seg { --pad: 2px; position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; margin: 20px 0 -8px; padding: var(--pad);
+    border-radius: 10px; background: var(--segment-track); font: 400 var(--text-label)/20px var(--sans); letter-spacing: var(--tracking-small);
+    opacity: .55; transition: opacity 150ms ease-out; }
   .seg.ready { opacity: 1; }
-  .seg-thumb { position: absolute; inset: var(--pad) auto var(--pad) var(--pad); width: calc((100% - 2 * var(--pad)) / 2); border-radius: 7px;
-    background: var(--paper); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .08);
+  .seg-thumb { position: absolute; inset: var(--pad) auto var(--pad) var(--pad); width: calc((100% - 2 * var(--pad)) / 2); border-radius: 8px;
+    background: var(--segment-thumb); box-shadow: var(--segment-shadow);
     transform: translateX(calc(var(--on, 0) * 100%)); transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1); }
   .seg[data-on="1"] { --on: 1; }
   .instant .seg-thumb { transition: none; }
-  .seg button { position: relative; min-width: 72px; padding: 5px 12px; border: 0; border-radius: 7px; background: none; color: var(--muted);
-    font: inherit; cursor: pointer; transition: color 150ms ease-out, transform 120ms ease-out; }
-  .seg button[aria-pressed="true"] { color: var(--ink); }
+  .seg button { position: relative; min-width: 72px; padding: 4px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink);
+    font: inherit; letter-spacing: inherit; cursor: pointer; transition: transform 120ms ease-out; }
+  .seg button[aria-pressed="true"] { font-weight: 600; }
   .seg button:active:not(:disabled) { transform: scale(0.97); }
   .seg button:disabled { cursor: default; }
   .seg button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
-  @media (hover: hover) and (pointer: fine) { .seg button:not([aria-pressed="true"]):not(:disabled):hover { color: var(--ink); } }
   @media (prefers-reduced-motion: reduce) { .seg-thumb { transition: none; } }
 </style>

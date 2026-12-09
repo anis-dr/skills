@@ -1,4 +1,4 @@
-/* House look for folio. Light and dark: follows the system, or the stored override set by the toggle.
+/* House look for folio. Light and dark follow the system, or the stored override set by the toggle.
    Scheme switches stay instant; custom animations in components or SVGs should respect prefers-reduced-motion. */
 :root {
   /* Raw pairs. Dark is a warm near-black, never pure black; raised surfaces (paper) are lighter than the page. */
@@ -20,6 +20,13 @@
   --green-bg-light: #e9f6ef;  --green-bg-dark: #173123;
   --grey-bg-light: #f2f2f4;   --grey-bg-dark: #2b2a27;
   --on-accent-light: #ffffff; --on-accent-dark: #161614;
+  /* Form-control boundary: 3:1 against both page and paper, unlike --line, which is a hairline for structure only. */
+  --input-light: #8e8e88;     --input-dark: #74736d;
+  /* Segmented control: a translucent track that reads on page and paper alike, and a thumb raised above it. */
+  --segment-track-light: rgb(118 118 128 / 0.14); --segment-track-dark: rgb(118 118 128 / 0.26);
+  --segment-thumb-light: #ffffff; --segment-thumb-dark: #5a5954;
+
+  /* Light defaults. Browsers without light-dark() keep these; the @supports block below adds dark. */
 
   --bg: var(--bg-light);
   --paper: var(--paper-light);
@@ -39,37 +46,54 @@
   --green-bg: var(--green-bg-light);
   --grey-bg: var(--grey-bg-light);
   --on-accent: var(--on-accent-light);
+  --input: var(--input-light);
+  --segment-track: var(--segment-track-light);
+  --segment-thumb: var(--segment-thumb-light);
+  --segment-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.06);
+
+  /* Roles. Components reach for these, never for a hue, so the palette can move without touching them. */
+  --danger: var(--red);       --danger-bg: var(--red-bg);
+  --warning: var(--amber);    --warning-bg: var(--amber-bg);
+  --success: var(--green);    --success-bg: var(--green-bg);
+
   --radius: 14px;
+  --radius-inline: 4px;       /* code, citation and link marks inside a line */
+  /* Lines. Every boxed block puts its text --panel-inset in from its edge (the widgets read it too, as px-panel), so
+     stats, cards, code, tables, callouts and steps share one text line. */
+  --panel-inset: 20px;
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Type scale in rem, so the reader's text-size setting applies. Tracking is per size: it tightens as text grows,
+     and small text gets a hair of positive tracking. Labels are sentence case, never tracked capitals. */
+  --text-caption: 0.75rem;    /* 12: table heads, labels over code, captions */
+  --text-label: 0.8125rem;    /* 13: eyebrows, small controls */
+  --text-small: 0.875rem;     /* 14: secondary text, contents, tables on narrow screens */
+  --text-dense: 0.9375rem;    /* 15: tables, dense panels */
+  --text-body: 1rem;          /* 16 */
+  --text-lead: 1.125rem;      /* 18: step titles, the lede on narrow screens */
+  --text-title: 1.1875rem;    /* 19: h3, the lede */
+  --text-h2: 1.625rem;        /* 26 */
+  --text-h2-narrow: 1.4375rem;/* 23 */
+  --text-stat: 1.875rem;      /* 30: stat figures */
+  --text-display: clamp(1.875rem, 4.4vw, 2.75rem); /* h1 */
+  --text-code: 0.84375rem;    /* 13.5: code blocks */
+  --tracking-small: 0.01em;
+  --tracking-title: -0.012em;
+  --tracking-h2: -0.02em;
+  --tracking-display: -0.025em;
+
+  /* Motion: one curve (strong ease-out: fast start, soft landing) and a few durations. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-micro: 120ms;         /* press feedback, exits */
+  --dur-short: 150ms;         /* hover, popovers, fades */
+  --dur-medium: 200ms;        /* state changes, text swaps */
+  --dur-highlight: 1000ms;    /* the :target tint */
   color-scheme: light dark;
 }
 /* The toggle writes its override into <meta name="color-scheme">; mirror it so light-dark() follows. */
 :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
 :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
-/* Fallback without light-dark(): follow the system only (the toggle then changes native UI, not these colours). */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: var(--bg-dark);
-    --paper: var(--paper-dark);
-    --code-bg: var(--code-bg-dark);
-    --tint: var(--tint-dark);
-    --ink: var(--ink-dark);
-    --ink-2: var(--ink-2-dark);
-    --muted: var(--muted-dark);
-    --line: var(--line-dark);
-    --blue: var(--blue-dark);
-    --blue-bg: var(--blue-bg-dark);
-    --red: var(--red-dark);
-    --red-bg: var(--red-bg-dark);
-    --amber: var(--amber-dark);
-    --amber-bg: var(--amber-bg-dark);
-    --green: var(--green-dark);
-    --green-bg: var(--green-bg-dark);
-    --grey-bg: var(--grey-bg-dark);
-    --on-accent: var(--on-accent-dark);
-  }
-}
 @supports (color: light-dark(white, black)) {
   :root {
     --bg: light-dark(var(--bg-light), var(--bg-dark));
@@ -90,8 +114,14 @@
     --green-bg: light-dark(var(--green-bg-light), var(--green-bg-dark));
     --grey-bg: light-dark(var(--grey-bg-light), var(--grey-bg-dark));
     --on-accent: light-dark(var(--on-accent-light), var(--on-accent-dark));
+    --input: light-dark(var(--input-light), var(--input-dark));
+    --segment-track: light-dark(var(--segment-track-light), var(--segment-track-dark));
+    --segment-thumb: light-dark(var(--segment-thumb-light), var(--segment-thumb-dark));
   }
 }
+
+/* Narrow screens tighten the panel inset. Unlayered, like the tokens above, so it wins over them. */
+@media (max-width: 720px) { :root { --panel-inset: 16px; } }
 
 /* Screen rules live in @layer house so scoped <style> blocks in .svx/.svelte components override defaults cleanly. */
 @layer house {
@@ -100,49 +130,48 @@ html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body {
   margin: 0;
-  font: 16px/1.6 var(--sans);
+  font: var(--text-body)/1.6 var(--sans);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   font-optical-sizing: auto;
 }
 .page { max-width: 1180px; margin: 0 auto; container-type: inline-size; }
-/* One measure: text, tables, code, diagrams and embedded apps share one vertical grid (~78ch of body text). */
+/* One column: text, tables, code, diagrams and embedded apps share its edges, prose included. */
 main { box-sizing: content-box; max-width: 784px; margin: 0 auto; padding: 64px 32px 96px; }
 body.doc-wide main { max-width: 1040px; }
 
 /* Type: tracking tightens as size grows, leading loosens as size shrinks. */
 .doc-header { margin-bottom: 48px; }
 .eyebrow {
-  font-size: 12.5px;
+  font-size: var(--text-label);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: var(--tracking-small);
   color: var(--muted);
   margin: 0 0 14px;
 }
 h1 {
-  font-size: clamp(30px, 4.4vw, 44px);
+  font-size: var(--text-display);
   line-height: 1.08;
-  letter-spacing: -0.025em;
+  letter-spacing: var(--tracking-display);
   font-weight: 700;
   margin: 0 0 18px;
   text-wrap: balance;
 }
 h2 {
-  font-size: 26px;
+  font-size: var(--text-h2);
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-h2);
   margin: 64px 0 14px;
   text-wrap: balance;
 }
-h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.012em; margin: 36px 0 10px; }
-h4 { font-size: 16px; line-height: 1.4; font-weight: 600; margin: 24px 0 8px; }
+h3 { font-size: var(--text-title); line-height: 1.3; letter-spacing: var(--tracking-title); margin: 36px 0 10px; }
+h4 { font-size: var(--text-body); line-height: 1.4; font-weight: 600; margin: 24px 0 8px; }
 h2, h3 { scroll-margin-top: 24px; }
-:is(h1, h2, h3) code { font-size: 0.82em; letter-spacing: -0.03em; padding: 0 0.2em; border-radius: 0.18em; }
+:is(h1, h2, h3) code { font-size: 0.82em; letter-spacing: -0.03em; padding: 0 0.2em; border-radius: var(--radius-inline); }
 p { margin: 1em 0; }
 p, li { text-wrap: pretty; }
-.lede { font-size: 19px; line-height: 1.5; letter-spacing: -0.006em; color: var(--ink-2); margin: 0; }
-.meta { font-size: 14px; line-height: 1.5; color: var(--muted); margin: 16px 0 0; font-variant-numeric: tabular-nums; }
+.lede { font-size: var(--text-title); line-height: 1.5; letter-spacing: -0.006em; color: var(--ink-2); margin: 0; }
+.meta { font-size: var(--text-small); line-height: 1.5; color: var(--muted); margin: 16px 0 0; font-variant-numeric: tabular-nums; }
 ul, ol { margin: 1em 0; padding-left: 1.3em; }
 ul { list-style: disc; }
 ol { list-style: decimal; }
@@ -162,13 +191,23 @@ a:hover { text-decoration-color: currentColor; }
 
 code {
   font-family: var(--mono);
-  font-size: 0.86em;
+  font-size: var(--text-code);
   background: var(--tint);
   padding: 0.1em 0.35em;
-  border-radius: 5px;
+  border-radius: var(--radius-inline);
+  /* Long paths and identifiers break only when they would overflow the line; tables keep their min width and scroll. */
+  overflow-wrap: break-word;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
+/* Inline code is one step under its text, in rem so it stays on the scale: --text-code in body text, --text-label in
+   dense text, --text-caption in labels. Titles keep em so the code grows with the heading. */
+:is(td, figcaption, .meta, .toc, .stat span, .cited-in, small) code { font-size: var(--text-label); }
+:is(th, .callout-label, .eyebrow) code { font-size: var(--text-caption); }
+:is(.lede, .step-title) code { font-size: 0.86em; }
+/* Code that opens a paragraph or cell hangs by its padding, so its glyphs sit on the text line and the tint sits
+   outside it. The build marks these (plugins/blocks.ts): CSS cannot see the text before an element. */
+code.lead { margin-inline-start: -0.35em; }
 
 /* Header stats: responsive cards, tabular figures. */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 32px 0 0; }
@@ -176,32 +215,31 @@ code {
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 16px 18px 18px;
+  padding: 16px var(--panel-inset) 18px;
 }
 .stat b {
   display: block;
-  font-size: 30px;
+  font-size: var(--text-stat);
   line-height: 1.1;
   letter-spacing: -0.022em;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   margin-bottom: 6px;
 }
-.stat span { display: block; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.stat span { display: block; font-size: var(--text-small); line-height: 1.45; color: var(--muted); }
 .stat.good b { color: var(--green); }
 .stat.gap b { color: var(--red); }
 .stat.wait b { color: var(--amber); }
 
 /* Contents: a quiet list under the header; a fixed sidebar on wide screens. */
-.toc { font-size: 14px; line-height: 1.4; margin: -16px 0 40px; padding: 16px 0; border-block: 1px solid var(--line); }
+.toc { font-size: var(--text-small); line-height: 1.4; margin: -16px 0 40px; padding: 16px 0; border-block: 1px solid var(--line); }
 .toc::before {
   content: "Contents";
   display: block;
   margin-bottom: 6px;
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: var(--tracking-small);
   color: var(--muted);
 }
 .toc ol { list-style: none; margin: 0; padding: 0; }
@@ -233,7 +271,7 @@ code {
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 24px 28px;
+  padding: 24px var(--panel-inset);
   margin: 24px 0;
 }
 .card > :first-child, .callout > :first-child { margin-top: 0; }
@@ -251,7 +289,7 @@ figure {
 figure.diagram > svg { display: block; width: 100%; max-width: var(--w, 100%); height: auto; margin: 0 auto; }
 figcaption {
   margin: 18px auto 0;
-  font-size: 14px;
+  font-size: var(--text-small);
   line-height: 1.5;
   color: var(--muted);
   text-align: center;
@@ -264,10 +302,10 @@ pre {
   background: var(--code-bg);
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 14px 18px 16px;
+  padding: 14px var(--panel-inset) 16px;
   margin: 20px 0;
   overflow-x: auto;
-  font: 13.5px/1.6 var(--mono);
+  font: var(--text-code)/1.6 var(--mono);
   tab-size: 2;
 }
 pre code { font: inherit; background: none; padding: 0; border-radius: 0; }
@@ -282,7 +320,7 @@ diffs-container {
   border-radius: 10px;
   overflow: hidden;
   --diffs-font-family: var(--mono);
-  --diffs-font-size: 13px;
+  --diffs-font-size: var(--text-label);
   --diffs-line-height: 20px;
   --diffs-header-font-family: var(--sans);
 }
@@ -338,9 +376,8 @@ pre[data-lang]::before {
   left: 0;
   display: block;
   margin-bottom: 8px;
-  font: 600 10.5px/1.4 var(--sans);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font: 600 var(--text-caption)/1.4 var(--sans);
+  letter-spacing: var(--tracking-small);
   color: var(--muted);
 }
 
@@ -352,13 +389,14 @@ pre[data-lang]::before {
   overflow-x: auto;
   margin: 20px 0 28px;
 }
-table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.5; }
+table { border-collapse: collapse; width: 100%; font-size: var(--text-dense); line-height: 1.5; }
 th, td { text-align: left; vertical-align: top; padding: 11px 16px; border-bottom: 1px solid var(--line); }
+:is(th, td):first-child { padding-left: var(--panel-inset); }
+:is(th, td):last-child { padding-right: var(--panel-inset); }
 th {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  letter-spacing: var(--tracking-small);
   color: var(--muted);
   background: var(--code-bg);
   white-space: nowrap;
@@ -370,8 +408,8 @@ th[align="center"], td[align="center"] { text-align: center; }
 
 .pill {
   display: inline-block;
-  font: 600 12px/1.6 var(--sans);
-  letter-spacing: 0.01em;
+  font: 600 var(--text-caption)/1.6 var(--sans);
+  letter-spacing: var(--tracking-small);
   padding: 0 8px;
   border-radius: 999px;
   white-space: nowrap;
@@ -390,16 +428,15 @@ th[align="center"], td[align="center"] { text-align: center; }
   border-left: 3px solid var(--tone);
   background: var(--tone-bg);
   border-radius: 0 10px 10px 0;
-  padding: 14px 20px 16px;
+  padding: 14px var(--panel-inset) 16px calc(var(--panel-inset) - 2px);
   margin: 24px 0;
 }
 .callout p { margin: 0 0 8px; }
 .callout .callout-label {
   margin: 0 0 4px;
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: var(--tracking-small);
   color: var(--tone);
 }
 .callout-note { --tone: var(--blue); --tone-bg: var(--blue-bg); }
@@ -423,20 +460,20 @@ blockquote > :last-child { margin-bottom: 0; }
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 20px 24px 20px 62px;
+  padding: 20px var(--panel-inset) 20px calc(var(--panel-inset) + 40px);
   counter-increment: step;
 }
 .steps > ol > li::before {
   content: counter(step);
   position: absolute;
-  left: 22px;
+  left: var(--panel-inset);
   top: 20px;
   width: 26px;
   height: 26px;
   border-radius: 50%;
   background: var(--grey-bg);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-label);
   font-weight: 700;
   line-height: 26px;
   text-align: center;
@@ -447,7 +484,7 @@ blockquote > :last-child { margin-bottom: 0; }
 .steps > ol > li.here::before { background: var(--blue); color: var(--paper); }
 .steps > ol > li > * { margin: 12px 0 0; }
 .steps > ol > li > :first-child { margin-top: 0; }
-.steps .step-title { font-size: 17px; line-height: 26px; font-weight: 600; letter-spacing: -0.012em; }
+.steps .step-title { font-size: var(--text-lead); line-height: 26px; font-weight: 600; letter-spacing: var(--tracking-title); }
 .steps .step-title + p { margin-top: 4px; }
 .steps .step-title .pill { margin-left: 8px; }
 .steps pre { margin-top: 14px; }
@@ -485,7 +522,7 @@ blockquote > :last-child { margin-bottom: 0; }
   margin-top: 72px;
   padding-top: 20px;
   border-top: 1px solid var(--line);
-  font-size: 14px;
+  font-size: var(--text-small);
   line-height: 1.55;
   color: var(--muted);
 }
@@ -503,7 +540,7 @@ blockquote > :last-child { margin-bottom: 0; }
   padding: 0;
   margin: 16px 0 0;
   counter-reset: source;
-  font-size: 15px;
+  font-size: var(--text-dense);
   line-height: 1.55;
   color: var(--ink-2);
 }
@@ -529,9 +566,9 @@ blockquote > :last-child { margin-bottom: 0; }
 }
 .doc-sources strong { color: var(--ink); }
 .doc-sources li code {
-  font-size: 0.84em;
+  font-size: var(--text-label);
   padding: 0.05em 0.3em;
-  border-radius: 4px;
+  border-radius: var(--radius-inline);
   background: color-mix(in srgb, var(--tint) 65%, transparent);
 }
 /* Landing on a reference. The jump to a source (or back to its citation) ends with a quiet "this one": a --blue-bg tint
@@ -553,18 +590,18 @@ a.cite::after {
 .doc-sources li::after { inset: -4px -8px; border-radius: 8px; }
 a.cite::after { inset: -1px -3px; border-radius: 4px; }
 .doc-sources li:target::after,
-a.cite:target::after { animation: target-tint 1000ms 200ms backwards; }
-.doc-sources li:target::before { animation: target-marker 1000ms 200ms backwards; }
+a.cite:target::after { animation: target-tint var(--dur-highlight) var(--dur-medium) backwards; }
+.doc-sources li:target::before { animation: target-marker var(--dur-highlight) var(--dur-medium) backwards; }
 @keyframes target-tint {
-  0% { opacity: 0; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  0% { opacity: 0; animation-timing-function: var(--ease-out); }
   15% { opacity: 1; }
-  40% { opacity: 1; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  40% { opacity: 1; animation-timing-function: var(--ease-out); }
   100% { opacity: 0; }
 }
 @keyframes target-marker {
-  0% { color: var(--muted); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  0% { color: var(--muted); animation-timing-function: var(--ease-out); }
   15% { color: var(--blue); }
-  40% { color: var(--blue); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  40% { color: var(--blue); animation-timing-function: var(--ease-out); }
   100% { color: var(--muted); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -586,7 +623,7 @@ figure.diagram::after {
   opacity: 0;
   pointer-events: none;
 }
-figure.diagram:target::after { animation: target-tint 1000ms 200ms backwards; }
+figure.diagram:target::after { animation: target-tint var(--dur-highlight) var(--dur-medium) backwards; }
 @media (prefers-reduced-motion: reduce) {
   figure.diagram:target::after { animation: none; opacity: 1; }
 }
@@ -617,10 +654,10 @@ figure.diagram:has(> .fig-tools) > figcaption { padding-inline: var(--fig-tools-
   border-radius: 8px;
   background: var(--paper);
   color: var(--ink-2);
-  font: 500 13px/1 var(--sans);
+  font: 600 var(--text-label)/1 var(--sans);
   white-space: nowrap;
   cursor: pointer;
-  transition: transform 120ms ease-out;
+  transition: transform var(--dur-micro) var(--ease-out);
 }
 .fig-tool svg {
   flex: none;
@@ -656,18 +693,18 @@ figure.diagram:has(> .fig-tools) > figcaption { padding-inline: var(--fig-tools-
   padding: 6px;
   overflow: visible;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 10px 28px -8px rgb(0 0 0 / 0.16), 0 2px 6px -2px rgb(0 0 0 / 0.08);
-  font: 14px/1.5 var(--sans);
+  font: var(--text-small)/1.5 var(--sans);
   text-align: start;
   outline: none;
   transform-origin: top right;
-  transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
-    overlay 150ms allow-discrete, display 150ms allow-discrete;
+  transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out),
+    overlay var(--dur-short) allow-discrete, display var(--dur-short) allow-discrete;
 }
-.fig-pop:not(:popover-open) { opacity: 0; transform: translateY(-4px) scale(0.97); transition-duration: 100ms; }
+.fig-pop:not(:popover-open) { opacity: 0; transform: translateY(-4px) scale(0.97); transition-duration: var(--dur-micro); }
 @starting-style {
   .fig-pop:popover-open { opacity: 0; transform: translateY(-4px) scale(0.97); }
 }
@@ -677,7 +714,7 @@ figure.diagram:has(> .fig-tools) > figcaption { padding-inline: var(--fig-tools-
     .fig-pop:popover-open { transform: none; }
   }
 }
-.fig-pop-title { margin: 0; padding: 4px 10px 2px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.fig-pop-title { margin: 0; padding: 4px 10px 2px; font-size: var(--text-caption); line-height: 1.5; color: var(--muted); }
 
 /* Key: a compact list, shapes then a hairline then connections (d2's legend order). Rows are 6px-radius (popover 12px
    minus its 6px padding) and light up on the page tint while pointed at or focused. Swatches are d2's own drawings,
@@ -705,7 +742,7 @@ figure.diagram:has(> .fig-tools) > figcaption { padding-inline: var(--fig-tools-
 /* Read: "2 of 5" and its dots, one sentence, Back and Next. */
 .fig-read { display: flex; flex-direction: column; gap: 10px; width: 320px; padding: 8px 8px 8px 12px; }
 .fig-read-head { display: flex; align-items: center; gap: 8px; margin-top: -2px; }
-.fig-read-count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fig-read-count { font-size: var(--text-caption); color: var(--muted); font-variant-numeric: tabular-nums; }
 /* Dots: an 18×24px target around a 6px mark; the current step is ink, the rest a quiet tone. */
 .fig-read-dots { display: flex; margin: 0 -6px; }
 .fig-read-dots button {
@@ -731,23 +768,23 @@ figure.diagram:has(> .fig-tools) > figcaption { padding-inline: var(--fig-tools-
 .fig-read-dots button[aria-current]::before { background: var(--ink); }
 /* The sentence: layers share one grid cell, so a new step cross-fades over the old one and the popover never jumps
    (200ms on the house curve; reduced motion, a 150ms linear fade). The first step arrives with the popover itself. */
-.fig-read-text { display: grid; padding-right: 4px; font-size: 15px; line-height: 1.5; }
+.fig-read-text { display: grid; padding-right: 4px; font-size: var(--text-dense); line-height: 1.5; }
 .fig-read-text > p { grid-area: 1 / 1; margin: 0; text-wrap: pretty; }
-.fig-read-text > p[data-entering] { animation: fig-read-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.fig-read-text > p[data-leaving] { animation: fig-read-out 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.fig-read-text > p[data-entering] { animation: fig-read-in var(--dur-medium) var(--ease-out) both; }
+.fig-read-text > p[data-leaving] { animation: fig-read-out var(--dur-medium) var(--ease-out) both; }
 @keyframes fig-read-in { from { opacity: 0; } }
 @keyframes fig-read-out { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .fig-read-text > p[data-entering],
-  .fig-read-text > p[data-leaving] { animation-duration: 150ms; animation-timing-function: linear; }
+  .fig-read-text > p[data-leaving] { animation-duration: var(--dur-short); animation-timing-function: linear; }
 }
 .fig-read-nav { display: flex; justify-content: flex-end; gap: 6px; }
 
 /* Highlight: opacity on d2's own node and edge groups, nothing else; edges keep their arrowheads. */
-figure.diagram > svg g { transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+figure.diagram > svg g { transition: opacity var(--dur-medium) var(--ease-out); }
 figure.diagram > svg g[data-dim] { opacity: 0.22; }
 @media (prefers-reduced-motion: reduce) {
-  figure.diagram > svg g { transition: opacity 150ms linear; }
+  figure.diagram > svg g { transition: opacity var(--dur-short) linear; }
 }
 /* Too narrow to hang a popover off one button: below 520px it spans the viewport, 12px in from each side. */
 @media (max-width: 520px) {
@@ -759,12 +796,12 @@ figure.diagram > svg g[data-dim] { opacity: 0.22; }
 .doc-sources a.backref {
   color: var(--muted);
   text-decoration: none;
-  border-radius: 3px;
+  border-radius: var(--radius-inline);
 }
 .doc-sources .cited-in {
   display: block;
   margin-top: 2px;
-  font-size: 13.5px;
+  font-size: var(--text-code);
   line-height: 1.5;
   color: var(--muted);
 }
@@ -775,7 +812,7 @@ figure.diagram > svg g[data-dim] { opacity: 0.22; }
 .doc-sources .cited-in a.backref-n {
   margin-left: 0.3em;
   font-family: var(--mono);
-  font-size: 0.8em;
+  font-size: max(var(--text-caption), 0.8em);
   line-height: 0;
   vertical-align: 0.4em;
   font-variant-numeric: tabular-nums;
@@ -787,19 +824,19 @@ a.cite {
   position: relative;
   isolation: isolate;
   font-family: var(--mono);
-  font-size: 0.8em;
+  font-size: max(var(--text-caption), 0.8em);
   line-height: 0;
   vertical-align: 0.35em;
   color: var(--blue);
   text-decoration: none;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  border-radius: 3px;
+  border-radius: var(--radius-inline);
   scroll-margin-block: 33vh;
 }
 /* Figure reference "Figure N": an ordinary prose link at body size, kept on one line. The plain a:hover is reset so the
    underline only firms up under the hover rule below. */
-a.xref { white-space: nowrap; border-radius: 3px; }
+a.xref { white-space: nowrap; border-radius: var(--radius-inline); }
 a.xref:hover { text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); }
 
 /* Hover restraint: colour and underline switch instantly, and only where a real pointer can hover. Press gives the same
@@ -827,15 +864,15 @@ a.xref:focus-visible,
   /* Top padding clears the scheme toggle (16px + 32px), so a long eyebrow never runs under it. */
   main { padding: 60px 18px 64px; }
   .doc-header { margin-bottom: 40px; }
-  h2 { font-size: 23px; margin-top: 52px; }
-  .lede { font-size: 18px; }
+  h2 { font-size: var(--text-h2-narrow); margin-top: 52px; }
+  .lede { font-size: var(--text-lead); }
   .stats { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stat b { font-size: 26px; }
-  .card { padding: 20px; }
+  .stat b { font-size: var(--text-h2); }
+  .card { padding: 20px var(--panel-inset); }
   figure { padding: 16px 12px; }
   /* Below ~600px wide d2 labels drop under ~11px; scroll the diagram sideways instead. */
   figure.diagram > svg { min-width: min(var(--w, 0px), 600px); }
-  table { font-size: 14px; }
+  table { font-size: var(--text-small); }
   th, td { padding: 10px 12px; }
   /* Code needs the width: the tree sits above it, at most four and a half rows (the half row shows there is more),
      and the code pane takes the rest of the same fixed frame. */
@@ -848,12 +885,12 @@ a.xref:focus-visible,
   .files-tree { flex: none; border-right: 0; border-bottom: 1px solid var(--line); }
   .files-tree file-tree-container { height: var(--files-tree-narrow); }
   .files-code { flex: 1 1 auto; min-height: 0; }
-  .steps > ol > li { padding: 16px 18px; }
+  .steps > ol > li { padding: 16px var(--panel-inset); }
   .steps > ol > li::before { position: static; float: left; margin: 0 10px 0 0; }
   .steps > ol > li > :not(.step-title) { clear: left; }
   .doc-sources { margin-top: 56px; }
   .doc-sources > h2 { margin-top: 20px; }
-  .doc-sources ol { font-size: 14.5px; }
+  .doc-sources ol { font-size: var(--text-small); }
   .doc-sources li { padding-left: 2.5em; overflow-wrap: anywhere; }
   .doc-sources li::before { width: 2em; }
 }
