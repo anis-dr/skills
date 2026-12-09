@@ -1,5 +1,5 @@
 // Remark plugin for the house dialect inside the body: wraps the `::: steps`, `card`, `files` and `footer` divs that
-// plugins/divs.ts marked (plugins/fences.ts renders `files`), turns `::: steps` lists into step cards, GitHub alerts
+// plugins/divs.ts marked (plugins/fences.ts renders `files`), turns `::: steps` lists into numbered steps, GitHub alerts
 // into callouts and `status:` code spans into pills, and puts every table in a scrolling frame.
 import { toString } from "mdast-util-to-string";
 import { visit } from "unist-util-visit";
@@ -62,7 +62,7 @@ const codes = (nodes: Node[], skipLists = false): string[] =>
     n.type === "inlineCode" ? [decode(n.value ?? "")] : skipLists && n.type === "list" ? [] : codes(n.children ?? []),
   );
 
-// One step card: done/here from its own pills, and a bold first line as the step title.
+// One step: done/here from its own pills, and a bold first line as the step title.
 function step(item: Node): void {
   const own = codes(item.children ?? [], true);
   const state = own.some((c) => /^status:here\b/.test(c)) ? "here" : own.some((c) => /^status:done\b/.test(c)) ? "done" : "";
@@ -85,6 +85,25 @@ function step(item: Node): void {
   item.children?.splice(0, 1, box("stepTitle", "p", ["step-title"], title), ...(body.length > 0 ? [box("stepBody", "p", [], body)] : []));
 }
 
+// A step title that opens with its own label ("A. ", "2) ") gives the step its marker: the label leaves the title and
+// stands in the number column, so a list the prose calls "fix A" does not read "1 A.". Every step of a list or none.
+const LABEL = /^([A-Za-z]|\d{1,3})[.)]\s+/;
+function labelText(item: Node): Node | undefined {
+  const first = item.children?.[0];
+  const strong = first?.type === "paragraph" ? first.children?.[0] : undefined;
+  const text = strong?.type === "strong" ? strong.children?.[0] : undefined;
+  return text?.type === "text" && LABEL.test(text.value ?? "") ? text : undefined;
+}
+
+function label(item: Node, text: Node): void {
+  const m = LABEL.exec(text.value ?? "");
+  if (m === null) return;
+  text.value = (text.value ?? "").slice(m[0].length);
+  item.children?.unshift(box("stepLabel", "span", ["step-label"], [{ type: "text", value: m[1] ?? "" }]));
+  const className = (item.data?.hProperties?.className as string[] | undefined) ?? [];
+  item.data = { ...item.data, hProperties: { ...item.data?.hProperties, className: [...className, "labelled"] } };
+}
+
 function steps(div: Node, file: string, line: number | undefined): void {
   const lists = (div.children ?? []).filter((n) => n.type === "list" && n.ordered === true);
   if (lists.length === 0) fail(file, line, '"::: steps" needs a numbered list');
@@ -93,7 +112,14 @@ function steps(div: Node, file: string, line: number | undefined): void {
   for (const list of lists) {
     // Loose, so the title and body paragraphs keep their <p>.
     list.spread = true;
-    for (const item of list.children ?? []) step(item);
+    const items = list.children ?? [];
+    const texts = items.map(labelText);
+    const labelled = texts.length > 0 && texts.every((t) => t !== undefined);
+    items.forEach((item, i) => {
+      step(item);
+      const text = texts[i];
+      if (labelled && text !== undefined) label(item, text);
+    });
   }
 }
 

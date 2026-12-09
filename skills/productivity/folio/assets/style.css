@@ -59,7 +59,7 @@
   --radius: 14px;
   --radius-inline: 4px;       /* code, citation and link marks inside a line */
   /* Lines. Every boxed block puts its text --panel-inset in from its edge (the widgets read it too, as px-panel), so
-     stats, cards, code, tables, callouts and steps share one text line. */
+     stats, cards, code, tables and callouts share one text line. */
   --panel-inset: 20px;
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -461,37 +461,32 @@ blockquote {
 blockquote p { margin: 0 0 8px; }
 blockquote > :last-child { margin-bottom: 0; }
 
-/* Steps: numbered cards; done is green, the current one is blue and ringed. */
-.steps > ol { list-style: none; padding: 0; margin: 20px 0 28px; counter-reset: step; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+/* Steps: a ruled list. The number hangs in its own column and rows part on a hairline; nothing is boxed, so code and
+   diffs inside a step stay one layer. Done is green, the current step blue. A list whose titles open with their own
+   label ("A. ") shows that label (.step-label, real text) in the column instead of the number. */
+.steps > ol { list-style: none; padding: 0; margin: 20px 0 28px; counter-reset: step; border-top: 1px solid var(--line); }
 .steps > ol > li {
-  position: relative;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
   margin: 0;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 20px var(--panel-inset) 20px calc(var(--panel-inset) + 40px);
+  padding: 18px 0 20px;
+  border-bottom: 1px solid var(--line);
   counter-increment: step;
 }
-.steps > ol > li::before {
-  content: counter(step);
-  position: absolute;
-  left: var(--panel-inset);
-  top: 20px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--grey-bg);
+.steps > ol > li::before { content: counter(step); }
+.steps > ol > li.labelled::before { content: none; }
+.steps > ol > li::before, .steps .step-label {
+  grid-column: 1;
+  grid-row: 1 / span 20;
   color: var(--muted);
-  font-size: var(--text-label);
-  font-weight: 700;
-  line-height: 26px;
-  text-align: center;
+  font: 600 var(--text-lead)/26px var(--sans);
   font-variant-numeric: tabular-nums;
 }
-.steps > ol > li.done::before { background: var(--green-bg); color: var(--green); }
-.steps > ol > li.here { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-bg); }
-.steps > ol > li.here::before { background: var(--blue); color: var(--paper); }
-.steps > ol > li > * { margin: 12px 0 0; }
+.steps > ol > li.done::before, .steps > ol > li.done > .step-label { color: var(--green); }
+.steps > ol > li.here::before, .steps > ol > li.here > .step-label { color: var(--blue); }
+.steps > ol > li > * { grid-column: 2; margin: 12px 0 0; }
+.steps > ol > li > .step-label { grid-column: 1; margin: 0; }
+.steps > ol > li > .step-label + * { margin-top: 0; }
 .steps > ol > li > :first-child { margin-top: 0; }
 .steps .step-title { font-size: var(--text-lead); line-height: 26px; font-weight: 600; letter-spacing: var(--tracking-title); }
 .steps .step-title + p { margin-top: 4px; }
@@ -894,9 +889,7 @@ a.xref:focus-visible,
   .files-tree { flex: none; border-right: 0; border-bottom: 1px solid var(--line); }
   .files-tree file-tree-container { height: var(--files-tree-narrow); }
   .files-code { flex: 1 1 auto; min-height: 0; }
-  .steps > ol > li { padding: 16px var(--panel-inset); }
-  .steps > ol > li::before { position: static; float: left; margin: 0 10px 0 0; }
-  .steps > ol > li > :not(.step-title) { clear: left; }
+  .steps > ol > li { padding: 16px 0 18px; }
   .doc-sources { margin-top: 56px; }
   .doc-sources > h2 { margin-top: 20px; }
   .doc-sources ol { font-size: var(--text-small); }

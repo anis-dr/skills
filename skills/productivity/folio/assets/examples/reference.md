@@ -368,12 +368,23 @@ A line `::: <kind>` opens a div and a line holding only `:::` closes it. Both li
 
 | Kind | Renders as | Content |
 |---|---|---|
-| `steps` | `<div class="steps">` | A numbered list. Each item is a step card. |
+| `steps` | `<div class="steps">` | A numbered list. Each item is a step, numbered in its own column. |
 | `card` | `<div class="card">` | Any Markdown, in a white bordered card. |
 | `files` | `<div class="files">`, a file tree beside the code | Two or more code fences, each with a file path. See [Several files](#several-files). |
 | `footer` | `<footer class="doc-footer">` | A colophon, muted and smaller: how the page was made, or a caveat. Sources go in the `.bib` file; see [Citations](#citations). |
 
 In a `steps` div, a bold first line becomes `<p class="step-title">`, together with the rest of that line. An item with a `done` pill gets `<li class="done">`. An item with a `here` pill gets `<li class="here">`, the current step. A `steps` div holds at most one `here` pill.
+
+A step title can start with its own label: one letter or a number of one to three digits, then `.` or `)` and a space. If every title in the list has a label, the build removes each label from its title and shows it in the number column as `<span class="step-label">`. Use this when the text refers to the steps by letter, for example "fix B". If only some titles have a label, the list keeps its numbers and the titles do not change.
+
+````markdown
+::: steps
+1. **A. Cache the token**
+   Keep the token until it expires.
+2. **B. Retry on 429**
+   Wait for the time in `Retry-After`.
+:::
+````
 
 ## Citations
 
