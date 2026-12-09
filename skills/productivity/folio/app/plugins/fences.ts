@@ -13,7 +13,7 @@
 // or when a .svx document has a <script> or a component, and imports the islands it uses into the document's one
 // <script>.
 import { preloadFile, preloadFileDiff } from "@pierre/diffs/ssr";
-import { getFiletypeFromFileName } from "@pierre/diffs";
+import { getFiletypeFromFileName, getSharedHighlighter, type SupportedLanguages } from "@pierre/diffs";
 import darkTheme from "@pierre/theme/themes/pierre-dark.json" with { type: "json" };
 import lightTheme from "@pierre/theme/themes/pierre-light.json" with { type: "json" };
 import { themeToTreeStyles } from "@pierre/trees";
@@ -91,8 +91,27 @@ function readFences(tree: Node, name: string): Map<string, Read> {
   return reads;
 }
 
+// The languages a markdown fence borrows: YAML for its frontmatter and those of the fences written inside it, such as
+// the ```ts in a ````markdown example. Shiki's markdown grammar highlights those parts only when their language is
+// already loaded, and every fence renders at once, so whether they came out highlighted hung on which render loaded
+// the language first. Loading them before any render makes the output the same on every build.
+const MARKDOWN = new Set(["markdown", "md", "mdx"]);
+function embeddedLangs(tree: Node): SupportedLanguages[] {
+  const langs = new Set<SupportedLanguages>();
+  visit(tree as never, "code", (node: Node) => {
+    if (!MARKDOWN.has(node.lang ?? "")) return;
+    langs.add("yaml");
+    for (const [, lang] of (node.value ?? "").matchAll(/^[ \t]*(?:`{3,}|~{3,})[ \t]*([\w+#-]+)/gm)) {
+      if (lang !== undefined && isLang(lang) && lang !== "text" && lang !== "pseudo") langs.add(lang as SupportedLanguages);
+    }
+  });
+  return [...langs];
+}
+
 export const fences = () => async (tree: Node, file: File) => {
   await registerThemes();
+  const embedded = embeddedLangs(tree);
+  if (embedded.length > 0) await getSharedHighlighter({ themes: [], langs: embedded });
   const name = file.filename;
   const jobs: Job[] = [];
   // The island components the document uses, imported into its <script>.
