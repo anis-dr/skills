@@ -97,6 +97,24 @@ function steps(div: Node, file: string, line: number | undefined): void {
   }
 }
 
+// Markdown tables need a header row, so a label/value list is written with empty header cells. Rebuilds such a table as
+// tbody rows whose first cell is a row header (th scope="row"): the Markdown-to-HTML step would turn the first row into
+// a thead, an empty tinted strip. The new node types keep that step from treating the rows as table rows (it names
+// cells by their index among their siblings).
+const dropHead = (table: Node) => {
+  const align = (table as Node & { align?: (string | null)[] }).align ?? [];
+  const rows = (table.children ?? []).slice(1).map((row) =>
+    box("headlessRow", "tr", [], (row.children ?? []).map((cell, i) => {
+      const hProperties: Record<string, unknown> = i === 0 ? { scope: "row" } : {};
+      if (align[i]) hProperties.align = align[i];
+      return { type: "headlessCell", data: { hName: i === 0 ? "th" : "td", hProperties }, children: cell.children ?? [] };
+    })),
+  );
+  table.type = "headlessTable";
+  table.data = { hName: "table" };
+  table.children = [box("headlessBody", "tbody", [], rows)];
+};
+
 export const blocks = () => (tree: Node, file: File) => {
   const name = file.filename;
   const body: Node[] = [];
@@ -138,8 +156,9 @@ export const blocks = () => (tree: Node, file: File) => {
       const html = pill(node.value ?? "");
       if (html !== undefined) parent.children?.splice(index, 1, { type: "html", value: html });
       // Code that opens a paragraph or cell hangs by its padding (code.lead in style.css).
-      else if (index === 0 && (parent.type === "paragraph" || parent.type === "tableCell")) node.data = { hProperties: { className: ["lead"] } };
+      else if (index === 0 && (parent.type === "paragraph" || parent.type === "tableCell" || parent.type === "headlessCell")) node.data = { hProperties: { className: ["lead"] } };
     } else if (node.type === "table") {
+      if (node.children?.[0]?.children?.every((cell) => toString(cell as never).trim() === "")) dropHead(node);
       parent.children?.splice(index, 1, box("tableWrap", "div", ["table-wrap"], [node]));
       return index + 1; // past the frame; the table's own cells are still visited
     }
