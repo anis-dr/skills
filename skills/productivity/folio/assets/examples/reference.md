@@ -1,16 +1,16 @@
 ---
-eyebrow: "technical-html · Reference"
+eyebrow: "folio · Reference"
 lede: "Every piece of syntax that `scripts/build.ts` reads in a `.md` or `.svx` document, what it renders to, and every condition that stops a build."
-meta: "9 Dec 2026 · matches `scripts/build.ts`, `app/plugins/` and `assets/style.css` in the technical-html skill"
+meta: "9 Dec 2026 · matches `scripts/build.ts`, `app/plugins/` and `assets/style.css` in the folio skill"
 toc: true
 ---
 
-# technical-html document reference
+# folio document reference
 
 ## Command
 
 ```bash
-bun skills/productivity/technical-html/scripts/build.ts path/to/doc.md
+bun skills/productivity/folio/scripts/build.ts path/to/doc.md
 ```
 
 The build writes `path/to/doc.html` beside the source and prints `wrote <path> (<bytes> bytes, <n> of them script)`. A `.svx` document builds the same way. On any problem it prints `build: <file>:<line>: <message>` to stderr and exits with code 1 [@build]. It needs Bun and the `d2` CLI with the TALA layout plugin. The first run installs the dependencies of the SvelteKit app in `app/`. [@fig:build] shows how the source becomes the page.

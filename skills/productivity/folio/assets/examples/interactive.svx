@@ -1,5 +1,5 @@
 ---
-eyebrow: "technical-html · Interactive explainer"
+eyebrow: "folio · Interactive explainer"
 lede: "Doubling the wait between retries spaces out failures, but synchronized clients still wake up together and crush the recovering server. Watch the thundering herd form, then dissolve it with jitter."
 meta: "9 Dec 2026 · built from `assets/examples/interactive.svx` · interactive Svelte 5, Tailwind CSS and shadcn-svelte inside the house vertical grid"
 toc: false

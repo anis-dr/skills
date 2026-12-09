@@ -20,7 +20,7 @@ if (!existsSync(input) || !statSync(input).isFile()) fail(`cannot read ${input}`
 const app = join(import.meta.dir, "..", "app");
 // Install on first run and again whenever bun.lock changes, so an update that adds a dependency reaches old installs.
 const lockHash = Bun.hash(readFileSync(join(app, "bun.lock"))).toString(16);
-const stamp = join(app, "node_modules", ".technical-html-lock");
+const stamp = join(app, "node_modules", ".folio-lock");
 if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== lockHash) {
   const install = Bun.spawnSync(["bun", "install", "--frozen-lockfile"], { cwd: app, stdout: "ignore", stderr: "inherit" });
   if (install.exitCode !== 0) fail(`bun install failed in ${app}`);
@@ -29,11 +29,11 @@ if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== lockHash) {
 
 // Inside the app, so Kit's server output resolves the app's node_modules; one folder per run, removed below.
 const out = mkdtempSync(join(app, ".out-"));
-process.env.TECHNICAL_HTML_DOC = resolve(input);
-process.env.TECHNICAL_HTML_OUT = out;
+process.env.FOLIO_DOC = resolve(input);
+process.env.FOLIO_OUT = out;
 // Kit reads src/ relative to the working directory; messages stay relative to the caller's.
 const cwd = process.cwd();
-process.env.TECHNICAL_HTML_CWD = cwd;
+process.env.FOLIO_CWD = cwd;
 process.chdir(app);
 let page = "";
 let error: string | undefined;
@@ -52,7 +52,7 @@ try {
   const svelte = /(\/\S+?\.(?:md|svx|svelte)):(\d+):(\d+):? ([^\n]+)/.exec(raw);
   const thrown = existsSync(join(out, "error.txt")) ? readFileSync(join(out, "error.txt"), "utf8") : undefined;
   error =
-    (globalThis as { technicalHtmlError?: string }).technicalHtmlError ??
+    (globalThis as { folioError?: string }).folioError ??
     (svelte !== null ? `${relative(cwd, svelte[1] ?? "")}:${svelte[2]}:${svelte[3]}: ${svelte[4]}` : undefined) ??
     (thrown !== undefined ? `${input}: the page threw while prerendering: ${thrown}` : raw);
 }

@@ -68,7 +68,7 @@ function legendVars(src: string, file: string, line: number): [number, number] |
 // Runs d2 on house.d2 + `src` and returns the SVG text. `src` keeps the fence's line count, so d2's line numbers map
 // back to the document.
 function render(src: string, file: string, line: number, pad: number): string {
-  const dir = mkdtempSync(join(tmpdir(), "technical-html-"));
+  const dir = mkdtempSync(join(tmpdir(), "folio-"));
   try {
     writeFileSync(join(dir, "diagram.d2"), house + src);
     const run = spawnSync("d2", ["--layout=tala", "--pad", String(pad), join(dir, "diagram.d2"), join(dir, "diagram.svg")], { encoding: "utf8" });
@@ -76,7 +76,7 @@ function render(src: string, file: string, line: number, pad: number): string {
     if (run.status !== 0) {
       const message = run.stderr
         .replace(/failed to compile \S+diagram\.d2: /, "")
-        .replace(/\S*diagram\.d2:(\d+):(\d+)/g, (_all, l: string, c: string) => `${relative(process.env.TECHNICAL_HTML_CWD ?? process.cwd(), file)}:${line + Number(l) - houseLines}:${c}`);
+        .replace(/\S*diagram\.d2:(\d+):(\d+)/g, (_all, l: string, c: string) => `${relative(process.env.FOLIO_CWD ?? process.cwd(), file)}:${line + Number(l) - houseLines}:${c}`);
       fail(file, line, `d2 failed for the diagram:\n${message.trim()}`);
     }
     return readFileSync(join(dir, "diagram.svg"), "utf8");

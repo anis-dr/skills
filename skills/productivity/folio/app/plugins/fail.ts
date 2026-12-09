@@ -3,9 +3,9 @@
 import { relative } from "node:path";
 
 export function fail(file: string, line: number | undefined, message: string): never {
-  const text = `${relative(process.env.TECHNICAL_HTML_CWD ?? process.cwd(), file)}:${line ?? 1}: ${message}`;
-  const g = globalThis as { technicalHtmlError?: string };
-  g.technicalHtmlError ??= text;
+  const text = `${relative(process.env.FOLIO_CWD ?? process.cwd(), file)}:${line ?? 1}: ${message}`;
+  const g = globalThis as { folioError?: string };
+  g.folioError ??= text;
   throw new Error(text);
 }
 

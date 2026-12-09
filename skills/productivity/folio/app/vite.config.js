@@ -1,4 +1,4 @@
-// SvelteKit app that prerenders one document (TECHNICAL_HTML_DOC) into one self-contained page. scripts/build.ts
+// SvelteKit app that prerenders one document (FOLIO_DOC) into one self-contained page. scripts/build.ts
 // sets the environment and runs this config; see SKILL.md. Kit 3 reads its options from here, not svelte.config.js.
 import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
@@ -17,8 +17,8 @@ import { fences, islandLangs } from "./plugins/fences.ts";
 import { figures } from "./plugins/figures.ts";
 import { frontmatter, page } from "./plugins/page.ts";
 
-const doc = process.env.TECHNICAL_HTML_DOC ?? "";
-const out = process.env.TECHNICAL_HTML_OUT ?? "";
+const doc = process.env.FOLIO_DOC ?? "";
+const out = process.env.FOLIO_OUT ?? "";
 const appDir = fileURLToPath(new URL(".", import.meta.url));
 const appPkg = fileURLToPath(new URL("./package.json", import.meta.url));
 const uiDir = fileURLToPath(new URL("./src/lib/components/ui", import.meta.url));
@@ -94,7 +94,7 @@ export default defineConfig({
   logLevel: "silent",
   plugins: [
     {
-      name: "technical-html",
+      name: "folio",
       enforce: "pre",
       async resolveId(source, importer) {
         if (source === "shiki/langs") return "\0island-langs";
@@ -118,11 +118,11 @@ export default defineConfig({
       },
       load: (id) => (id === "\0island-langs" ? langsModule() : null),
       transform(code, id) {
-        if (id.split("?")[0].endsWith("/src/app.css") && code.includes("/* __TECHNICAL_HTML_SOURCES__ */")) {
+        if (id.split("?")[0].endsWith("/src/app.css") && code.includes("/* __FOLIO_SOURCES__ */")) {
           const directives = collectTailwindSources(doc)
             .map((file) => `@source ${JSON.stringify(file)};`)
             .join("\n");
-          return { code: code.replace("/* __TECHNICAL_HTML_SOURCES__ */", directives), map: null };
+          return { code: code.replace("/* __FOLIO_SOURCES__ */", directives), map: null };
         }
         return null;
       },
@@ -131,7 +131,7 @@ export default defineConfig({
     sveltekit({
       extensions: [".svelte", ".svx", ".md"],
       // `::: kind` lines become HTML comments before mdsvex parses the document; see plugins/divs.ts.
-      preprocess: [{ name: "technical-html", markup: (o) => (isDoc(o.filename) ? markdown.markup({ ...o, content: divs(o.content, o.filename) }) : undefined) }],
+      preprocess: [{ name: "folio", markup: (o) => (isDoc(o.filename) ? markdown.markup({ ...o, content: divs(o.content, o.filename) }) : undefined) }],
       adapter: adapter({ pages: join(out, "site"), assets: join(out, "site") }),
       outDir: join(out, "kit"),
       output: { bundleStrategy: "inline" },

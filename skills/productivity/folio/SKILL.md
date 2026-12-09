@@ -1,9 +1,9 @@
 ---
-name: technical-html
+name: folio
 description: "Write any HTML document, article, blog post, report, explanation, teammate handoff, runbook or interactive page in Markdown (.md) or Markdown with Svelte (.svx), and build it into one self-contained HTML file in the house visual style: light and dark modes, highlighted code and diffs, file browsers, callouts, status pills, step cards, stat cards, D2 diagrams, custom SVGs, animations and embedded mini-apps. Use when the user wants a document, article, handoff or report as HTML, a shareable page, or a nicer view of a Markdown file. For a PDF use technical-pdf instead."
 ---
 
-# Technical HTML
+# Folio
 
 Write Markdown (`.md`) for static pages, or Markdown with Svelte 5 (`.svx`) whenever interactivity, animations, reactive SVGs or embedded mini-apps explain the topic better. `scripts/build.ts` prerenders the source with SvelteKit into **one self-contained `.html` file** with house CSS, scripts and diagrams inlined. External assets (images, fonts, scripts) are allowed when needed.
 

@@ -8,7 +8,7 @@ import { visit } from "unist-util-visit";
 import { box, type File, type Node, pill } from "./blocks.ts";
 import { esc, fail } from "./fail.ts";
 
-const doc = () => process.env.TECHNICAL_HTML_DOC ?? "";
+const doc = () => process.env.FOLIO_DOC ?? "";
 
 export function frontmatter(text: string): Record<string, unknown> {
   let parsed: unknown;

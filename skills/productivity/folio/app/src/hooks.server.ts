@@ -10,5 +10,5 @@ export const handle: Handle = ({ event, resolve }) =>
 // A component that throws while the page prerenders. Kit prerenders in another process, so the message goes to a file
 // that scripts/build.ts reports.
 export const handleError: HandleServerError = ({ error }) => {
-  writeFileSync(join(process.env.TECHNICAL_HTML_OUT ?? "", "error.txt"), error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+  writeFileSync(join(process.env.FOLIO_OUT ?? "", "error.txt"), error instanceof Error ? `${error.name}: ${error.message}` : String(error));
 };

@@ -150,13 +150,13 @@ Add `-g` to install into your user folder instead of the current project. Not su
 - [checkbox-picker](skills/productivity/checkbox-picker/SKILL.md): Bulk keep/delete choices in a local picker
 - [diagram-rules](skills/productivity/diagram-rules/SKILL.md): Judgement for any diagram, before the tool
 - [explain-this](skills/productivity/explain-this/SKILL.md): Explain any digital artifact — a paper, PDF, article, code diff, or codebase — so the person actually understands it, not just skims it.
+- [folio](skills/productivity/folio/SKILL.md): Markdown and Svelte docs built into self-contained HTML pages
 - [grilling](skills/productivity/grilling/SKILL.md): Stress-test thinking a round of questions at a time
 - [humanizer](skills/productivity/humanizer/SKILL.md): Make AI-written text sound like the writer
 - [macos-uninstall](skills/productivity/macos-uninstall/SKILL.md): Remove a macOS app and all its leftovers
 - [scratchpad](skills/productivity/scratchpad/SKILL.md): Where files go; temp files you can read and edit
 - [show-me](skills/productivity/show-me/SKILL.md): Help the user understand the current topic visually with concise diagrams, code-shape sketches, and focused HTML artifacts.
 - [simplified-technical-english](skills/productivity/simplified-technical-english/SKILL.md): Writes and rewrites text in Simplified Technical English (ASD-STE100), a controlled language for clear technical documentation.
-- [technical-html](skills/productivity/technical-html/SKILL.md): Markdown and Svelte docs built into self-contained HTML pages
 - [technical-pdf](skills/productivity/technical-pdf/SKILL.md): Typst technical PDFs with verified layout
 - [technical-writing](skills/productivity/technical-writing/SKILL.md): Layered technical-writing standard: Diátaxis structure, Google developer style sentences, STE instruction rules, Global English syntax.
 - [trademark-search](skills/productivity/trademark-search/SKILL.md): Search trademark registers through TMview

@@ -1,3 +1,3 @@
 interface:
-  display_name: "Technical HTML"
+  display_name: "Folio"
   short_description: "Markdown and Svelte docs built into self-contained HTML pages"

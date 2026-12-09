@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "technical-html-app",
+      "name": "folio-app",
       "dependencies": {
         "@lucide/svelte": "^1.89.0",
         "@pierre/diffs": "1.6.0",

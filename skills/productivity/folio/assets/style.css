@@ -1,4 +1,4 @@
-/* House look for technical-html. Light and dark: follows the system, or the stored override set by the toggle.
+/* House look for folio. Light and dark: follows the system, or the stored override set by the toggle.
    Scheme switches stay instant; custom animations in components or SVGs should respect prefers-reduced-motion. */
 :root {
   /* Raw pairs. Dark is a warm near-black, never pure black; raised surfaces (paper) are lighter than the page. */
