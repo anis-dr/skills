@@ -1,6 +1,12 @@
 # Drawing workflow
 
-Use for a new static illustration, a visual refinement, or critique. Complete the shared reference loading in [SKILL.md](../SKILL.md#load-the-shared-references). For critique, apply the same criteria to the supplied source/render and return findings; implement corrections only within the requested scope.
+Start with the [shared references](../SKILL.md#load-the-shared-references).
+
+## Critique an existing illustration
+
+Inspect the supplied source or render at the intended size. Identify the relationship the viewer should see first. Use the [inspection questions](#inspect-and-deliver) to locate faults. When SVG source is available, run the checker and verify dimension values against their witnesses. For a loop, also [watch a complete cycle](motion.md#4-build-watch-revise) to judge contact, timing, and the return.
+
+Give the verdict first. Rank findings by their effect on the drawing. For each, locate the mark, explain what it makes the viewer see, and propose a correction. Identify anything you could only assess from source or still frames. For a critique alone, finish with the findings and leave the supplied artwork intact.
 
 ## Establish the relationship
 
@@ -30,7 +36,7 @@ For a collection, establish this reference comparison on one representative comp
 
 ## Shape and object studies
 
-When the brief is a shape or an object, the drawing explains how that form is built. An outline with a width and a height is sparse: it shows what the object looks like, which the reader already knew. Catalogue studies such as [Anatomy of a letter](catalogue/TYP-01.svg), [The corner rule](catalogue/GEO-03.svg), and [An unbuilt arch](catalogue/EMP-04.svg) carry these layers, and a study needs most of them:
+When the brief is a shape or an object, show how its form is built. Width and height alone leave the construction of a curved corner unexplained. Choose the layers that reveal how the parts are located, sized, and joined. See [Anatomy of a letter](catalogue/TYP-01.svg), [The corner rule](catalogue/GEO-03.svg), and [An unbuilt arch](catalogue/EMP-04.svg).
 
 - **Axes.** A centerline through every center and along each axis of symmetry, extended past the form.
 - **Generating geometry.** For each curve, its center mark and a radius leader labelled `R…` or `r`. Where the outline uses part of a circle, draw the rest of that circle, or its continuation, in guide weight.
@@ -69,7 +75,7 @@ Use an accessible title and description for meaningful standalone output. In a h
 
 Render the candidate beside the selected reference at a common intended size, then inspect the thumbnail. For a revision, also compare with its own previous render. Inspect both themes when the host uses them and the actual narrow layout when embedding it.
 
-First run the checker, resolved from the skill directory, and fix every error. It catches what a glance at a render misses: stroked, bold, or full-ink text, a label outside 10 to 12 units or turned upside down, a stroke that is not 1 unit, a gradient, a skew, or the wrong canvas. A “sparse” warning means the drawing has fewer marks than nine in ten catalogue drawings. For a shape or object study it is an error: add the missing layers. For any other drawing, add the missing construction or say in the report why it is complete.
+Run the checker from the skill directory and fix every error. It checks text, strokes, transforms, and canvas size. If it reports “Sparse”, inspect the render and ask which part of the construction a viewer still has to guess. For example, if the handle’s point of contact with a lens is unclear, mark the joint. If the existing marks already explain the relationship, keep them as drawn.
 
 ```sh
 python3 scripts/check.py drawing.svg

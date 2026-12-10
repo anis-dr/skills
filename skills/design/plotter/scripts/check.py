@@ -123,8 +123,8 @@ def check(source, compact=False):
         )
     if not compact and (counts["shapes"] < SPARSE_SHAPES or counts["labels"] < SPARSE_LABELS):
         warnings.append(
-            f"Sparse: {counts['shapes']} shapes and {counts['labels']} labels, fewer than nine in ten catalogue drawings. "
-            "Show how the form is built: axes, generating circles, radius leaders, tangent points, a unit, and part names."
+            f"Sparse: {counts['shapes']} shapes and {counts['labels']} labels. "
+            "Inspect the render. Add a mark only if you can identify a construction relationship the viewer still has to guess."
         )
     return errors, warnings
 

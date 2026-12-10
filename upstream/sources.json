@@ -1804,7 +1804,7 @@
     "mode": "vendor",
     "source": "https://github.com/pasqualevitiello/plotter",
     "path": "skills/plotter",
-    "commit": "01df092aed163462ca5902c7b21a9c9f7c60e68f"
+    "commit": "a45da59517cac99d7905c3b25fc394858ed7a662"
   },
   {
     "name": "afk",

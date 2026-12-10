@@ -15,7 +15,7 @@ These hold for every drawing, option sheet, and animation frame. The references 
 2. **An object is never a sign for an idea.** A magnifier for search, a bell for notifications, a gear for settings: a conventional icon names the concept and explains nothing, with or without drafting marks around it. For a concept, draw the structure it works on and what happens to that structure, such as an ordered index with one position unfilled. Draw an object as the main form only when the brief is that object and the drawing shows how its shape is built. A glyph may sit inside a UI fragment at its real size, as a magnifier does inside a search field.
 3. **A small size never changes the canvas or the language.** Compose at `560 × 440` whatever the display size, then derive a [compact version](references/drawing.md#small-placements) from the same geometry. Redrawing the idea on a small canvas produces an icon.
 4. **Flat only.** Plan, elevation, or a conceptual plane. Never perspective, isometric depth, skew, gradients, shadows, or lighting: depth cues turn a construction into a rendering.
-5. **Transparent forms.** Shapes are `fill="none"`. The one exception is a translucent highlight on a named selection, intersection, or result, painted once. A drawing has to read on any page color, and an opaque patch hides what crosses it.
+5. **Keep ordinary forms transparent.** Use `fill="none"` so the drawing reads on any page color. Paint a translucent highlight once on a named selection, intersection, or result. Fill a glyph or symbol when the ink carries meaning, as with a plotted point or a selected switch contact. Split crossing lines where they need clearance.
 6. **One ink, one weight.** Draw in `currentColor` with 1-unit strokes. Opacity sets the hierarchy and a dash pattern carries a meaning; never thicken a line for emphasis.
 7. **Main form first.** The main form reads first, construction second, sparse dimensions and labels third. The drawing must still read with every supporting mark removed.
 8. **Every mark earns its place.** Name the relationship each guide, arrow, hatch, grid, or dimension explains. If removing it leaves that relationship equally clear, remove it.
@@ -23,7 +23,7 @@ These hold for every drawing, option sheet, and animation frame. The references 
 10. **Arrows mean change.** Use one only for movement or direction, with a solid head even on a dashed shaft. Alignment and equal size use projections or dimensions.
 11. **Every label looks the same: small, regular, and quiet.** Editable `<text>` in `Cal Sans, sans-serif` at weight 400 and 10 to 12 units, at 0.72 ink for names and 0.5 for values and notes, with `stroke="none"`: text inherits the drawing’s stroke unless you turn it off, and stroked letters read as bold. No label is ever bold, larger, full ink, all caps, letter-spaced, italic, or upside down, whatever it names. Use typeset punctuation (’ – − “ ”). No title block or sheet number inside the drawing: the host page supplies those.
 12. **One owner per edge, hatch inside its region.** Draw each coincident segment once, and clip hatching to the bounded region it identifies.
-13. **Check and look before delivering.** Run `python3 scripts/check.py drawing.svg` and fix every error it reports. Then render, inspect, and do both again after the last edit. Without a render, say the visual review is pending.
+13. **Check and look before delivering a drawing.** Run `python3 scripts/check.py drawing.svg` and fix every error it reports. Then render, inspect, and do both again after the last edit. Without a render, say the visual review is pending.
 
 ## Numbers
 
@@ -50,7 +50,8 @@ Resolve this skill’s installed directory first. All links below are relative t
 
 | Request                                                        | Read and follow                                                                                                                                                                |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Create or refine a static drawing; critique an illustration    | [Drawing workflow](references/drawing.md). For critique, report findings and proposed corrections without editing unless requested.                                            |
+| Create or refine a static drawing                              | [Drawing workflow](references/drawing.md).                                                                                                                                     |
+| Critique a drawing or loop                                     | [Critique workflow](references/drawing.md#critique-an-existing-illustration). The deliverable is the review.                                                                   |
 | Animate an illustration; refine timing, transitions, or a loop | [Animation workflow](references/motion.md). If no usable static composition exists, complete the drawing workflow first.                                                       |
 | Deliver only a static drawing from an animation                | Use the selected static composition and the [foundation's static export](references/foundation.md#standalone-static-export). Time zero is not automatically the right drawing. |
 
@@ -94,11 +95,11 @@ Each of these appeared in drawings made from this skill. Check the render for th
 
 Use the selected workflow's completion criteria. Save deliverables where the user is working, not in a temporary folder, and give their paths. Deliver the editable source, the requested preview/export, and a concise account of the relationship, relevant limitations, and what was actually inspected. If rendering or interaction was unavailable, identify that gap instead of claiming visual or motion verification. Honor the requested verification scope; automated checks and tests are not prerequisites when the user excludes them.
 
-Write the report for someone who has not seen this package, in this order, and keep it under about 150 words. A critique may run longer.
+For created or revised artifacts, write the report for someone who has not seen this package, in this order, and keep it under about 150 words.
 
 1. **Files:** each deliverable’s path.
 2. **What it shows:** the relationship in one or two sentences. Name a borrowed drawing by its title and what you took from it; a bare catalogue code or the word “approved” tells the reader nothing.
 3. **Checked:** what you rendered and looked at, with sizes and themes.
 4. **Not checked:** what remains unverified, and any assumption the reader should confirm.
 
-When offering options, list them after the files and end with the question. For a critique, give the verdict first, then the faults ranked by how much they hurt, each with where it is and the fix.
+When offering options, list them after the files and end with the question.
