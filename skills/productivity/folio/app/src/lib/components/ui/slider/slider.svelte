@@ -21,7 +21,8 @@ get along, so we shut typescript up by casting `value` to `never`.
 	data-slot="slider"
 	{orientation}
 	class={cn(
-		"data-vertical:min-h-40 relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-vertical:h-full data-vertical:w-auto data-vertical:flex-col",
+		"relative flex touch-none select-none items-center data-horizontal:h-6 data-horizontal:w-full data-horizontal:min-w-0 data-vertical:shrink-0 data-vertical:h-full data-vertical:min-h-40 data-vertical:w-6 data-vertical:flex-col data-disabled:opacity-45",
+		"cursor-pointer data-disabled:cursor-default",
 		className
 	)}
 	{...restProps}
@@ -30,22 +31,18 @@ get along, so we shut typescript up by casting `value` to `never`.
 		<span
 			data-slot="slider-track"
 			data-orientation={orientation}
-			class={cn(
-				"bg-muted rounded-full data-horizontal:h-1 data-horizontal:w-full data-vertical:h-full data-vertical:w-1 relative grow overflow-hidden data-horizontal:w-full data-vertical:h-full"
-			)}
+			class="relative grow overflow-hidden rounded-full bg-track data-horizontal:h-1 data-horizontal:w-full data-vertical:h-full data-vertical:w-1"
 		>
 			<SliderPrimitive.Range
 				data-slot="slider-range"
-				class={cn(
-					"bg-primary absolute select-none data-horizontal:h-full data-vertical:w-full"
-				)}
+				class="absolute bg-foreground select-none data-horizontal:h-full data-vertical:w-full"
 			/>
 		</span>
 		{#each thumbItems as thumb (thumb.index)}
 			<SliderPrimitive.Thumb
 				data-slot="slider-thumb"
 				index={thumb.index}
-				class="border-ring ring-ring/50 relative size-3 rounded-full border bg-white transition-[color,box-shadow] after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 block shrink-0 select-none disabled:pointer-events-none disabled:opacity-50"
+				class="control-focus relative block size-3.5 shrink-0 rounded-full bg-knob shadow-knob ring-1 ring-foreground/10 select-none after:absolute after:-inset-2 motion-safe:transition-transform motion-safe:hover:scale-110 motion-safe:data-active:scale-115"
 			/>
 		{/each}
 	{/snippet}

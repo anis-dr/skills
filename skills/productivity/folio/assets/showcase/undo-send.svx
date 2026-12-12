@@ -1,0 +1,22 @@
+---
+date: 2026-12-12
+brand: Fold
+logo: ./fold.svg
+lede: You hit Send. Then you remember the attachment. Now you have ten seconds to go back for it.
+width: wide
+---
+
+<script lang="ts">
+  import "./fold.css";
+  import Flight from "./Flight.svelte";
+</script>
+
+# Introducing Undo Send
+
+<Flight />
+
+Fold holds your email in the outbox for ten seconds. Until it leaves, **Undo** brings back your draft with every recipient and attachment in place.
+
+Add the photo, fix a name, or close the draft and sleep on it. The clock starts over when you send again.
+
+Undo Send is on by default in Fold.

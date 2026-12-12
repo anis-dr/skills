@@ -1,0 +1,42 @@
+/* In these two posts the figures have room to move while the story keeps a short line length. */
+body.doc-wide main {
+  --measure: 672px;
+  max-width: 888px;
+  padding-inline: clamp(21px, 5vw, 48px);
+}
+main > :is(.doc-masthead, .doc-header, p, h2, .doc-footer) {
+  max-width: var(--measure);
+  margin-inline: auto;
+}
+.doc-header { margin-bottom: 0; }
+h1 {
+  font-size: clamp(2.6rem, 7.3vw, 3.9rem);
+  font-weight: 610;
+  line-height: 1.045;
+  letter-spacing: -.042em;
+}
+.lede {
+  font-size: clamp(1.2rem, 2.8vw, 1.42rem);
+  line-height: 1.43;
+  letter-spacing: -.016em;
+  text-wrap: balance;
+}
+main > p {
+  font-size: clamp(1.065rem, 2.25vw, 1.155rem);
+  line-height: 1.59;
+  letter-spacing: -.011em;
+  color: var(--ink-2);
+}
+main > figure + p { margin-top: clamp(32px, 4.8vw, 46px); }
+main > p strong { color: var(--ink); }
+main > h2 {
+  margin-top: clamp(36px, 4.5vw, 50px);
+  font-size: clamp(1.48rem, 3vw, 1.78rem);
+  font-weight: 610;
+  letter-spacing: -.03em;
+}
+.doc-footer { margin-top: 36px; }
+@media (max-width: 545px) {
+  h1 { font-size: clamp(2.5rem, 11.4vw, 3.125rem); margin-bottom: 16px; }
+  .lede { line-height: 1.45; text-wrap: pretty; }
+}

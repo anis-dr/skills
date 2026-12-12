@@ -1,0 +1,101 @@
+---
+date: 2026-12-13
+toc: false
+---
+
+<script lang="ts">
+  import { InlineVariable } from "$ui/inline-variable";
+  import { CodeWalkthrough } from "$ui/code-walkthrough";
+  import { Waterfall } from "$ui/waterfall";
+  import { StateMachine } from "$ui/state-machine";
+  import { Terminal } from "$ui/terminal";
+  import ExportPath from "./ExportPath.svelte";
+  import ExportPreview from "./ExportPreview.svelte";
+
+  let pixelsWide = $state(1200);
+  const scale = $derived(pixelsWide / 2400);
+  const height = $derived(1600 * scale);
+  const pixels = $derived(pixelsWide * height);
+  const encode = $derived(pixels / 10000);
+  const format = (n: number) => n.toLocaleString("en-US");
+  const code = [
+    "scale = width / 2400",
+    "height = 1600 * scale",
+    "pixels = width * height",
+    "ms = pixels / 10000",
+  ].join("\n");
+  const steps = $derived([
+    { lines: [1], text: "Divide the requested width by the original width.", values: { width: pixelsWide, scale } },
+    { lines: [2], text: "Use the same scale on both axes to keep the 3:2 shape.", values: { width: pixelsWide, scale, height } },
+    { lines: [3], text: "Multiply the two new dimensions to get the output pixel count.", values: { width: pixelsWide, scale, height, pixels: format(pixels) } },
+    { lines: [4], text: "The model allows one millisecond for every 10,000 pixels.", values: { width: pixelsWide, scale, height, pixels: format(pixels), ms: encode } },
+  ]);
+  const spans = $derived([
+    { id: "queue", label: "Dispatch", start: 0, duration: 20, detail: "A worker picks up the request." },
+    { id: "image", label: "Image", start: 20, duration: 160, dependsOn: ["queue"], detail: "The worker fetches the full original at every output size." },
+    { id: "preset", label: "Preset", start: 20, duration: 40, dependsOn: ["queue"], detail: "The color settings arrive 120 ms before the image." },
+    { id: "encode", label: "Encode", start: 180, duration: encode, dependsOn: ["image", "preset"], detail: "Encoding starts when both inputs are ready." },
+    { id: "save", label: "Save", start: 180 + encode, duration: 24, dependsOn: ["encode"], detail: "The store acknowledges the write and returns a preview link." },
+  ]);
+  const total = $derived(spans[4].start + spans[4].duration);
+  let status = $state("queued");
+  const states = [
+    { id: "queued", label: "Queued", detail: "A worker can claim the job. The editor can still cancel it." },
+    { id: "running", label: "Running", detail: "The worker has claimed the job and is preparing the file." },
+    { id: "ready", label: "Ready", detail: "The file is in storage. The editor can open the preview." },
+    { id: "failed", label: "Failed", detail: "The write failed. Retry puts the same job back in the queue." },
+    { id: "canceled", label: "Canceled", detail: "The editor withdrew the request before a worker claimed it." },
+  ];
+  const transitions = [
+    { from: "queued", event: "Claim", to: "running" },
+    { from: "queued", event: "Cancel", to: "canceled" },
+    { from: "running", event: "Save", to: "ready" },
+    { from: "running", event: "Fail", to: "failed" },
+    { from: "failed", event: "Retry", to: "queued" },
+  ];
+  const commands = [
+    { command: "job status", output: () => "export-42  " + status + "\npreview    " + (status === "ready" ? "available" : "unavailable") },
+    { command: "job size", output: () => pixelsWide + " × " + height + " px\n" + format(pixels) + " pixels" },
+    { command: "job estimate", output: () => "fixed     204 ms\nencode    " + encode + " ms\ntotal     " + total + " ms" },
+  ];
+</script>
+
+# Half the width, a quarter of the pixels
+
+In this simulated export, halving the width from 1200 to 600 pixels cuts encoding time by 75%. The whole job finishes just 24% sooner.
+
+<p>At <InlineVariable label="Output width" bind:value={pixelsWide} min={300} max={2400} step={300} unit="px"/> wide, the image is {height} pixels tall. The encoder processes {format(pixels)} pixels in {encode} ms.</p>
+
+<ExportPreview width={pixelsWide} {height}/>
+
+## How the estimate works
+
+The original measures 2400 × 1600 pixels. The model assumes the encoder works at a steady rate, regardless of image content.
+
+<CodeWalkthrough filename="encode.pseudo" {code} {steps}/>
+
+## Where the other 204 ms go
+
+The worker fetches the image and the color preset in parallel. The preset arrives first, so making that request faster would save no time.
+
+<Waterfall {spans} active="encode" label="Time to preview"/>
+
+<p>Dispatch, the image download and the final write account for <strong>{Math.round(204 / total * 100)}%</strong> of the time at {pixelsWide} pixels wide.</p>
+
+## When the worker can be skipped
+
+If the same export already exists, the API can return a link to it. The dashed arrow shows the shortcut.
+
+<ExportPath />
+
+## What happens if the write fails?
+
+For a new export, the worker claims the job before fetching either input. A failed write sends the job back to the queue only if someone retries it.
+
+<StateMachine label="Export 42" {states} {transitions} initial="queued" bind:value={status}/>
+
+## Checking the job
+
+The simulated commands read the current job state and output size. Previous responses keep the values they had when you ran them.
+
+<Terminal label="Print shop" {commands} initial="job status"/>

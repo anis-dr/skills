@@ -1,22 +1,17 @@
 ---
-eyebrow: "anis-dr/skills · Design note"
-lede: "Why a vendored skill folder is build output, and what `bun run skills sync` does to turn a pinned upstream commit into it. For anyone who edits a vendored skill or adds a rule to `src/rules.ts`."
-meta: "16 Oct 2026 · read from `src/sync.ts`, `src/rules.ts`, `src/Upstream.ts` and `src/SkillTree.ts` at `af49a3a` · [CONVENTIONS.md](https://github.com/anis-dr/skills/blob/main/CONVENTIONS.md)"
-stats:
-  - { value: "139", label: "vendored skills that sync rebuilds", tone: none }
-  - { value: "13", label: "upstream repos they come from", tone: none }
-  - { value: "7", label: "agent-neutral rules in `src/rules.ts`", tone: none }
-  - { value: "27", label: "skills that carry their own patch", tone: none }
+date: 2026-10-16
 toc: true
 ---
 
 # How `bun run skills sync` builds a vendored skill
 
-## Why the folder is built, not edited
+## What survives a sync
 
-Most skills in this repo are other people's text. 139 of the 185 skill folders are copies of skills from 13 upstream repos, and those upstreams keep changing [@sourcesjson]. The copies cannot stay word for word, either: upstream text names one harness's tools, model ids and folders, and every skill here has to run unchanged on omp, Claude Code, Codex, Cursor and pi.
+Edit a vendored skill in place and the next `bun run skills sync` will overwrite your change. The [repository conventions](https://github.com/anis-dr/skills/blob/main/CONVENTIONS.md) put shared edits in `src/rules.ts` and exceptions in `upstream/patches/<name>.patch`.
 
-So a vendored folder is not where the text lives. Its source is four things: the upstream commit pinned in `upstream/sources.json`, the shared rewrites in `src/rules.ts`, the entry's `invocation` override, and the skill's own patch in `upstream/patches/<name>.patch` [@patches]. `bun run skills sync` combines them and writes the result over the folder [@sync]. Running it twice gives the same folder, and a weekly job can move every pin forward without anyone touching the text by hand [@drift].
+At commit `af49a3a`, 139 of the 185 skills came from 13 upstream repositories [@sourcesjson]. Seven shared rules adapted the text for different tools and 27 skills had their own patch [@rules; @patches].
+
+To reproduce a folder, sync starts with the commit pinned in `upstream/sources.json`, applies the shared rules, sets the entry’s `invocation` override and applies the skill’s patch [@sync]. Running it twice with the same inputs gives the same folder [@drift].
 
 ## The pipeline for one skill
 

@@ -13,7 +13,7 @@
 <div
 	bind:this={ref}
 	data-slot="card-footer"
-	class={cn("bg-muted/50 rounded-b-xl border-t p-(--card-spacing) flex items-center", className)}
+	class={cn("flex flex-wrap items-center gap-2 rounded-b-lg border-t border-border bg-code-bg px-(--card-spacing) py-3", className)}
 	{...restProps}
 >
 	{@render children?.()}

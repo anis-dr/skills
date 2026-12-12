@@ -1,7 +1,7 @@
-// Remark plugin for the page frame: checks the frontmatter, moves the first `#` heading into the header with the
-// eyebrow, lede, meta and stat cards, gives every heading an id and adds the table of contents.
+// Check the page settings, prepare the masthead, move the first `#` into the header and build the contents.
 // `frontmatter` is mdsvex's YAML parser, so YAML errors carry the house messages too.
 import { readFileSync } from "node:fs";
+import { dirname, extname, resolve } from "node:path";
 import { marked } from "marked";
 import { toString } from "mdast-util-to-string";
 import { visit } from "unist-util-visit";
@@ -23,6 +23,33 @@ export function frontmatter(text: string): Record<string, unknown> {
 }
 
 const TONES = ["good", "gap", "wait", "none"];
+
+function creationDate(value: string | undefined, file: string, line: number) {
+  if (value === undefined) return;
+  const date = new Date(value);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !date.getUTCFullYear() || date.toISOString().slice(0, 10) !== value) {
+    fail(file, line, "frontmatter date must be a calendar date in YYYY-MM-DD form");
+  }
+  // Format once at build time. The reader's timezone must never shift the day.
+  return { iso: value, label: date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) };
+}
+
+const logoTypes = new Map([
+  [".svg", "image/svg+xml"], [".png", "image/png"], [".webp", "image/webp"], [".jpg", "image/jpeg"], [".jpeg", "image/jpeg"],
+]);
+
+function inlineLogo(value: unknown, file: string, line: number) {
+  if (value === false || value === undefined) return value;
+  const message = "frontmatter logo must be a local SVG, PNG, WebP or JPEG path, or false";
+  if (typeof value !== "string") fail(file, line, message);
+  const mime = logoTypes.get(extname(value).toLowerCase());
+  if (!mime) fail(file, line, message);
+  try {
+    return `data:${mime};base64,${readFileSync(resolve(dirname(file), value), "base64")}`;
+  } catch {
+    fail(file, line, `cannot read logo "${value}"`);
+  }
+}
 
 const slug = (s: string) =>
   s
@@ -97,8 +124,14 @@ export const page = () => (tree: Node, file: File) => {
   if (h1 !== undefined) {
     h1.parent.children?.splice(h1.parent.children.indexOf(h1.node), 1);
     fm.title = toString(h1.node as never);
+    fm.folioMasthead = {
+      brand: text("brand"),
+      logo: inlineLogo(fm.logo, name, lineOf("logo")),
+      date: creationDate(text("date"), name, lineOf("date")),
+    };
   } else {
     fm.title = fmTitle;
+    fm.folioMasthead = null;
   }
 
   const html = (value: string): Node => ({ type: "html", value });

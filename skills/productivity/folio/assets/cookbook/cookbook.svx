@@ -1,0 +1,46 @@
+---
+date: 2026-12-12
+toc: false
+---
+
+<script lang="ts">
+  import Print from "./Print.svelte";
+  import Search from "./Search.svelte";
+  import Queue from "./Queue.svelte";
+  import Dispatch from "./Dispatch.svelte";
+  import Trace from "./Trace.svelte";
+</script>
+
+# A print shop in five interactions
+
+## Two inks, one poster
+
+Pick a pair of inks and save the concert poster as an SVG. The lettering and waves stay editable in a vector editor.
+
+<Print />
+
+## Finding order 42
+
+The shop sorts jobs by order number. Check the middle job first. If its number is too low, skip everything to its left.
+
+<Search />
+
+## When the queue fills up
+
+A worker finishes one job a minute. The shop wants at most eight jobs waiting. Four workers fall behind during the lunch rush. How many would keep the queue within that limit?
+
+<Queue />
+
+## Sharing a batch
+
+Five jobs take 3, 2, 4, 1 and 2 seconds. Each goes to the first available worker. At four seconds the first worker starts job E. The second worker is still on C. Both finish at six seconds.
+
+<Dispatch />
+
+## The missing 600 milliseconds
+
+An export took 680 ms. The renderer used just 56 ms. The largest download was the texture, but the smaller typeface kept the job waiting.
+
+<Trace />
+
+These are simulated timings. The three downloads start together, so the slowest one determines when rendering can begin.

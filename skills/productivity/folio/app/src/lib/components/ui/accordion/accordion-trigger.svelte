@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Accordion as AccordionPrimitive } from "bits-ui";
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
-	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
 	import { cn, type WithoutChild } from "#lib/utils.js";
 
 	let {
@@ -15,18 +14,17 @@
 	} = $props();
 </script>
 
-<AccordionPrimitive.Header {level} class="flex">
+<AccordionPrimitive.Header {level} class="m-0 flex text-sm tracking-normal">
 	<AccordionPrimitive.Trigger
 		data-slot="accordion-trigger"
 		bind:ref
 		class={cn(
-			"focus-visible:ring-ring/50 focus-visible:border-ring focus-visible:after:border-ring **:data-[slot=accordion-trigger-icon]:text-muted-foreground rounded-lg py-2.5 text-left text-sm font-semibold hover:underline focus-visible:ring-3 **:data-[slot=accordion-trigger-icon]:ml-auto **:data-[slot=accordion-trigger-icon]:size-4 group/accordion-trigger relative flex flex-1 items-start justify-between border border-transparent transition-[color,text-decoration-color] outline-none disabled:pointer-events-none disabled:opacity-50",
+			"control-focus group/accordion-trigger relative flex flex-1 cursor-pointer items-center justify-between gap-3 rounded-compact py-3 text-left text-sm font-medium leading-snug text-ink-2 transition-colors hover:text-foreground data-open:text-foreground disabled:pointer-events-none disabled:opacity-45",
 			className
 		)}
 		{...restProps}
 	>
 		{@render children?.()}
-		<ChevronDownIcon data-slot="accordion-trigger-icon" class="pointer-events-none shrink-0 group-aria-expanded/accordion-trigger:hidden" />
-		<ChevronUpIcon data-slot="accordion-trigger-icon" class="pointer-events-none hidden shrink-0 group-aria-expanded/accordion-trigger:inline" />
+		<ChevronDownIcon data-slot="accordion-trigger-icon" class="pointer-events-none ml-auto size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 group-aria-expanded/accordion-trigger:rotate-180" />
 	</AccordionPrimitive.Trigger>
 </AccordionPrimitive.Header>

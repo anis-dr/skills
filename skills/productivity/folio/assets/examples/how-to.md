@@ -1,14 +1,12 @@
 ---
-eyebrow: "anis-dr/skills · How-to guide"
-lede: "Add a new skill of your own to anis-dr/skills so that `bun run skills check` passes and the `/ask-anis` router lists it. For a contributor with a clone of the repo."
-meta: "16 Oct 2026 · commands from `src/cli.ts`, rules from [CONVENTIONS.md](https://github.com/anis-dr/skills/blob/main/CONVENTIONS.md)"
+date: 2026-10-16
 ---
 
 # Add a skill to anis-dr/skills
 
 ## Before you start
 
-You need these items:
+The [repository conventions](https://github.com/anis-dr/skills/blob/main/CONVENTIONS.md) define the file layout. To run the checks in `src/cli.ts`, you’ll need the following.
 
 - A clone of `anis-dr/skills` with its packages installed (`bun install`).
 - Bun. The weekly CI job uses Bun 1.3.14.

@@ -1,0 +1,32 @@
+---
+date: 2026-12-12
+brand: Fold
+logo: ./fold.svg
+lede: A mail server comes back online. For a full second, nothing happens. Then 20 phones check for mail within 57 milliseconds.
+width: wide
+---
+
+<script lang="ts">
+  import "./fold.css";
+  import Retries from "./Retries.svelte";
+</script>
+
+# Why retries collide
+
+<Retries />
+
+The outage lasted two seconds. All 20 phones tried to fetch mail just as it began. They waited a second and tried again. Still down. This time they doubled the wait.
+
+When the server came back, even the first phone had a full second left to wait.
+
+Doubling the wait after each failure is called **exponential backoff**. It spaces out one phone’s requests. But two phones that start three milliseconds apart are still three milliseconds apart after the wait.
+
+## Let each phone pick a time
+
+Now give each phone *up to* two seconds on that retry. One might wait 300 milliseconds, another a second and a half. Each phone picks a fresh delay at random after every failure. That randomness is called **jitter**.
+
+In this run, the first phone checks in just 114 milliseconds after the server comes back. The last takes nearly eight seconds. Even in the busiest half second, only four phones ask for mail, so all 20 get through on their first try after the outage.
+
+::: footer
+The simulation starts the phones three milliseconds apart. The maximum delay doubles from one second to a cap of 12 seconds. Random delays have an 80 ms minimum. For a larger experiment, see Marc Brooker’s [Exponential Backoff and Jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/).
+:::

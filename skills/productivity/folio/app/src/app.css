@@ -94,6 +94,17 @@
   --color-input: var(--input);
   --color-ring: var(--blue);
 
+  /* Controls sit on either the page or a sheet of paper. Keep their edges and depth independent
+     of the radius and border used for whole figures, tables and code blocks. */
+  --color-edge: color-mix(in srgb, var(--ink) 15%, transparent);
+  --color-track: color-mix(in srgb, var(--ink) 12%, transparent);
+  --color-knob: light-dark(white, #f4f4f2);
+  --radius-control: 0.5rem;
+  --radius-compact: 0.375rem;
+  --shadow-control: 0 1px 2px rgb(0 0 0 / 0.06), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --shadow-knob: 0 0 0 1px rgb(0 0 0 / 0.09), 0 1px 3px rgb(0 0 0 / 0.19);
+  --shadow-overlay: 0 2px 4px rgb(0 0 0 / 0.05), 0 8px 24px rgb(0 0 0 / 0.12);
+
   /* Roles: reach for these in components (text-danger, bg-warning-bg, border-success). */
   --color-danger: var(--danger);
   --color-danger-bg: var(--danger-bg);
@@ -138,6 +149,8 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
+  --animate-accordion-down: accordion-down var(--dur-medium) var(--ease-out);
+  --animate-accordion-up: accordion-up var(--dur-short) var(--ease-out);
   @keyframes accordion-down {
     from { height: 0; }
     to { height: var(--bits-accordion-content-height, auto); }
@@ -146,4 +159,17 @@
     from { height: var(--bits-accordion-content-height, auto); }
     to { height: 0; }
   }
+}
+
+/* Tailwind emits these utilities only for documents that import the relevant components. */
+@utility control-focus {
+  @apply outline-none focus-visible:ring-2 focus-visible:ring-ring/35 focus-visible:ring-offset-1 focus-visible:ring-offset-card;
+  @apply aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20;
+}
+
+@utility control-field {
+  @apply rounded-control border border-edge bg-card text-foreground shadow-control outline-none transition-colors;
+  @apply hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20;
+  @apply aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20;
+  @apply disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50;
 }

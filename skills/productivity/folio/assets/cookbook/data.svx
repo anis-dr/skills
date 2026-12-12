@@ -1,0 +1,98 @@
+---
+date: 2026-12-13
+toc: false
+---
+
+<script lang="ts">
+  import { Frame } from "$ui/frame";
+  import { LineChart } from "$ui/line-chart";
+  import { Heatmap } from "$ui/heatmap";
+  import { Distribution } from "$ui/distribution";
+  import { ZoomTimeline } from "$ui/zoom-timeline";
+  import { ScenarioCalculator } from "$ui/scenario-calculator";
+  import { DataGrid } from "$ui/data-grid";
+  import { days, arrivals, departures, clock, week, backlog, project } from "./DataFerry";
+  let cell = $state<[number, number]>([2, 5]);
+</script>
+
+# A ferry queue that took 90 minutes to clear
+
+On Wednesday, 124 people reached the pier for a boat with 80 seats. Even after the next two sailings, ten people were still on the dock.
+
+This fictional ferry runs every half hour. The counts cover one week of morning departures. Each rider joins the back of the queue just before a sailing.
+
+<Frame>
+  <LineChart label="New arrivals at the pier" labels={departures} active={5}
+    series={[
+      { label: "Wed", values: arrivals[2], area: true },
+      { label: "Tue", values: arrivals[1] },
+    ]}
+    ranges={[{ label: "Morning", start: 0, end: 11 }, { label: "Rush", start: 3, end: 7 }]}
+    annotations={[{ index: 5, text: "38 more riders than Tuesday" }]}/>
+</Frame>
+
+## The weekday rush
+
+Every weekday, the 8:30 ferry drew the most new riders. On Saturday and Sunday, demand peaked at 10:00.
+
+<Frame>
+  <Heatmap label="New arrivals" rows={days} columns={departures.map(time => time.replace(/^0/, ""))}
+    values={arrivals} interval={2} unit="riders" bind:active={cell}/>
+  {#snippet footer()}
+    {days[cell[0]]} {departures[cell[1]]} ·
+    {week[cell[0] * departures.length + cell[1]].boarded} boarded,
+    {week[cell[0] * departures.length + cell[1]].queue} left waiting.
+  {/snippet}
+</Frame>
+
+## How unusual was Wednesday?
+
+Half of the 84 sailings had 45 or fewer new riders. Only four departures drew more than 80. Wednesday’s 8:30 was the only one above the upper outlier cutoff of 91.5 riders.
+
+<Frame>
+  <Distribution label="New riders per sailing" values={arrivals.flat()} unit="riders" bins={16}/>
+</Frame>
+
+## Who had to wait?
+
+Wednesday’s 9:00 boat took all 44 people left from 8:30. That left 36 seats for the 74 newcomers. At 9:30 another ten people had to wait until 10:00.
+
+<Frame>
+  <ZoomTimeline label="Time on the dock" events={backlog} min={360} max={720} format={clock} maxZoom={8}/>
+</Frame>
+
+## What would ten more seats buy?
+
+Every person left waiting adds half an hour to the total. With 80 seats on every boat, riders waited a combined 46 hours on Wednesday. Ten more seats per boat would have saved 20 of those hours.
+
+<Frame>
+  <ScenarioCalculator inputs={[
+    { id: "seats", label: "Seats", min: 70, max: 130, base: 80, step: 5 },
+    { id: "growth", label: "Demand", min: -20, max: 20, step: 5, base: 0, unit: "%" },
+  ]} values={{ seats: 90 }} calculate={project}
+    metrics={[
+      { id: "peak", label: "Peak queue" },
+      { id: "hours", label: "Rider-hours" },
+    ]}/>
+</Frame>
+
+The calculation rounds demand to whole riders at each departure. It counts waits through the half hour after the last sailing in the sample.
+
+## The departure log
+
+Filter by day or time. Each row breaks down how many people came from the previous sailing and how many just arrived.
+
+<Frame inset={false}>
+  <DataGrid label="Departures" rows={week} key={row => days[row.day] + "-" + row.time} pageSize={7}
+    sort={{ column: "queue", descending: true }} expanded="Wed-08:30"
+    columns={[
+      { id: "day", label: "Day", value: row => row.day, format: row => days[row.day], group: true },
+      { id: "time", label: "Time", value: row => row.time, group: true },
+      { id: "incoming", label: "New", numeric: true, value: row => row.incoming },
+      { id: "queue", label: "Waiting", numeric: true, value: row => row.queue },
+    ]}>
+    {#snippet detail(row)}
+      {row.previous} carried over + {row.incoming} new − {row.boarded} boarded = {row.queue} waiting
+    {/snippet}
+  </DataGrid>
+</Frame>

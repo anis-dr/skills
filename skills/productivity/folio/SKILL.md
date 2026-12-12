@@ -1,92 +1,73 @@
 ---
 name: folio
-description: "Write any HTML document, article, blog post, report, explanation, teammate handoff, runbook or interactive page in Markdown (.md) or Markdown with Svelte (.svx), and build it into one self-contained HTML file in the house visual style: light and dark modes, highlighted code and diffs, file browsers, callouts, status pills, numbered steps, stat cards, D2 diagrams, custom SVGs, animations and embedded mini-apps. Use when the user wants a document, article, handoff or report as HTML, a shareable page, or a nicer view of a Markdown file. For a PDF use technical-pdf instead."
+description: "Write and build one self-contained HTML page from Markdown or Markdown with Svelte. Use when the user wants a shareable HTML document, announcement, blog post, essay, interactive explainer, technical deep dive, handoff, runbook, report, or a nicer view of existing Markdown. Supports custom layouts, live examples, diagrams, code, diffs and citations. For a PDF use technical-pdf instead."
 ---
 
 # Folio
 
-Write Markdown (`.md`) for static pages, or Markdown with Svelte 5 (`.svx`) whenever interactivity, animations, reactive SVGs or embedded mini-apps explain the topic better. `scripts/build.ts` prerenders the source with SvelteKit into **one self-contained `.html` file** with house CSS, scripts and diagrams inlined. External assets (images, fonts, scripts) are allowed when needed.
+Give the reader one HTML file they can open offline. The user chooses the subject, voice, format and depth. A post can be a few sentences. A technical explanation can follow one request through every layer of a system. Start with a blank page unless the user gave you a draft or a layout to follow.
 
-You have full creative freedom over structure, voice and format. Shape each page for its reader and purpose (blog post, report, article, teammate handoff, interactive explainer, runbook, reference) instead of forcing a fixed template.
+## Write for this reader
 
-Keep the house visual style as your foundation. The typography, spacing, warm surfaces and light/dark tokens live in [assets/style.css](assets/style.css), and the builder ships **Tailwind CSS v4** plus **shadcn-svelte** (`$ui/*`) and **`@lucide/svelte`** icons wired directly to those house tokens. CSS layers run in order `theme, base, house, components, utilities`, so Tailwind utilities, shadcn components and scoped `<style>` blocks in `.svx` or `.svelte` files override house defaults cleanly without specificity fights. Every block (prose, tables, code, diagrams, SVGs and mini-apps) stays inside the document's single vertical grid (`main`); if a whole page needs more horizontal room, set frontmatter `width: wide` (`1040px`) rather than breaking individual boxes out of the column. Respect `prefers-reduced-motion` on custom animations.
+Work out what the reader came to learn, decide or do. Use that to choose the opening and where to stop. Keep the planning to yourself.
 
-## Reference files
+- **Open with substance.** Put the change, problem, observation or answer where the reader can find it immediately. An announcement can show a familiar moment, what the person can now do and when it is available. Use the actual release details. Leave unknowns out or ask when they matter.
+- **Earn the detail.** When explaining a mechanism, follow a specific input, show what happens at the decisive step and trace the consequence. If a choice is subtle, change one condition and show where the outcomes diverge. Give the reader the exact code, timing, data, edge cases and tradeoffs needed to check the explanation. Keep a long argument in the body when the reader needs it.
+- **Let the subject set the structure.** A technical decision may need the failure, the evidence and the alternatives on the first screen. Skip the opening anecdote or demo if it delays that answer. When several mechanisms interact, explain each in its own terms and show how the output of one becomes the input to the next.
+- **Keep claims honest.** Distinguish observations from examples, models and predictions. Give a measurement its units, scope and conditions. Say what the example leaves out when that changes the conclusion. Link primary evidence near the claim or use Folio citations for a bibliography.
+- **Edit before building.** Read the title, opening and first visual together. Delete repetitions. Cut audience labels, throat-clearing, commentary about the document and headings that only announce a section's importance. Replace “Notice two things” with the observation. Let a date stand on its own. End when the reader has the answer or knows what to do. Avoid em dashes.
 
-The files in [assets/examples/](assets/examples/) are **feature references** showing how the builder's syntax and components work. Treat them as documentation, not templates to copy or start from.
+## Two pieces to study
 
-- [reference.md](assets/examples/reference.md): complete syntax and build-error reference. Read it when using house syntax.
-- [interactive.svx](assets/examples/interactive.svx) and [Backoff.svelte](assets/examples/Backoff.svelte): reference for a rich interactive `.svx` explainer with a discrete-event animated SVG simulator (load histogram, client swimlanes, scrubbable playhead, hover inspection, synced probability diagram), Tailwind classes, shadcn-svelte (`$ui/*`) and multi-file diffs.
-- [status.md](assets/examples/status.md), [design.md](assets/examples/design.md), [how-to.md](assets/examples/how-to.md): reference examples of stat cards, status pills, numbered steps, D2 diagrams with keys and read steps, tables and BibTeX citations.
-- [assets/house.d2](assets/house.d2): D2 variables and classes prepended to every ` ```d2 ` block.
-- [scripts/build.ts](scripts/build.ts): the builder. Needs Bun (and the `d2` CLI with TALA if the page uses ` ```d2 ` blocks). Installs [app/](app/) dependencies on first run.
-- [app/](app/): the SvelteKit app and remark plugins (`app/plugins/`).
+Read the relevant source and inspect its rendered page when useful. Borrow the judgment behind the piece. Its brand, opening, sequence of sections and layout belong to that story.
 
-## Building blocks
+- [Introducing Undo Send](assets/showcase/undo-send.html) ([source](assets/showcase/undo-send.svx), [demo](assets/showcase/Flight.svelte)) gives the reader a reason to try Undo. The missing attachment makes the ten-second window tangible. Three short paragraphs cover the behavior and default.
+- [Why retries collide](assets/showcase/why-retries-collide.html) ([source](assets/showcase/why-retries-collide.svx), [simulation](assets/showcase/Retries.svelte)) starts with a surprising gap in traffic. Two plots share a clock so the reader can isolate the effect of jitter. The text explains the timing, the cost to the last phone and the assumptions behind this run.
 
-Every feature below is optional. Pick only what serves the page. Full syntax details are in [reference.md](assets/examples/reference.md).
+These are the two quality references. Both use the same fictional publisher. Start fresh for other subjects. Look up [syntax and components](assets/examples/reference.md) as needed. The files in `assets/examples/` demonstrate builder features only.
 
-- **Frontmatter (all optional):** `title` (fallback `<title>` when using a custom header instead of a Markdown `#` H1), `eyebrow`, `lede`, `meta`, `stats` (any number of cards with `value`, `label`, `tone`: `good`, `gap`, `wait`, `none`), `width` (`normal` at `784px` or `wide` at `1040px`), `toc` (`auto`, `true`, `false`), `bibliography` (custom `.bib` path).
-- **Title and column width:** The first `#` heading becomes the page title inside `.doc-header` (or omit `#` and set frontmatter `title` for a custom hero). Keep every block aligned to the document's single vertical grid (`784px` by default, or `1040px` across the whole page with frontmatter `width: wide`).
-- **Tailwind CSS v4 and shadcn-svelte:** Tailwind utilities work in `.md`, `.svx` and sibling `.svelte` files (the build scans only the document and its imported components, so unused CSS is never shipped). Semantic colors (`bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-primary`, `bg-secondary`, `text-destructive`, the roles `text-danger`, `text-warning`, `text-success` with their `-bg` fills, plus `bg-paper`, `text-ink-2`, etc.) and `dark:*` variants automatically follow both OS dark mode and the page's scheme toggle. In `.svx` and `.svelte`, import bundled shadcn-svelte components from `$ui/<name>` (`accordion`, `alert`, `badge`, `button`, `card`, `checkbox`, `dialog`, `input`, `label`, `popover`, `progress`, `select`, `separator`, `slider`, `switch`, `tabs`, `textarea`, `toggle`, `toggle-group`, `tooltip`), `cn` from `$ui/utils`, and icons from `@lucide/svelte`.
-- **Custom SVGs, animations and mini-apps (`.svx`):** Write inline `<svg>`, Canvas, CSS/SVG animations, or Svelte 5 components directly in `.svx` (one top-level `<script lang="ts">`, optional scoped `<style>`, and imported `.svelte` files beside the document). Escape literal braces in `.svx` prose as `&#123;` and `&#125;`. Plain HTML passes through in both `.md` and `.svx` (keep HTML tags lowercase in `.md`, and note that interactive `<script>` tags only hydrate in `.svx`).
-- **D2 diagrams (optional):** ` ```d2 ` renders with TALA and inlines as SVG. Add `#fig:<name>` to auto-number (`Figure 1`, `Figure 2`, ...) and link from prose with `[@fig:<name>]`. An italic-only paragraph right after the fence becomes `<figcaption>`. Optional `vars: { d2-legend: { ... } }` adds an interactive Key button, and ` ```read #fig:<name> ` adds step-by-step Read walkthrough highlights.
-- **Code, diffs and file browsers:** Shiki languages (`ts`, `bash`, `yaml`, `json`, ...) highlight at build time via Pierre. ` ```pseudo ` highlights pseudocode; ` ```text ` stays plain. ` ```diff ` highlights diffs (name a language or path if there are no git headers; add `split` for two columns; multi-file git diffs get a unified/split toggle). `::: files` wraps two or more fenced files (` ```ts path/to/file.ts `) into an editor-style file tree and code viewer.
-- **Callouts, pills, steps and cards:** `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` become callouts. Inline code `status:built`, `status:gap`, `status:partly`, `status:none`, `status:done`, `status:here` (optionally followed by a custom label) become pills; any other `status:*` inline code stays plain code. `::: steps` turns an ordered list into ruled, numbered steps (`status:done` / `status:here` style items); when every step title starts with its own label (`**A. Title**`), the labels replace the numbers. `::: card` makes a bordered card. `::: footer` makes a muted colophon. Divs do not nest.
-- **Tables:** Every table sits in a scrolling card. For label/value facts (scope, owner, where to start), write a two-column table with empty header cells (`| | |` then `|---|---|`); the build drops the empty header row and makes the first column row headers (`<th scope="row">`), set in the heading weight, so do not bold the labels. Give the header cells names only when the columns need them.
-- **Sources (optional):** Only add a `<doc>.bib` file when the document actually cites sources. Cite inline with `[@key]` or `[@a; @b]`; the build numbers them in first-citation order and appends a Sources section with back-links. Omit `.bib` completely when no bibliography is needed.
+## Compose the page
 
-## Optional skills
+Use Markdown (`.md`) for static pages, including code, diffs, tables, SVG and D2. Choose `.svx` for live behavior or a custom Svelte component. Keep prose in Markdown wherever possible.
 
-Load only the skills that help the piece you are writing.
+- **Masthead.** Use a single `#` title. For a new page set `date: YYYY-MM-DD` to the actual creation date in frontmatter. Keep that date across edits. When converting existing material preserve its known date or omit it if unknown. The header shows a small anonymous mark on the left and the date beside the theme switch on the right. Set `logo` to a local image path to replace the mark, or `false` to hide it. Add `brand` only when the user wants a name. Keep identities anonymous by default.
+- **Title and opening.** A title and the first paragraph often suffice. Add a `lede` if it advances the story. Reserve extra metadata or statistics for information the reader will use. Never fill header slots for symmetry. For a fully custom opening, supply frontmatter `title` and omit the Markdown `#`.
+- **Layout.** Start with the house sans, light and dark colors, spacing and shared column in [style.css](assets/style.css). Align headings, prose, tables, figures, captions, code and controls to the same edges. Use `width: wide` for a whole page that needs it. Depart deliberately when the content benefits, such as a timeline that needs a wider span to keep labels legible. Rejoin the reading column afterwards. Keep the built-in contents and Sources styling when using them.
 
-| Skill | When to load | Why |
+## Show the mechanism
+
+Choose each visual for the question it answers. A table helps compare exact values, a diff isolates a change, and a custom SVG can explain where something moves. Use D2 for a connected system when automatic layout suits it. A static illustration or a sentence can do the whole job.
+
+For an interaction, start with what the reader can try and what they will see change. In a product announcement that might be the actual Undo action on a sent message. In a technical explanation it might be changing one assumption and seeing the effect on two plots.
+
+Use the local interaction guides to find a technique. Read only the relevant component and design the figure around this document's subject. Import from `$ui/*` directly. The examples work offline without a registry, account or external design tool.
+
+| Reader's task | Local guide | Working example |
 |---|---|---|
-| "scratchpad" | Before creating files | Picks the output folder. |
-| "principles" | When writing an evidence-backed report or quoting measurements (`references/prove-it-works.md`, `references/explain-the-number.md`) | Keeps claims grounded and numbers scoped. |
-| "verify-this" | When a claim about running behavior has not been checked yet | Verifies it or marks it unverified. |
-| "technical-writing" | For formal docs, specs, references or runbooks, or when prose needs tightening | Clear structure and sentences. Skip its strict Diátaxis/STE constraints on blogs, essays, narrative explainers or teammate handoffs where they hurt flow. |
-| "show-me" | When choosing between prose, tables, code sketches, diffs, SVGs or interactive visuals | Picks the clearest visual form for each point. |
-| "diagram-rules" | Before drawing a conceptual or architecture diagram | Keeps node count, labels and layout legible. |
-| "d2" | When writing a ` ```d2 ` block | D2 syntax. If "d2" isn't installed, ask the user to run `npx skills add benjaminwestern/google-engineer-skills --skill d2`, then continue. |
-| "craft-design-engineering", "apple-design", "emil-design-eng" | Only when modifying `assets/style.css` | The house style was designed with these. If "craft-design-engineering" isn't installed, ask the user to run `npx skills add gustavo-fior/craft --skill craft-design-engineering`, then continue. |
+| Adjust a parameter, compare runs or inspect records | [Composition and controls](references/interactions.md) | [Print shop](assets/cookbook/cookbook.html) |
+| Follow code, trace a request, inspect timings or trigger an event | [Technical explanations](references/explanations.md) | [Image export](assets/cookbook/explanations.html) |
+| Try a feature, compare images or follow a visual story | [Product storytelling](references/storytelling.md) | [Ridge walk](assets/cookbook/storytelling.html) |
+| Explore a series, distribution, timeline, scenario or dataset | [Data exploration](references/data.md) | [Ferry departures](assets/cookbook/data.html) |
 
-## Workflow
+- **Show a useful first state.** A reader opening a file from Slack should see the result or be able to try the main action immediately. Put controls beside their effect. Keep necessary evidence visible. Tuck occasional settings, raw traces or a full comparison into a disclosure when they crowd the main idea.
+- **Give each choice one control.** Let a single selector drive every related view. Derive marks, counts, labels and comparisons from the same data. Distinguish running counts from final totals. Identify which settings a claim in the prose assumes and let the reader restore them.
+- **Draw the subject first.** Use custom Svelte 5, SVG, Canvas, native controls or Tailwind as the piece needs. The bundled shadcn-svelte controls in `$ui/*` handle familiar actions. A default `Button` is solid and neutral. Use `variant="primary"` for a deliberate accent and `outline` or `ghost` for quieter actions. Save tinted badges such as `warning-light` for meaningful states. Skip decorative icons, nested cards and instructions that repeat labels.
+- **Keep the layout steady.** Reserve room for the longest label and changing digit counts. Use tabular numerals for counters. Keep chart labels legible at their rendered phone size, usually at least 12 CSS pixels. Lay out labels in HTML or adapt the plot to its container before shrinking an entire SVG.
+- **Make changes easy to follow.** Show press, selection and progress immediately. Use motion to connect an action with its consequence. Let the reader pause, scrub or replay a sequence when timing matters. Keep the controls in place throughout.
 
-1. **Choose format and structure.** Decide what shape best serves the reader (blog, report, article, handoff, explainer, runbook, reference). Pick `.md` for static pages, or `.svx` when interactive widgets, animations or custom Svelte components add clarity. Gather any code, measurements or sources the piece relies on.
-2. **Write.** Save the source to `.scratchpad/<slug>/<slug>.md` or `.svx` (per the `"scratchpad"` skill; if the repo has no gitignored scratchpad, ask where). Add `<slug>.bib` only if you are citing sources.
-3. **Build.** Run `bun <skill-dir>/scripts/build.ts .scratchpad/<slug>/<slug>.md` (or `.svx`). It writes `<slug>.html` beside the source and removes temporary build files. On error it prints `build: <file>:<line>: <message>`; fix and rebuild.
-4. **Verify visually.** Render headless in Chrome and inspect the screenshots (checklist below). Fix any visual, layout, dark-mode or overflow issues, rebuild and check again.
-5. **Deliver.** Tell the user the path to `<slug>.html`. Keep the `.md`/`.svx` source (and `.bib`, if used) beside it.
+Prerender a useful view, seed simulations so hydration preserves the result and hide unusable controls without JavaScript. Inline required assets. For requested personal state such as checklists or reading progress, use a document-specific local storage key, handle blocked storage and make clear that progress stays on that device. Keep the page independent of a server.
 
-**Living documents.** When updating an existing status page, roadmap or living doc, edit the same `.md`/`.svx` in place, refresh counts/dates/citations, move `status:here` / `status:done` pills, and rebuild.
+## Build and verify
 
-## Visuals and diagrams
+1. Call the Skill tool with "scratchpad" for a new document. Write `.scratchpad/<slug>/<slug>.md` or `.svx`, keeping imported components, local assets and any cited `.bib` beside it. For an existing document edit the source in place and refresh affected facts, links and states.
+2. Run `bun <skill-dir>/scripts/build.ts .scratchpad/<slug>/<slug>.md` or the corresponding `.svx` command. [The builder](scripts/build.ts) needs Bun and installs its app dependencies on first use. D2 fences also need the D2 CLI with TALA. Fix errors at the reported file and line, then rebuild.
+3. Inspect the built HTML headlessly at 1280, 520, 390 and 375 CSS pixels. Confirm the actual viewport width. Check light and dark themes, wrapping, alignment, legible labels, page overflow and the view without JavaScript. Allow local scrolling for a wide table or diagram. Keep the user's screen undisturbed.
+4. For interactive pages, try the main action at both phone widths. Check touch, rapid changes, intermediate states, replay and reset where applicable. Watch for moving controls, clipped digits and obscured data. Confirm the results against the text. Fix and recheck.
+5. For public web posts, also check keyboard operation, focus order and visibility, screen reader labels, contrast and reduced motion. Give essential visual information a text equivalent.
+6. Open the file offline to catch missing dependencies. Recheck claims, links and citations. Give the user the HTML path and keep the editable source beside it. Mention any check you couldn't perform.
 
-- **Choose the right medium.** Use custom inline SVGs (static or animated), Canvas, or interactive Svelte widgets when explaining mechanics, timelines, data, state machines or spatial ideas. Use ` ```d2 ` when TALA auto-layout fits a box-and-arrow architecture diagram.
-- **Interactive craft bar:** Do not settle for bare sliders above a static table. When building an interactive `.svx` section or mini-app, let the reader *see* the mechanism directly: animated SVGs, timelines, histograms, state machines, flow visualizers, hover/click inspection, scrubbable playback and instant scenario presets using `$ui/*` components and Tailwind tokens. Use deterministic seeded randomness so prerendered HTML matches client hydration cleanly, and make sure the prerendered initial state already tells the full story with JavaScript off.
-- **When using custom SVGs or apps:** style with Tailwind's mapped house tokens (`bg-card`, `text-muted-foreground`, `border-border`, `bg-primary`, ...) or CSS variables (`--paper`, `--ink`, `--line`, `--blue`, ...) so light and dark modes stay balanced, keep every widget aligned to the document vertical grid, keep text legible at mobile widths, include a sensible initial prerendered state for no-JS readers, and wrap animations in `@media (prefers-reduced-motion: no-preference)` (or provide a reduced-motion fallback).
-- **When using ` ```d2 `:** `house.d2` sets `direction: right` and defines `person`, `part`, `store`, `provider`, `replace`, `group`, plus `class: back` for dashed replies. Use plain string labels with `\n` (not `|md ... |`). For labeled figures (` ```d2 #fig:<name> `), refer to them with `[@fig:<name>]` and keep captions short.
+## Specialist help
 
-## Verification checklist
-
-Render headless and read the screenshots so you verify what the reader actually sees. Never `open` the file or a screenshot on the user's screen.
-
-```bash
-chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"   # or chromium on Linux
-tmp="$(mktemp -d)"
-page="file://$PWD/.scratchpad/<slug>/<slug>.html"
-"$chrome" --headless=new --disable-gpu --hide-scrollbars --window-size=1280,6000 --screenshot="$tmp/desktop.png" "$page"
-"$chrome" --headless=new --disable-gpu --hide-scrollbars --window-size=520,9000 --screenshot="$tmp/narrow.png" "$page"
-"$chrome" --headless=new --disable-gpu --hide-scrollbars --blink-settings=preferredColorScheme=0 --window-size=1280,6000 --screenshot="$tmp/dark.png" "$page"
-"$chrome" --headless=new --disable-gpu --hide-scrollbars --blink-settings=scriptEnabled=false --window-size=1280,6000 --screenshot="$tmp/nojs.png" "$page"   # for .svx, multi-file diffs and ::: files
-for shot in desktop narrow dark nojs; do [ -f "$tmp/$shot.png" ] || continue; w=1280; [ $shot = narrow ] && w=520; magick "$tmp/$shot.png" -trim +repage -crop ${w}x1500 +repage "$tmp/$shot-%d.png"; done
-```
-
-A tall screenshot shrinks when viewed whole, so inspect every slice, then `rm -rf "$tmp"`. Check:
-
-- Layout, typography, custom SVGs, diagrams and widgets are crisp and unclipped at both desktop (`1280px`) and narrow (`520px`) widths, and legible in dark mode.
-- Nothing overflows horizontally at `520px` (tables and wide diagrams scroll inside their frame).
-- Interactive `.svx` widgets, animations and controls render a useful initial state without JavaScript and behave cleanly with it on.
-- Factual claims, numbers and citations (when used) are accurate and grounded.
-- Prose reads naturally for its audience (no AI filler or em dashes).
+- For measurements and evidence, call the Skill tool with "principles". For uncertain runtime behavior, call the Skill tool with "verify-this". For formal documentation, call the Skill tool with "technical-writing".
+- To choose a visual, call the Skill tool with "show-me". For architecture diagrams, call the Skill tool with "diagram-rules". For D2 syntax, call the Skill tool with "d2" and consult [house.d2](assets/house.d2). If "d2" isn't installed, ask the user to run `npx skills add benjaminwestern/google-engineer-skills --skill d2`, then continue.
+- Only when editing the shared stylesheet, call the Skill tool twice, for "apple-design" and "emil-design-eng". Also call the Skill tool with "craft-design-engineering" for that work. If "craft-design-engineering" isn't installed, ask the user to run `npx skills add gustavo-fior/craft --skill craft-design-engineering`, then continue.

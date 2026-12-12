@@ -1,11 +1,11 @@
 ---
-eyebrow: "folio · Reference"
-lede: "Every piece of syntax that `scripts/build.ts` reads in a `.md` or `.svx` document, what it renders to, and every condition that stops a build."
-meta: "9 Dec 2026 · matches `scripts/build.ts`, `app/plugins/` and `assets/style.css` in the folio skill"
+date: 2026-10-16
 toc: true
 ---
 
-# folio document reference
+# Folio syntax reference
+
+Use these files to look up individual features. [status.md](status.md) shows stat cards and pills, [design.md](design.md) combines diagrams and citations, [how-to.md](how-to.md) uses numbered steps, and [interactive.svx](interactive.svx) binds Svelte controls to a simulation. For finished pieces, see [Introducing Undo Send](../showcase/undo-send.html) and [Why retries collide](../showcase/why-retries-collide.html).
 
 ## Command
 
@@ -13,7 +13,7 @@ toc: true
 bun skills/productivity/folio/scripts/build.ts path/to/doc.md
 ```
 
-The build writes `path/to/doc.html` beside the source and prints `wrote <path> (<bytes> bytes, <n> of them script)`. A `.svx` document builds the same way. On any problem it prints `build: <file>:<line>: <message>` to stderr and exits with code 1 [@build]. It needs Bun and the `d2` CLI with the TALA layout plugin. The first run installs the dependencies of the SvelteKit app in `app/`. [@fig:build] shows how the source becomes the page.
+The build writes `path/to/doc.html` beside the source and prints `wrote <path> (<bytes> bytes, <n> of them script)`. A `.svx` document builds the same way. On any problem it prints `build: <file>:<line>: <message>` to stderr and exits with code 1 [@build]. It needs Bun. Documents with D2 fences also need the `d2` CLI with the TALA layout plugin. The first run installs the dependencies of the SvelteKit app in `app/`. [@fig:build] shows how the source becomes the page.
 
 ```d2 #fig:build
 doc: "doc.md or doc.svx" {class: part}
@@ -36,24 +36,24 @@ The plugins render every diagram and code block at build time, so the page that 
 
 ## Frontmatter
 
-Frontmatter is optional YAML between two `---` lines at the very top of the file. A file without it builds a page whose header holds only the title.
+Frontmatter is optional YAML between two `---` lines at the top of the file. With a Markdown title, Folio puts a neutral mark at the top left and the theme switch at the right. Set the creation date once, in the source. Rebuilding leaves it alone.
 
-```yaml
+```md
 ---
-eyebrow: "acme-api · Migration update"
-lede: "Where the v2 migration stands and what blocks the cutover."
-meta: "16 Oct 2026 · checked against `main` · [runbook](https://example.com/runbook)"
-stats:
-  - { value: "7 of 9", label: "endpoints on v2", tone: good }
-  - { value: "2", label: "endpoints still on v1", tone: gap }
-width: normal
-toc: auto
+date: 2026-10-16
 ---
+
+# Moving the last two endpoints to v2
 ```
+
+To customize the mark, add `logo: ./mark.svg` to the frontmatter. The builder embeds the image in the HTML. Use a mark that reads on both light and dark surfaces. Add `brand: Example` to put a name beside it. Use `logo: false` for text alone or to leave the left side empty. The mark is decorative, so include the name in `brand` when it identifies the publisher.
 
 | Field | Value | Default | Renders as |
 |---|---|---|---|
 | `title` | Plain text | First `#` heading | `<title>` fallback when the page uses a custom header instead of a Markdown `#` heading |
+| `date` | Calendar date in `YYYY-MM-DD` form | None | A single `<time>` beside the theme switch, e.g. 16 Oct 2026 |
+| `logo` | SVG, PNG, WebP or JPEG path relative to the source, or `false` | Neutral mark | An embedded image or no mark |
+| `brand` | Plain text | None | Name beside the mark |
 | `eyebrow` | Plain text | None | `<p class="eyebrow">` above the title |
 | `lede` | Inline Markdown | None | `<p class="lede">` under the title |
 | `meta` | Inline Markdown | None | `<p class="meta">` under the lede |
@@ -67,7 +67,9 @@ toc: auto
 
 ## Title and headings
 
-The first `#` heading is the page title. The build moves it into `<header class="doc-header">` together with the eyebrow, lede, meta and stats, and copies its text into `<title>`. If you build a custom hero header without a Markdown `#` heading, set frontmatter `title` so `<title>` is populated.
+Folio renders `.doc-masthead` above the first `#` heading. That heading supplies both the visible title inside `<header class="doc-header">` and the browser's `<title>`. Only add an eyebrow, lede, metadata or statistics if the reader needs them.
+
+For a fully custom header, omit the Markdown `#` and set frontmatter `title` for the browser. This leaves the theme button at the top right and skips the masthead. Place any branding and date in your own markup.
 
 Every other heading gets an `id` made from its text. The table of contents links to the `##` headings only, so `###` headings never appear in it.
 
@@ -75,7 +77,7 @@ Every other heading gets an `id` made from its text. The table of contents links
 
 A fenced block with the language `d2` renders with TALA and inlines as SVG. Adding `#fig:<name>` after `d2` (letters, digits, `-` and `_`) gives the diagram an `id` and auto-numbers it (`Figure 1`, `Figure 2`, ...) in document order so prose can link to it with `[@fig:<name>]`. An italic-only paragraph immediately after the closing fence becomes its `<figcaption>`. Both the label and the caption are optional.
 
-Custom inline SVGs, animated SVGs, Canvas and interactive Svelte visuals are first-class alternatives when a D2 box-and-arrow layout is not the clearest medium. Style them with Tailwind's mapped house tokens or the house CSS variables so they work in both light and dark modes, and keep them aligned to the document's single vertical grid (use frontmatter `width: wide` if the whole page needs a `1040px` column).
+Custom inline SVGs, animated SVGs, Canvas and interactive Svelte visuals are first-class alternatives when a D2 box-and-arrow layout is not the clearest medium. Style them with Tailwind's mapped house tokens or the house CSS variables so they work in both light and dark modes, and align them to the reading column by default. Use `width: wide` when the whole page needs a `1040px` column. A figure that needs extra room can use the wider span while the surrounding text keeps its measure.
 
 ````markdown
 [@fig:order] shows the write and its confirmation.
@@ -460,6 +462,8 @@ The Sources heading is in the table of contents like any other `##` heading. Eac
 
 GitHub tables render inside `<div class="table-wrap">`, which scrolls sideways when the table is wider than the page. Column alignment from the separator row is kept. A right-aligned column (`--:`) also uses tabular numbers.
 
+For a list of label/value pairs, leave both header cells empty. Start with `| | |` on one line, then `|---|---|` on the next. Folio removes the header row and marks the first cell of each remaining row as a heading with `scope="row"`.
+
 ## Svelte in .svx documents
 
 A `.svx` document is the same Markdown with Svelte allowed in it: every rule above applies. [interactive.svx](interactive.svx) uses each part below [@examples].
@@ -474,11 +478,13 @@ A `.svx` document is the same Markdown with Svelte allowed in it: every rule abo
 | Frontmatter | The frontmatter keys are constants in the document, so `{lede}` prints the lede. Do not declare a variable with the name of a key. |
 | No JavaScript | The page is prerendered: it shows each component in its first state. |
 
+House colors are available as CSS variables and as Tailwind utilities such as `bg-card`, `text-muted-foreground`, `border-border` and `text-danger`. Both these colors and `dark:*` follow the system preference and the reader's theme switch. Use `?inline` for local assets imported through Vite, e.g. `url("./sky.webp?inline")` in a component stylesheet. A plain relative image URL in the HTML still needs its original file.
+
 A `.svx` document with a `<script>`, a component, an event handler or a `bind:` directive hydrates the whole page; one without them ships no more script than a `.md` document. In a `.md` document, braces and `$` are always literal text.
 
 ## Raw HTML
 
-Raw HTML in Markdown passes through unchanged, including custom `<svg>`, `<canvas>`, `<figure>` or Tailwind-styled `<div>` blocks. Keep every block aligned to the document's single vertical grid (`main`). In a `.md` document, a capitalised tag such as `<Card>` is read as a Svelte component and fails, and `<script>` tags do not hydrate, so use `.svx` whenever the page needs client-side interactivity.
+Raw HTML in Markdown passes through unchanged, including custom `<svg>`, `<canvas>`, `<figure>` or Tailwind-styled `<div>` blocks. In a `.md` document, a capitalised tag such as `<Card>` is read as a Svelte component and fails, and `<script>` tags do not hydrate, so use `.svx` whenever the page needs client-side interactivity.
 
 ## Light and dark
 
@@ -502,7 +508,9 @@ Each failure prints `build: <message>` and exits with code 1. Where the source h
 | No path given, a file that is not `.md` or `.svx`, or a file that cannot be read | `usage:`, `must be a .md or .svx file` or `cannot read` |
 | Neither a `#` heading nor frontmatter `title` | `no title` |
 | Frontmatter that is not a YAML mapping | `frontmatter must be a YAML mapping` or `frontmatter is not valid YAML` |
-| `title`, `width`, `eyebrow`, `lede` or `meta` that is not a string | `frontmatter "<key>" must be a string` |
+| `title`, `width`, `date`, `brand`, `eyebrow`, `lede` or `meta` that is not a string | `frontmatter "<key>" must be a string` |
+| Invalid calendar date on a standard page | `frontmatter date must be a calendar date in YYYY-MM-DD form` |
+| Invalid or unreadable logo on a standard page | `frontmatter logo must be a local SVG, PNG, WebP or JPEG path, or false` or `cannot read logo` |
 | `width` outside `normal` and `wide` | `frontmatter width` |
 | `stats` that is not a list | `frontmatter stats must be a list` |
 | A card without `value` or `label`, or with an unknown `tone` | `frontmatter stats[n]` |

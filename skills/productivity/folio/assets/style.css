@@ -136,12 +136,29 @@ body {
   font-optical-sizing: auto;
 }
 .page { max-width: 1180px; margin: 0 auto; container-type: inline-size; }
-/* One column: text, tables, code, diagrams and embedded apps share its edges, prose included. */
+/* Text, tables, code, diagrams and embedded apps share one column by default. */
 main { box-sizing: content-box; max-width: 784px; margin: 0 auto; padding: 64px 32px 96px; }
 body.doc-wide main { max-width: 1040px; }
+main:has(> .doc-masthead) { padding-top: clamp(20px, 4vw, 44px); }
+.doc-masthead, .doc-brand, .doc-tools { display: flex; align-items: center; }
+.doc-masthead { justify-content: space-between; gap: 12px; margin-bottom: clamp(32px, 5vw, 56px); }
+.doc-brand {
+  min-width: 0;
+  gap: 7px;
+  font-size: clamp(1.25rem, 3vw, 1.4375rem);
+  font-weight: 670;
+  line-height: 1.15;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.doc-brand svg, .doc-brand img { flex: none; height: 1.1em; width: auto; max-width: min(100%, 32vw); object-fit: contain; }
+.doc-brand:has(span) img { max-width: 40%; }
+.doc-tools { flex: none; gap: 18px; }
+.doc-tools time { color: var(--muted); font-size: var(--text-small); letter-spacing: -.012em; }
 
 /* Type: tracking tightens as size grows, leading loosens as size shrinks. */
 .doc-header { margin-bottom: 48px; }
+.doc-header:has(> h1:only-child) { margin-bottom: 28px; }
 .eyebrow {
   font-size: var(--text-label);
   font-weight: 600;
@@ -493,8 +510,7 @@ blockquote > :last-child { margin-bottom: 0; }
 .steps .step-title .pill { margin-left: 8px; }
 .steps pre { margin-top: 14px; }
 
-/* Scheme toggle: a quiet round button at the top right that scrolls away with the header. Each half carries its
-   own icon and action text; CSS shows the one matching the rendered scheme, so it stays right without JS. */
+/* Custom headers keep the floating toggle. Standard pages place it beside the date. */
 .scheme {
   position: absolute;
   top: 16px;
@@ -510,9 +526,34 @@ blockquote > :last-child { margin-bottom: 0; }
   color: var(--muted);
   cursor: pointer;
 }
-.scheme:hover { color: var(--ink); }
+.doc-masthead .scheme {
+  position: relative;
+  inset: auto;
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: transparent;
+}
+.doc-tools time + .scheme::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  width: 1px;
+  height: 14px;
+  background: var(--line);
+}
+@media (hover: hover) {
+  .scheme:hover { color: var(--ink); }
+  .doc-masthead .scheme:hover { background: var(--tint); }
+}
+.doc-masthead .scheme:active { background: var(--tint); color: var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .doc-masthead .scheme { transition: color var(--dur-short), background-color var(--dur-short); }
+}
+@media (scripting: none) { .scheme { display: none; } }
 .scheme:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .scheme svg { display: block; width: 16px; height: 16px; }
+.doc-masthead .scheme svg { width: 18px; height: 18px; }
 .scheme .to-light { display: none; }
 :root:has(> head > meta[name="color-scheme"][content="dark"]) .scheme .to-dark { display: none; }
 :root:has(> head > meta[name="color-scheme"][content="dark"]) .scheme .to-light { display: block; }

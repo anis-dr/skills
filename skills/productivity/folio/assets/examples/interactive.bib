@@ -9,25 +9,9 @@
 }
 
 @software{backoff,
-  title = {Thundering-herd retry simulator},
+  title = {Retry simulator},
   organization = {folio skill},
   path = {assets/examples/Backoff.svelte},
   urldate = {2026-12-09},
-  note = {Discrete-event SVG simulator with load histogram, client swimlanes, scrubbing playhead and strategy scoreboard.},
-}
-
-@software{interactive,
-  title = {Interactive explainer example},
-  organization = {folio skill},
-  path = {assets/examples/interactive.svx},
-  urldate = {2026-12-09},
-  note = {This page: synced simulator, wait-window probability diagram and multi-file diff.},
-}
-
-@misc{reference,
-  title = {folio document reference},
-  organization = {folio skill},
-  path = {assets/examples/reference.md},
-  urldate = {2026-12-09},
-  note = {The syntax for \texttt{.svx} documents, Tailwind CSS, shadcn-svelte and diffs.},
+  note = {Each client can retry five times. The simulation counts requests in half-second intervals and stops at 16 seconds.},
 }
