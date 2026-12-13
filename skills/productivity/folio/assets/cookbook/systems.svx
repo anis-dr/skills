@@ -1,0 +1,45 @@
+---
+date: 2026-12-13
+toc: false
+---
+
+<script lang="ts">
+  import SystemsRace from "./SystemsRace.svelte";
+  import SystemsOrder from "./SystemsOrder.svelte";
+  import SystemsDisconnect from "./SystemsDisconnect.svelte";
+</script>
+
+# Who gets the last seat?
+
+Nia and Sol open the seat map. There’s one seat left on the train. They both tap Book at the same time.
+
+<SystemsRace policy="blind"/>
+
+Nia’s request arrives first. The server puts her name on the passenger list and issues her ticket. When Sol’s request arrives, the server trusts his old seat map and replaces Nia’s name with his. Her ticket stays on her phone.
+
+## Check again at checkout
+
+Try the same booking again. This time the server only sells 12A if it’s still free when it saves the booking.
+
+<SystemsRace policy="checked"/>
+
+The check and the sale have to happen together. If the server checks twice before it saves either booking, both checks can pass. A database can do the check and the update in one **atomic write**.
+
+## What if Sol’s request arrives first?
+
+Nia could tap Book a moment earlier and still lose the seat. Her phone might have the slower connection.
+
+<SystemsOrder/>
+
+## What if the booking confirmation gets lost?
+
+This time Nia books the seat on her own. Her phone gets no reply. Is 12A still free?
+
+<SystemsDisconnect/>
+
+If the request gets lost, the server never books the seat. If the reply gets lost, Nia’s name is already on the passenger list. Her phone can use the original booking reference to look up the ticket before trying again.
+
+<style>
+  :global(main) { max-width: 656px; }
+  :global(main > [data-slot="frame"]) { margin-block: 24px; }
+</style>

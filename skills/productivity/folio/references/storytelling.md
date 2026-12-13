@@ -25,6 +25,8 @@ Write the interaction in a Svelte 5 component beside the document. Import it fro
 
 Use `$ui/before-after` when both views share a crop and scale. The `after` snippet sets the height. The `before` snippet covers the left portion. Pass two short `labels` and set `bind:value` to the percentage visible on the left, from 0 to 100. Start where the change is obvious. For two different layouts use `$ui/compare`.
 
+When two people see the same event at different times, use [synchronized views](product.md). Let a barista finish a drink while the pickup board is offline. Reconnect the board to reveal the change.
+
 ### Reveal a detail
 
 [AnnotatedScreenshot](../app/src/lib/components/ui/annotated-screenshot/annotated-screenshot.svelte) · [Working example](../assets/cookbook/StoryDetails.svelte)
@@ -57,4 +59,4 @@ Use `$ui/device-preview` with a short `title` and a `children(device)` snippet. 
 
 ## Adapt the examples
 
-The map examples use [StoryMap.svelte](../assets/cookbook/StoryMap.svelte). The gallery and device preview use [StoryView.svelte](../assets/cookbook/StoryView.svelte). Replace those drawings with your own assets. Repeated snippets can appear more than once, especially in a magnifier or lightbox. For inline SVG definitions, create unique IDs with `$props.id()` in a child component. Keep buttons and forms outside image slots. Check both orientations, the initial view, the smallest screen and the view without JavaScript.
+The map examples use [StoryMap.svelte](../assets/cookbook/StoryMap.svelte). The gallery and device preview use [StoryView.svelte](../assets/cookbook/StoryView.svelte). Replace those drawings with your own assets. Repeated snippets can appear more than once, especially in a magnifier or lightbox. For inline SVG definitions, create unique IDs with `$props.id()` in a child component. Keep buttons and forms outside image slots. Check the initial view and try both orientations on the smallest screen.

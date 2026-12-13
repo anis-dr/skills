@@ -5,11 +5,12 @@ toc: false
 
 <script lang="ts">
   import StoryCompare from "./StoryCompare.svelte";
-  import StoryRoute from "./StoryRoute.svelte";
+  import StoryRoute, { guide, initial } from "./StoryRoute.svelte";
   import StoryScroll from "./StoryScroll.svelte";
   import StoryDetails from "./StoryDetails.svelte";
   import StoryGallery from "./StoryGallery.svelte";
   import StoryDevices from "./StoryDevices.svelte";
+  let settings = $state(initial);
 </script>
 
 # Take the ridge walk offline
@@ -20,7 +21,7 @@ The ferry to Seal Cove has Wi-Fi. The island doesn’t. Now you can pack the tra
 
 ## The climb
 
-The ridge walk gains 280 metres in the first 2.8 kilometres. The steepest part of the descent comes just before the shore.
+The steepest part of the descent comes just before the shore.
 
 <StoryDetails />
 
@@ -38,10 +39,10 @@ From the ridge you can see two sea stacks. Look for the lighthouse with two red 
 
 Both routes start at the pier and end at the lighthouse. The cove path skips the steep climb. Leave the pictures out of either guide to save 28 MB.
 
-<StoryRoute />
+<StoryRoute bind:settings />
 
 ## Save the walk
 
-Bookmark North Ridge and switch to the phone layout. The walk stays saved for as long as this preview is open.
+Saved walks stay on this page until you close it.
 
-<StoryDevices />
+<StoryDevices trail={guide(settings)} />

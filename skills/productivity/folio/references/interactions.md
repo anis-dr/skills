@@ -4,7 +4,7 @@ Start with a sentence you can check. “With two workers, the last two jobs fini
 
 [Open the five print shop examples](../assets/cookbook/cookbook.html) or read the [page source](../assets/cookbook/cookbook.svx). Each example is a standalone Svelte 5 file. Copy just the one you need beside the document, rename it for the subject and replace its data and drawing. Keep the prose in the document.
 
-For specialized controls, see [technical explanations](explanations.md), [product storytelling](storytelling.md) or [data exploration](data.md).
+For a closer look at a mechanism, [follow one request](explanations.md) or [change what happens when two requests overlap](systems.md). For a product, [show a visible change](storytelling.md) or [let readers try it across two screens](product.md). For a dataset, see [data exploration](data.md).
 
 ```svx
 <script lang="ts">
@@ -67,8 +67,14 @@ Import named components from their own directories. The builder follows these im
 - [Timeline](../app/src/lib/components/ui/timeline/timeline.svelte) (`$ui/timeline`) takes `events` with `time`, `label` and optional `detail`. Bind the zero-based selection with `bind:value`. [Inspector](../app/src/lib/components/ui/inspector/inspector.svelte) (`$ui/inspector`) pairs a `title` and optional string `value` with a custom body. Show what happened between timestamps, how much of a total it explains or what evidence backs the claim.
 - [ExpandableTable](../app/src/lib/components/ui/expandable-table/expandable-table.svelte) (`$ui/expandable-table`) takes `label`, `rows`, a stable string `key(row)`, `columns` with `label`, `value(row)` and optional `numeric`, and a `detail(row)` snippet. Bind `expanded` to a row key or `null`. Use a plain Markdown table when every cell already fits.
 
+### Optional notes
+
+Keep the experiment itself in the reading flow. For an occasional implementation question, import `* as Accordion` from [`$ui/accordion`](../app/src/lib/components/ui/accordion/index.ts). Use `Accordion.Root` with `type="single"`, an `Accordion.Item` with a unique `value`, a short `Accordion.Trigger` and the answer in `Accordion.Content`. The shared trigger supplies the chevron and open state. Skip raw `<details>` and extra toggle icons.
+
+The [Send article](../assets/showcase/send.svx) puts one note beside the duplicate message and one beside the missing message. Each opens independently. On a phone, check that the trigger stays in place as the answer opens and that long code lines scroll inside the note.
+
 ## Adapt the drawing
 
 The drawing can have its own type, color, scale and geometry. The poster uses its own ink palette. The queue uses the page's semantic colors so the limit remains clear in both themes. Use the local controls for familiar gestures and keep subject-specific details in the document's component.
 
-Check the most awkward state. Try the longest label, the largest permitted number and a rapid change halfway through playback. If the reader can select a point or row, verify that the associated explanation follows it. Without JavaScript, show a representative result and state the conclusion in text.
+Check the most awkward state. Try the longest label, the largest permitted number and a rapid change halfway through playback. If the reader can select a point or row, verify that the associated explanation follows it.

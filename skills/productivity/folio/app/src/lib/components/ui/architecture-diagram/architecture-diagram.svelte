@@ -29,6 +29,12 @@
   let playing = $state(false);
   const hop = $derived(step > 0 && route[step] === selected?.id
     ? edges.find(e => e.from === route[step - 1] && e.to === route[step]) : undefined);
+  function highlighted(edge: Edge) {
+    if (hop || !selected) return false;
+    if (route.length < 2 || !route.includes(selected.id)) return edge.from === selected.id;
+    if (selected.id !== route[0] && edge.from !== selected.id) return false;
+    return route.some((from, i) => from === edge.from && route[i + 1] === edge.to);
+  }
 
   // The ray intersects the nearer side of each node. The extra gap keeps the arrow clear of the border.
   function segment(a: Node, b: Node) {
@@ -93,7 +99,7 @@
             {#if from && to && from !== to}
               {@const line = segment(from, to)}
               <g transform={"translate(" + line.x + " " + line.y + ") rotate(" + line.angle + ")"}
-                class:hot={edge === hop} class:near={!hop && edge.from === selected?.id}>
+                class:hot={edge === hop} class:near={highlighted(edge)}>
                 <path d={"M0 0H" + line.length} stroke-dasharray={edge.dashed ? "4 4" : undefined}/>
                 <path d={"M" + (line.length - 5) + " -4l5 4-5 4"}/>
               </g>

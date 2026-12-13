@@ -1,0 +1,33 @@
+---
+date: 2026-12-13
+toc: false
+---
+
+<script lang="ts">
+  import ProductCounter from "./ProductCounter.svelte";
+  import { ProductRecording } from "$ui/product-recording";
+  import clip from "./ProductCounter.mp4?inline";
+  import poster from "./ProductCounter.webp?inline";
+  import ProductCheck from "./ProductCheck.svelte";
+</script>
+
+# When is order 42 ready?
+
+A flat white and a mocha share a ticket. The flat white is on the counter, but the barista is still steaming milk for the mocha. Calling out 42 now means the customer makes two trips.
+
+<ProductRecording src={clip} {poster} width={792} height={354}
+  description="The board goes offline just before the barista finishes the mocha. As soon as it reconnects, order 42 turns green." />
+
+## One drink or both?
+
+Change `every` to `some` with one drink checked. The pickup board calls out 42 a drink early.
+
+<ProductCounter />
+
+Switch back to `every` and take the board offline. Check the mocha. The barista sees both drinks finished, but 42 stays in progress until the board reconnects.
+
+## The empty ticket
+
+A barista opens a ticket before taking an order. With no drinks to check, `every` returns `true`. The board calls out a number before the customer has even ordered.
+
+<ProductCheck />

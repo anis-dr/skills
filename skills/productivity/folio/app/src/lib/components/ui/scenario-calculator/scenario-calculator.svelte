@@ -5,14 +5,14 @@
   type Input = { id: string; label: string; base: number; min: number; max: number; step?: number; unit?: string };
   type Metric = { id: string; label: string; format?: (value: number) => string };
   type Model = Record<string, number>;
-  let { inputs, metrics, calculate, values = $bindable({}), baseline = "Baseline", scenario = "Scenario" }: {
+  let { inputs, metrics, calculate, initial = {}, values = $bindable(initial), baseline = "Baseline", scenario = "Scenario" }: {
     inputs: readonly Input[]; metrics: readonly Metric[]; calculate: (inputs: Model) => Model;
-    values?: Model; baseline?: string; scenario?: string;
+    initial?: Model; values?: Model; baseline?: string; scenario?: string;
   } = $props();
 
   const defaults = $derived(Object.fromEntries(inputs.map(input => [input.id, input.base])));
   const current = $derived({ ...defaults, ...values });
-  const changed = $derived(inputs.some(i => current[i.id] !== i.base));
+  const changed = $derived(inputs.some(i => current[i.id] !== (initial[i.id] ?? i.base)));
   const before = $derived(calculate(defaults));
   const after = $derived(calculate(current));
 </script>
@@ -26,7 +26,7 @@
   </div>
   <div class="baseline">
     <span>{baseline} · {inputs.map(i => i.label + " " + i.base + (i.unit ?? "")).join(", ")}</span>
-    <span class="reset"><Button size="sm" variant="ghost" disabled={!changed} onclick={() => values = {}}>Reset</Button></span>
+    <span class="reset"><Button size="sm" variant="ghost" disabled={!changed} onclick={() => values = { ...initial }}>Reset</Button></span>
   </div>
   <div class="results">
     <div class="heading"><span></span><span>{baseline}</span><span>{scenario}</span></div>

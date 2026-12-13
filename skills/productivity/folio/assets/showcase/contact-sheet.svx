@@ -1,0 +1,16 @@
+---
+date: 2026-12-13
+toc: false
+---
+
+<script>
+  import ContactSheet from "./ContactSheet.svelte";
+</script>
+
+# Print the whole roll
+
+Contact sheets are here. You can now send someone a single page of photos and get back a frame number.
+
+<ContactSheet />
+
+Select a roll, choose **Print → Contact sheet**, then print it or save a PDF. The numbers under the photos match the frames in your library.

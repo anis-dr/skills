@@ -16,9 +16,16 @@
   const pct = (n: number) => n * 100 + "%";
   const clamp = (n: number) => Math.min(1, Math.max(0, n));
   const pos = (n: number) => clamp((n - left) / width);
-  const selected = $derived(events[active]);
+  const inView = (event: Event) => event.end > left && event.start < left + width;
+  const selected = $derived(events[active] && inView(events[active]) ? events[active] : undefined);
+  function pan(start: number) {
+    center = start + width / 2;
+    if (selected) return;
+    const first = events.findIndex(inView);
+    if (first >= 0) active = first;
+  }
   function scale(factor: number) {
-    center = selected && factor > 1 && selected.end >= left && selected.start <= left + width
+    center = selected && factor > 1
       ? (selected.start + selected.end) / 2 : left + width / 2;
     zoom = Math.max(1, Math.min(maxZoom, zoom * factor));
   }
@@ -49,11 +56,10 @@
       {#each events as event, i}
         {@const x = pos(event.start)}
         {@const right = pos(event.end)}
-        {@const visible = event.end > left && event.start < left + width}
-        <button class="lane" type="button" aria-pressed={active === i} onclick={() => pick(i)}>
+        <button class="lane" type="button" aria-pressed={selected === event} onclick={() => pick(i)}>
           <span class="name">{event.label}</span>
           <span class="track">
-            <span class="interval" class:hidden-bar={!visible} style:left={pct(x)} style:width={pct(right - x)}
+            <span class="interval" class:hidden-bar={!inView(event)} style:left={pct(x)} style:width={pct(right - x)}
               style:--tone={event.color ?? "var(--blue)"}></span>
           </span>
         </button>
@@ -66,14 +72,16 @@
       <span class="window" style:left={pct((left - min) / full)} style:width={pct(width / full)}></span>
       <input type="range" style:--portion={pct(width / full)} min={min} max={max - width} step="any" value={left} disabled={width === full}
         aria-label="Pan timeline" aria-valuetext={format(left) + " to " + format(left + width)}
-        oninput={event => center = event.currentTarget.valueAsNumber + width / 2}/>
+        oninput={event => pan(event.currentTarget.valueAsNumber)}/>
     </div>
-    {#if selected}
-      <div class="inspected">
+    <div class="inspected" class:has-detail={events.some(e => e.detail)}>
+      {#if selected}
         <b>{selected.label}</b><span>{format(selected.start)} to {format(selected.end)}</span>
         {#if selected.detail}<div>{selected.detail}</div>{/if}
-      </div>
-    {/if}
+      {:else}
+        <span>No events in view</span>
+      {/if}
+    </div>
   {/if}
 </div>
 
@@ -87,7 +95,8 @@
   .lanes { display: grid; grid-template-columns: minmax(0, max-content) minmax(45%, 1fr); column-gap: 12px; margin-top: 14px; }
   .axis { grid-column: 2; font-size: var(--text-caption); color: var(--muted); }
   .lane { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: 36px; }
-  .lane:hover .name, .lane[aria-pressed="true"] .name { color: var(--blue); }
+  .lane[aria-pressed="true"] .name { color: var(--blue); }
+  @media (hover: hover) and (pointer: fine) { .lane:hover .name { color: var(--blue); } }
   .name { text-align: start; color: var(--ink-2); overflow-wrap: anywhere; line-height: 1.2; }
   .track {
     display: flex; align-items: center; align-self: stretch; position: relative; overflow: hidden;
@@ -101,12 +110,14 @@
   .sample, .window, input { position: absolute; }
   .sample { height: 8px; background: var(--muted); opacity: .3; border-radius: 3px; }
   .window { inset-block: 0; border: 1px solid var(--blue); border-radius: 7px; background: color-mix(in srgb, var(--blue) 10%, transparent); }
+  .overview:has(input:disabled) .window { display: none; }
   input { inset: 0; opacity: 0; width: 100%; height: 100%; appearance: none; }
   input::-webkit-slider-thumb { appearance: none; width: var(--portion); height: 28px; }
   input::-moz-range-thumb { width: var(--portion); height: 28px; }
   input:enabled { cursor: ew-resize; }
   .overview:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
   .inspected { margin-top: 16px; color: var(--ink-2); }
+  .inspected.has-detail { min-height: calc(2lh + 6px); }
   .inspected div { width: 100%; color: var(--muted); }
   @media (prefers-reduced-motion: no-preference) { .interval { transition: opacity var(--dur-short); } }
   @media (scripting: none), print { .overview, .zoom { display: none; } }

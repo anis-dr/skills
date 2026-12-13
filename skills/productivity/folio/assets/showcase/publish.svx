@@ -1,0 +1,105 @@
+---
+date: 2026-12-13
+toc: false
+---
+
+<script lang="ts">
+  import { StateMachine } from "$ui/state-machine";
+
+  const states = [
+    {
+      id: "staging", label: "Staging r18", type: "parallel", done: "verified",
+      states: [
+        { id: "files", label: "Bundle", initial: "sending", states: [
+          { id: "sending", label: "Sending", detail: "Upload in progress." },
+          { id: "stored", label: "Stored", type: "final", detail: "Storage confirmed." },
+        ] },
+        { id: "checks", label: "Manifest", initial: "checking", states: [
+          { id: "checking", label: "Checking", detail: "Checks running." },
+          { id: "passed", label: "Valid", type: "final", detail: "Manifest verified." },
+        ] },
+      ],
+    },
+    { id: "verified", label: "Verified", detail: "Both checks passed. The pointer still names r17." },
+    { id: "live", label: "Published", type: "final", detail: "New readers get r18. Open tabs can still fetch r17 files." },
+    { id: "stale", label: "Superseded", type: "final", detail: "Another writer won. The conditional update changed zero rows." },
+    { id: "aborted", label: "Aborted", type: "final", detail: "Readers stay on r17. Staged files can be collected later." },
+  ];
+  const transitions = [
+    { from: "sending", event: "Finish", to: "stored" },
+    { from: "checking", event: "Pass", to: "passed" },
+    { from: "staging", event: "Abort", to: "aborted" },
+    { from: "verified", event: "Commit", to: "live", update: () => ({ Live: "r18" }) },
+    { from: "verified", event: "Lose race", to: "stale", update: () => ({ Live: "r19" }) },
+  ];
+  const scenarios = [
+    { label: "Upload first", events: ["Finish", "Pass", "Commit"] },
+    { label: "Checks first", events: ["Pass", "Finish", "Commit"] },
+    { label: "Invalid manifest", events: ["Finish", "Abort"] },
+    { label: "Concurrent release", events: ["Pass", "Finish", "Lose race"] },
+  ];
+</script>
+
+# The one write that publishes a release
+
+A tab opens revision 17 of a map. The user zooms in just as revision 18 goes live. Which tiles should the tab fetch?
+
+If every tile URL starts with `/current/`, the tab can draw a new road over an old bridge. In this design the tab reads **one pointer** when it opens. The pointer gives it a revision, and that revision goes into every URL.
+
+```diff src/tiles.ts
+-const url = (id: string) => `/current/${id}.webp`;
++const { revision } = await readPointer("city");
++const url = (id: string) => `/${revision}/${id}.webp`;
+```
+
+## Where the revision lives
+
+The publisher writes a complete bundle under an immutable prefix. A single database row names the current prefix. Once a tab knows that name, it can request tiles without consulting the database again.
+
+```d2 #fig:map
+direction: down
+publisher: "Publisher" {class: part}
+tiles: "Tiles" {class: store}
+head: "Pointer" {class: store}
+tab: "Map tab" {class: part}
+publisher -> tiles: "stage r18"
+publisher -> head: "commit"
+head -> tab: "revision"
+tiles -> tab: "tile data"
+```
+
+*An open tab can keep reading r17 while the publisher stages r18.*
+
+```read #fig:map
+head, head -> tab, tab: The tab reads r17 when it opens.
+publisher, publisher -> tiles, tiles: The publisher uploads r18 under a separate prefix.
+publisher -> head, head: One conditional write changes the pointer to r18.
+tiles, tiles -> tab, tab: The open tab still requests tiles under r17.
+```
+
+## Two gates before commit
+
+The uploader confirms that every object is readable at its expected digest. A second worker checks the manifest against the intended tile set. Both use the same frozen bundle. They can finish in either order.
+
+<StateMachine label="Publish r18" initial="staging" {states} {transitions} context={{ Live: "r17" }} {scenarios}/>
+
+An abort after the upload leaves unreferenced objects. A failed commit is trickier. A second publisher may have changed the pointer while the first one was checking files.
+
+## The race for city
+
+Suppose both publishers saw generation 41. The r19 publisher commits first. An unconditional write from the slower r18 publisher would quietly undo that release.
+
+```sql
+UPDATE release_pointer
+SET revision = 'r18', generation = generation + 1
+WHERE name = 'city' AND generation = 41
+RETURNING revision, generation;
+```
+
+The database must enforce one row per name and evaluate the condition atomically with the write. At generation 42 the predicate fails. The r18 publisher gets **zero rows** back and stops. Every change increments the generation, even a rollback to an earlier revision. Comparing revision names alone would miss a switch away and back.
+
+A lost response is different. The write might have committed. To report that outcome reliably, record a unique operation ID and its result in the same transaction. Looking at the pointer later only tells you who won most recently.
+
+## How long to keep r17
+
+If a tab can stay open indefinitely, no fixed retention period covers every reader. Give tabs a lease on their revision. When the lease expires, refresh the entire map before requesting another tile. Keep old objects through the longest valid lease and any in-flight requests. A cache that can still hand out r17 needs to count toward that deadline too.

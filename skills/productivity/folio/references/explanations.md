@@ -24,6 +24,8 @@ Use a positive step that divides the range. An optional `onchange(next)` fires o
 
 The source is displayed as text. Compute snapshots from the same inputs as the figure. Repeated steps can revisit a line in a loop. Keep ordinary code and diffs in Markdown fences.
 
+Choose the example by what the reader can change. For a fixed algorithm, step through its variables here. To see which line fails when a request times out, pair an [execution trace with a failure selector](systems.md). To let readers change the retry policy itself, give them [one editable expression](product.md).
+
 ## Trace a request
 
 [ArchitectureDiagram](../app/src/lib/components/ui/architecture-diagram/architecture-diagram.svelte) from `$ui/architecture-diagram` lets a reader inspect a service or trace calls through it. See [ExportPath.svelte](../assets/cookbook/ExportPath.svelte) for two paths across the same diagram.
@@ -40,9 +42,36 @@ Use D2 for a larger system or automatic layout. A diagram shows who talks to who
 
 Set `label` and `unit` (defaults to ms). For comparable plots, give them a common `max` covering the longest run. Bind `active` to an ID to connect the selected row to other evidence. The lighter bars mark direct prerequisites. Supply those from the trace. Timing alone cannot establish a dependency.
 
-## Try an event
+## Explore a state machine
 
-[StateMachine](../app/src/lib/components/ui/state-machine/state-machine.svelte) from `$ui/state-machine` takes `states` with `id`, `label` and optional `detail`, plus `transitions` with `from`, `event` and `to`. Use unique event names within each state. Set `initial` to the starting ID and initialize any bound `value` to the same ID. The controls expose only available events, with undo and reset for exploration. `ontransition(edge)` reports forward events. Use `bind:value` for views that must also follow undo or reset.
+Use [StateMachine](../app/src/lib/components/ui/state-machine/state-machine.svelte) when an event changes what the reader can do next. It runs XState locally. Put the domain rules in the model. The chart, history and playback all use the same transitions.
+
+```svx
+<script lang="ts">
+  import { StateMachine } from "$ui/state-machine";
+  const states = [
+    { id: "ready", label: "Ready", row: 0, col: 0 },
+    { id: "failed", label: "Failed", row: 0, col: 1 },
+    { id: "queued", label: "Queued", row: 1, col: 1 },
+  ];
+  const transitions = [
+    { from: "ready", event: "Fail", to: "failed" },
+    { from: "failed", event: "Retry", to: "queued",
+      guard: c => c.Left > 0, update: c => ({ Left: c.Left - 1 }),
+      blocked: "Both attempts failed. No retries remain." },
+    { from: "queued", event: "Start job", to: "ready" },
+  ];
+</script>
+
+<StateMachine label="Job" initial="ready" context={{ Left: 1 }} {states} {transitions}
+  scenarios={[{ label: "Spend the retry", events: ["Fail", "Retry", "Start job", "Fail"] }]}/>
+```
+
+- **Flat diagrams.** Give states unique IDs, short labels and optional `detail`. For a drawn graph set zero-based `row` and `col` on every state. Use up to three columns on phones. A diagonal leaves horizontally and enters vertically. Check routing and label collisions. Omit the coordinates for a list of actions and targets. Loops and repeated links also use this list.
+- **Rules.** Each edge has `from`, `to` and a unique `event` within its source state. Keep `context` small. Its keys appear as labels. A pure `guard(context)` returns a boolean. Explain the refusal in `blocked`. A pure `update(context)` returns changed fields. Use primitive values so an earlier snapshot stays intact. See [the one-retry export](../assets/cookbook/explanations.svx).
+- **Concurrent work.** Give a parent its own `states` and an `initial` child ID. For independent regions, set `type: "parallel"` on their parent and give each region its own initial child. Mark completed children with `type: "final"`. A parent’s `done` names the target reached once all its regions finish. IDs are unique across the tree. See [the release race](../assets/showcase/publish.svx).
+- **Playback.** Each optional scenario supplies a `label` and an ordered list of event names in `events`. Play starts at the beginning. Pause and resume preserve the cursor. The default `interval` is 1200 ms. Selecting a history entry restores its context. Sending a new event from there replaces the later branch.
+- **Linked views.** Initialize `bind:value` with the starting ID for a flat machine. For a hierarchy, use `onchange({ active, context, event })` to follow the active leaf IDs and context on advances, rewinds and resets. `ontransition(edge)` reports forward edges only. Use explicit events to simulate timeouts and responses. This viewer never needs a running service.
 
 ## Simulate a terminal
 

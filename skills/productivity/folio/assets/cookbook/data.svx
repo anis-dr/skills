@@ -28,7 +28,7 @@ This fictional ferry runs every half hour. The counts cover one week of morning 
       { label: "Tue", values: arrivals[1] },
     ]}
     ranges={[{ label: "Morning", start: 0, end: 11 }, { label: "Rush", start: 3, end: 7 }]}
-    annotations={[{ index: 5, text: "38 more riders than Tuesday" }]}/>
+    annotations={[{ index: 5, text: "Wed drew 38 more riders than Tue" }]}/>
 </Frame>
 
 ## The weekday rush
@@ -39,7 +39,6 @@ Every weekday, the 8:30 ferry drew the most new riders. On Saturday and Sunday, 
   <Heatmap label="New arrivals" rows={days} columns={departures.map(time => time.replace(/^0/, ""))}
     values={arrivals} interval={2} unit="riders" bind:active={cell}/>
   {#snippet footer()}
-    {days[cell[0]]} {departures[cell[1]]} ·
     {week[cell[0] * departures.length + cell[1]].boarded} boarded,
     {week[cell[0] * departures.length + cell[1]].queue} left waiting.
   {/snippet}
@@ -69,7 +68,7 @@ Every person left waiting adds half an hour to the total. With 80 seats on every
   <ScenarioCalculator inputs={[
     { id: "seats", label: "Seats", min: 70, max: 130, base: 80, step: 5 },
     { id: "growth", label: "Demand", min: -20, max: 20, step: 5, base: 0, unit: "%" },
-  ]} values={{ seats: 90 }} calculate={project}
+  ]} initial={{ seats: 90 }} calculate={project}
     metrics={[
       { id: "peak", label: "Peak queue" },
       { id: "hours", label: "Rider-hours" },
@@ -80,7 +79,7 @@ The calculation rounds demand to whole riders at each departure. It counts waits
 
 ## The departure log
 
-Filter by day or time. Each row breaks down how many people came from the previous sailing and how many just arrived.
+Select a sailing to see how many riders carried over.
 
 <Frame inset={false}>
   <DataGrid label="Departures" rows={week} key={row => days[row.day] + "-" + row.time} pageSize={7}

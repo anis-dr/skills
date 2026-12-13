@@ -1,0 +1,43 @@
+---
+date: 2026-12-13
+toc: false
+---
+
+<script lang="ts">
+  import RetryLab from "./RetryLab.svelte";
+</script>
+
+# The server came back. Two clients were still waiting.
+
+In a recovery drill, we took the order service offline for two seconds. It rejected another 24 requests after it came back. By the time we stopped recording, 18 of the 20 simulated clients had their orders.
+
+## The 16-second trace
+
+Each row covers half a second. The service accepted up to six requests per interval. We kept the empty interval at recovery because it ruled out an immediate rush [@backoff].
+
+| Start | Arrivals | Served | Rejected |
+|---|---:|---:|---:|
+| 0 s | 20 | 0 | 20 |
+| 1 s | 20 | 0 | 20 |
+| **2 s** | **0** | **0** | **0** |
+| 3 s | 20 | 6 | 14 |
+| 7 s | 14 | 6 | 8 |
+| 15 s | 8 | 6 | 2 |
+
+The clients started three milliseconds apart. Each waited one second after the first failure, then two, then four. Doubling the delay left the entire group just 57 milliseconds apart. At three seconds, the server filled its allowance in the first 15 milliseconds of the burst.
+
+The same client could appear in all three rejection counts. Two clients had yet to succeed when the trace ended. We have no completion time for either of them.
+
+## Would a longer wait help?
+
+All 20 clients can still land in one interval if we give them the same longer wait. We tried a different change. With full jitter each client draws its own delay from zero to the current backoff limit [@aws]. We clamped waits shorter than 80 ms to that floor.
+
+<RetryLab />
+
+With the original settings and seed, **Full jitter** served all 20 clients. The busiest half second after recovery saw four requests. The cost showed up during the outage, when the service received 60 requests instead of 40.
+
+## Before a rollout
+
+This run used a fixed capacity and one group of clients. It tells us nothing about a service that recovers gradually or has other traffic competing for the same slots.
+
+Repeat the drill with background traffic and record the time of each client's first success through its final retry. Count the extra calls during the outage separately. Otherwise a faster recovery could hide a more expensive failure.

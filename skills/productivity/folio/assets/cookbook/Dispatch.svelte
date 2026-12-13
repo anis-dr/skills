@@ -18,11 +18,13 @@
   }
   const serial = schedule(1);
   const parallel = schedule(2);
+  const clock = (seconds: number) => (Math.floor(seconds * 10) / 10).toFixed(1) + "s";
 </script>
 
 {#snippet chart(tasks: ReturnType<typeof schedule>)}
   {@const finish = Math.max(...tasks.map(t => t.end))}
   <div class="chart">
+    {#if time < finish}<div class="cursor" style:left={time / duration * 100 + "%"}></div>{/if}
     {#each tasks as task}
       <div class="job" class:alternate={task.lane === 1} style:left={100 * task.start / duration + "%"}
         style:width={100 * task.seconds / duration + "%"} style:top={task.lane * 34 + 8 + "px"}>
@@ -30,7 +32,6 @@
         <span>{task.name}</span>
       </div>
     {/each}
-    {#if time < duration}<div class="cursor" style:left={time / duration * 100 + "%"}></div>{/if}
   </div>
   <div class="ticks"><span>0s</span><span>4s</span><span>8s</span><span>12s</span></div>
   <div class="result">
@@ -44,7 +45,7 @@
     {#snippet second()}{@render chart(parallel)}{/snippet}
   </Compare>
   {#snippet footer()}
-    <Playback {duration} speed={2} bind:value={time} label="Seconds since dispatch"/>
+    <Playback {duration} speed={2} bind:value={time} format={clock} label="Seconds since dispatch"/>
   {/snippet}
 </Frame>
 
@@ -61,8 +62,7 @@
   }
   .fill { position: absolute; inset: 0 auto 0 0; z-index: -1; background: color-mix(in srgb, var(--blue) 30%, var(--paper)); }
   .alternate .fill { background: color-mix(in srgb, var(--amber) 35%, var(--paper)); }
-  .cursor { position: absolute; width: 1px; inset-block: 0; background: var(--ink); }
-  .cursor::before { content: ""; display: block; height: 5px; width: 5px; border-radius: 50%; background: inherit; margin-left: -2px; }
+  .cursor { position: absolute; width: 1px; inset-block: 0; background: var(--ink); opacity: .45; }
   .ticks { display: flex; justify-content: space-between; font-size: var(--text-caption); color: var(--muted); }
   .result { margin-top: 12px; font-size: var(--text-label); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 </style>

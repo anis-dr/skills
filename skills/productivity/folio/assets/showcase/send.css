@@ -1,0 +1,38 @@
+main { max-width: 646px; }
+.doc-header h1 {
+  max-width: 19ch;
+  font-weight: 625;
+  font-size: clamp(2.15rem, 6.25vw, 3.9rem);
+  line-height: 1.03;
+  letter-spacing: -.055em;
+}
+.doc-header + p {
+  font-size: clamp(1.06rem, 2.2vw, 1.25rem);
+  line-height: 1.5;
+  letter-spacing: -.012em;
+}
+[data-send] {
+  margin-block: 1.6rem;
+  border-radius: var(--radius);
+  font: 400 var(--text-small)/1.45 var(--sans);
+}
+[data-send] .message {
+  width: fit-content;
+  max-width: 100%;
+  padding: 9px 13px;
+  background: var(--grey-bg);
+  border-radius: 13px 13px 13px 4px;
+}
+[data-send] .outgoing {
+  margin-left: auto;
+  border-radius: 13px 13px 4px 13px;
+  background: color-mix(in srgb, var(--green) 19%, var(--paper));
+}
+.send-note {
+  display: grid;
+  color: var(--ink-2);
+  margin-top: 9px;
+  text-wrap: pretty;
+}
+.send-note > span { grid-area: 1/1; }
+.send-note > [aria-hidden="true"] { visibility: hidden; }

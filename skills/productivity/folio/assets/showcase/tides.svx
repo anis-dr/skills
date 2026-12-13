@@ -1,0 +1,23 @@
+---
+date: 2026-12-13
+toc: false
+width: wide
+---
+
+<script>
+  import Causeway from "./Causeway.svelte";
+</script>
+
+# The hours of an island
+
+At eight the postman drives out to the light. The road is pale and rough, with two lines of grass growing up through the gravel. He leaves his van beside the keeper’s kitchen.
+
+<Causeway />
+
+At eleven, from the same window, you can see both ends of the road and a fishing boat crossing the middle.
+
+The keeper has a photograph of the van parked outside in just this weather, water on every side of it. His daughter used to turn the picture over to see whether anyone had written on the back how the van got there.
+
+::: footer
+An imaginary coast. The drawing compresses a rising tide into six hours.
+:::

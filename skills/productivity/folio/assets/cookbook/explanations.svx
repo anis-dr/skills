@@ -40,18 +40,27 @@ toc: false
   const total = $derived(spans[4].start + spans[4].duration);
   let status = $state("queued");
   const states = [
-    { id: "queued", label: "Queued", detail: "A worker can claim the job. The editor can still cancel it." },
-    { id: "running", label: "Running", detail: "The worker has claimed the job and is preparing the file." },
-    { id: "ready", label: "Ready", detail: "The file is in storage. The editor can open the preview." },
-    { id: "failed", label: "Failed", detail: "The write failed. Retry puts the same job back in the queue." },
-    { id: "canceled", label: "Canceled", detail: "The editor withdrew the request before a worker claimed it." },
+    { id: "queued", row: 0, col: 1, label: "Queued", detail: "A worker can claim the job. The editor can still cancel it." },
+    { id: "running", row: 1, col: 1, label: "Running", detail: "The worker has claimed the job and is preparing the file." },
+    { id: "ready", row: 1, col: 0, type: "final", label: "Ready", detail: "The file is in storage. The editor can open the preview." },
+    { id: "failed", row: 0, col: 2, label: "Failed", detail: "The write failed. Retry puts the same job back in the queue." },
+    { id: "canceled", row: 0, col: 0, type: "final", label: "Canceled", detail: "The editor withdrew the request before a worker claimed it." },
   ];
   const transitions = [
     { from: "queued", event: "Claim", to: "running" },
     { from: "queued", event: "Cancel", to: "canceled" },
     { from: "running", event: "Save", to: "ready" },
     { from: "running", event: "Fail", to: "failed" },
-    { from: "failed", event: "Retry", to: "queued" },
+    {
+      from: "failed", event: "Retry", to: "queued",
+      guard: c => c.Retries < 1, update: c => ({ Retries: c.Retries + 1 }),
+      blocked: "The second write failed. This job has used its only retry.",
+    },
+  ];
+  const scenarios = [
+    { label: "Retry succeeds", events: ["Claim", "Fail", "Retry", "Claim", "Save"] },
+    { label: "Both writes fail", events: ["Claim", "Fail", "Retry", "Claim", "Fail"] },
+    { label: "Cancel a retry", events: ["Claim", "Fail", "Retry", "Cancel"] },
   ];
   const commands = [
     { command: "job status", output: () => "export-42  " + status + "\npreview    " + (status === "ready" ? "available" : "unavailable") },
@@ -62,9 +71,9 @@ toc: false
 
 # Half the width, a quarter of the pixels
 
-In this simulated export, halving the width from 1200 to 600 pixels cuts encoding time by 75%. The whole job finishes just 24% sooner.
+In this simulated export, shrinking a 2400-pixel image to 1200 pixels cuts encoding time by 75%. The whole job takes 300 ms instead of 588 ms.
 
-<p>At <InlineVariable label="Output width" bind:value={pixelsWide} min={300} max={2400} step={300} unit="px"/> wide, the image is {height} pixels tall. The encoder processes {format(pixels)} pixels in {encode} ms.</p>
+<p>At <InlineVariable label="Output width" bind:value={pixelsWide} min={300} max={2400} step={300} unit="px"/> wide, encoding takes {encode} ms. The preview is ready in {total} ms.</p>
 
 <ExportPreview width={pixelsWide} {height}/>
 
@@ -90,9 +99,9 @@ If the same export already exists, the API can return a link to it. The dashed a
 
 ## What happens if the write fails?
 
-For a new export, the worker claims the job before fetching either input. A failed write sends the job back to the queue only if someone retries it.
+The print shop allows one retry per export. Fail the write twice, then go back to the second Claim and save the file instead.
 
-<StateMachine label="Export 42" {states} {transitions} initial="queued" bind:value={status}/>
+<StateMachine label="Export 42" context={{ Retries: 0 }} {scenarios} {states} {transitions} initial="queued" bind:value={status}/>
 
 ## Checking the job
 

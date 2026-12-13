@@ -24,6 +24,8 @@
   const order = $derived(columns.find(c => c.id === sort?.column));
   const needle = $derived(query.trim().toLowerCase());
   const text = (col: Column, row: Row) => col.format?.(row) ?? String(col.value(row));
+  // Let the browser measure the full column once, independently of sorting and paging.
+  const samples = $derived(columns.map(c => [...new Set(rows.map(r => text(c, r)))].join("\n")));
   const compare = (a: string | number, b: string | number) => {
     if (typeof a === "number" && typeof b === "number") return a - b;
     const x = String(a).toLowerCase();
@@ -32,7 +34,7 @@
   };
 
   const result = $derived.by(() => {
-    const found = rows.filter(r => !needle || columns.some(c => text(c, r).toLowerCase().includes(needle)));
+    const found = rows.filter(r => !needle || columns.map(c => text(c, r)).join(" ").toLowerCase().includes(needle));
     if (order || group) {
       found.sort((a, b) => {
         if (group) {
@@ -49,6 +51,7 @@
   const current = $derived(Math.min(page, last));
   const first = $derived(current * size);
   const visible = $derived(result.slice(first, first + size));
+  const inspected = $derived(visible.findIndex(r => key(r) === expanded));
 
   function toggleSort(col: Column) {
     page = 0;
@@ -70,12 +73,13 @@
       </select>
     {/if}
   </div>
-  <div class="scroll">
+  <div class="scroll" style:--rows={Math.max(1, Math.min(size, rows.length))}>
     <table aria-label={label}>
       <thead>
         <tr>
-          {#each columns as c}
+          {#each columns as c, j}
             <th scope="col" class:numeric={c.numeric} aria-sort={order === c ? (sort?.descending ? "descending" : "ascending") : "none"}>
+              <span class="measure" class:with-toggle={!j && !!detail} aria-hidden="true">{samples[j]}</span>
               <button type="button" onclick={() => toggleSort(c)}>
                 {c.label}
                 {#if order === c}
@@ -91,13 +95,11 @@
       <tbody>
         {#each visible as row, i (key(row))}
           {@const id = key(row)}
-          {@const open = !!detail && expanded === id}
-          {#if group && (!i || group.value(row) !== group.value(visible[i - 1]))}
-            <tr class="group"><th scope="rowgroup" colspan={columns.length}>{text(group, row)}</th></tr>
-          {/if}
-          <tr class="record" class:open>
+          {@const open = !!detail && i === inspected}
+          {@const start = group && (!i || group.value(row) !== group.value(visible[i - 1]))}
+          <tr class="record" class:open class:group-start={start}>
             {#each columns as c, j}
-              <td class:numeric={c.numeric}>
+              <td class:numeric={c.numeric} class:grouped={c === group}>
                 {#if !j && detail}
                   <button type="button" aria-expanded={open} onclick={() => expanded = open ? null : id}>
                     <ChevronRight size={14}/>{text(c, row)}
@@ -108,9 +110,6 @@
               </td>
             {/each}
           </tr>
-          {#if open && detail}
-            <tr class="inspection"><td colspan={columns.length}>{@render detail(row)}</td></tr>
-          {/if}
         {:else}
           <tr><td colspan={columns.length}>No matching rows</td></tr>
         {/each}
@@ -118,7 +117,12 @@
     </table>
   </div>
   <div class="footer">
-    <span>{visible.length ? first + 1 : 0} to {first + visible.length} of {result.length}</span>
+    <div class="summary" class:with-detail={!!detail}>
+      <span>{visible.length ? first + 1 : 0} to {first + visible.length} of {result.length}</span>
+      {#if detail && inspected !== -1}
+        <div class="inspection">{@render detail(visible[inspected])}</div>
+      {/if}
+    </div>
     <div class="pagination">
       <Button size="icon-sm" variant="outline" aria-label="Previous page" disabled={current === 0} onclick={() => page = current - 1}><ChevronLeft/></Button>
       <Button size="icon-sm" variant="outline" aria-label="Next page" disabled={current === last} onclick={() => page = current + 1}><ChevronRight/></Button>
@@ -136,27 +140,49 @@
   input { flex: 1; min-width: 0; outline: none; }
   .find:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-bg); }
   select { cursor: pointer; background: var(--paper); max-width: 100%; }
-  .scroll { overflow-x: auto; }
-  table { font-size: var(--text-label); }
-  th, td { padding-block: 10px; vertical-align: middle; white-space: nowrap; }
+  .scroll {
+    --row-height: max(40px, 2.75em);
+    min-height: calc((var(--rows) + 1) * var(--row-height));
+    overflow-x: auto;
+  }
+  table { font-size: var(--text-label); border-collapse: separate; border-spacing: 0; }
+  tr { height: var(--row-height); }
+  th, td { padding-block: 0; vertical-align: middle; white-space: nowrap; }
+  .measure {
+    display: block; height: 0; overflow: hidden; visibility: hidden;
+    white-space: pre; font: 400 var(--text-label)/1 var(--sans); letter-spacing: normal;
+  }
+  .with-toggle { padding-left: 18px; font-weight: 550; }
   :is(th, td):not(:first-child) { padding-left: 5px; }
   :is(th, td):not(:last-child) { padding-right: 5px; }
   button { cursor: pointer; gap: 4px; }
   th button { gap: 2px; }
+  th.numeric button { flex-direction: row-reverse; }
   .numeric, .numeric button { text-align: end; margin-inline-start: auto; }
-  th :global(.hint) { opacity: .2; }
-  th button:hover :global(.hint) { opacity: .8; }
-  .group th { background: var(--code-bg); font-size: var(--text-caption); }
+  th :global(.hint) { opacity: 0; }
+  .group-start:not(:first-child) td { box-shadow: inset 0 1px var(--line); }
+  .group-start .grouped { font-weight: 550; }
+  .record:not(.group-start, .open) .grouped { color: var(--muted); }
   .record { position: relative; }
   .record button { font-weight: 550; }
   .record button::after { content: ""; position: absolute; inset: 0; }
-  .record:hover { background: var(--tint); }
+  @media (hover: hover) and (pointer: fine) {
+    th button:hover :global(.hint) { opacity: .8; }
+    .record:not(.open):hover { background: var(--tint); }
+  }
   .open { background: var(--blue-bg); color: var(--blue); }
   .open :global(svg) { transform: rotate(90deg); }
-  .inspection td { white-space: normal; overflow-wrap: anywhere; background: var(--code-bg); color: var(--ink-2); }
+  .summary { display: grid; gap: 4px; align-content: start; min-width: 0; }
+  .with-detail { min-height: calc(1lh + 4px + 2.8 * var(--text-label)); }
+  .inspection { font-size: var(--text-label); max-height: 2lh; overflow: auto; overflow-wrap: anywhere; color: var(--ink-2); }
   .footer { border-top: 1px solid var(--line); color: var(--muted); font-size: var(--text-caption); }
+  @media (pointer: coarse) {
+    input, select { font-size: 16px; }
+    input::placeholder { font-size: var(--text-label); }
+  }
   @media (scripting: none), print {
     .toolbar, .pagination, button :global(svg) { display: none; }
     button { pointer-events: none; }
+    .inspection { max-height: none; }
   }
 </style>

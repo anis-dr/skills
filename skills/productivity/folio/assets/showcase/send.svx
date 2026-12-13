@@ -1,0 +1,100 @@
+---
+date: 2026-12-13
+toc: false
+---
+
+<script lang="ts">
+  import "./send.css";
+  import * as Accordion from "$ui/accordion";
+  import SendTimeline from "./SendTimeline.svelte";
+  import SendTimeout from "./SendTimeout.svelte";
+  import SendRetry from "./SendRetry.svelte";
+  import SendSync from "./SendSync.svelte";
+</script>
+
+# What happens when you click Send?
+
+Mina’s train leaves in four minutes. Theo is somewhere in the station. How can she tell if her message reached his phone?
+
+<SendTimeline />
+
+Mina sees her reply the instant she taps Send. Her phone saves a copy in an outbox and puts it in the conversation while it waits for the server. That’s an **optimistic update**. If she closes the app, the phone can pick up where it left off.
+
+In this chat, one check means the server has saved the message. Two mean Theo’s phone has it. He could still be looking for the clock.
+
+## Did it go through?
+
+This time Mina’s phone gets no answer. Either her message went missing on the way to the server or the server’s reply got lost on the way back.
+
+<SendTimeout />
+
+Both failures look the same to Mina. If the server explicitly rejects the message because her session expired, at least she knows what to do next.
+
+## Why Theo gets two copies
+
+Suppose the server saved Mina’s message but the reply went missing. She taps **Retry**. Should the app treat that tap as a new message?
+
+<SendRetry />
+
+The words alone can’t settle it. Mina might send “Platform 4, by the clock.” twice on purpose. What matters is whether she tapped **Send** again or retried the first send.
+
+Her phone gives each new message a unique ID. A retry keeps that ID, so the server can find the original and confirm it again. This is an **idempotent write**. Even if the phone makes several attempts, Theo gets one copy.
+
+<Accordion.Root type="single" class="my-6 border-y border-border">
+<Accordion.Item value="attempts">
+<Accordion.Trigger>How the server handles two attempts at once</Accordion.Trigger>
+<Accordion.Content>
+
+The server checks who’s signed in and whether they can post to this chat. It then looks up the message and saves it in one transaction.
+
+```text
+transaction:
+  lock(chat)
+  key = (chat, sender, message.id)
+  saved = find(key)
+  if saved:
+    require saved.text == message.text
+    return saved
+
+  n = chat.last + 1
+  row = insert(key, n, message.text)
+  chat.last = n
+  return row
+```
+
+The lock makes a second attempt wait until the first finishes. If the first commits, the second returns the saved message. If it rolls back, the number is still free and the second attempt can use it.
+
+The server must remember the key for as long as the phone can retry. Otherwise a late retry could bring back a deleted message.
+
+</Accordion.Content>
+</Accordion.Item>
+</Accordion.Root>
+
+## The correction arrives first
+
+A platform change comes over the loudspeaker. Mina sends another message. Theo has been offline, and when he reconnects, the correction reaches him first.
+
+<SendSync />
+
+If Theo’s phone asks for everything **after the correction**, the server has nothing to send. To get both messages, the phone has to ask from the last point where it knew it had the whole conversation.
+
+<Accordion.Root type="single" class="my-6 border-y border-border">
+<Accordion.Item value="cursor">
+<Accordion.Trigger>How the phone finds a gap</Accordion.Trigger>
+<Accordion.Content>
+
+The server numbers messages consecutively within a chat. Theo’s phone remembers the last number with no gaps before it. That number is its **cursor**.
+
+The correction jumps over a number, so the phone holds it and leaves the cursor alone. It asks for everything after the cursor, merges the reply by message number and displays the two messages in order. Saving the messages and the new cursor in one local transaction makes it safe to restart after a crash.
+
+This works when everyone gets the same unbroken sequence. If some messages are private, the server can give each reader a cursor for the history they’re allowed to see.
+
+</Accordion.Content>
+</Accordion.Item>
+</Accordion.Root>
+
+A minute before departure, Mina’s phone lights up. “I’m on seven. Which carriage?”
+
+::: footer
+The conversation is fictional. The simulation runs on this device.
+:::
