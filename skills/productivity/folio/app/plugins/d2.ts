@@ -7,8 +7,9 @@
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fail } from "./fail.ts";
+import { icon } from "./icons.ts";
 
 const house = readFileSync(new URL("../../assets/house.d2", import.meta.url), "utf8").replace(/\n*$/, "\n\n");
 const houseLines = house.split("\n").length - 1;
@@ -65,12 +66,50 @@ function legendVars(src: string, file: string, line: number): [number, number] |
   return blocks[0];
 }
 
+// Match property values, skipping comments, quoted labels and block strings. Leave native D2 URLs alone.
+const ICON = /"""[\s\S]*?"""|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|:[ \t]*(\|+)[\s\S]*?\1|((?:^|[.{;])[ \t]*icon[ \t]*:[ \t]*)(?:"([^"\n]+)"|'([^'\n]+)'|([^\s;{}#]+))/gm;
+const imageURL = (svg: string) => "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64");
+
+function embedIcons(src: string, file: string, line: number) {
+  const themes = new Map<string, string>();
+  const input = src.replace(ICON, (match, _block, prefix, double, single, plain, offset) => {
+    if (!prefix) return match;
+    const name: string = double ?? single ?? plain;
+    try {
+      // D2 runs in a temporary directory. A document's own logo lives alongside its source.
+      const ext = /^\.\/.+\.(svg|png|webp|jpe?g)$/i.exec(name)?.[1]?.toLowerCase();
+      if (ext) {
+        const mime = ext === "svg" ? "svg+xml" : ext === "jpg" ? "jpeg" : ext;
+        return prefix + '"data:image/' + mime + ';base64,' + readFileSync(join(dirname(file), name), "base64") + '"';
+      }
+      if (!/^[\w-]+:[\w-]+(?::[\w-]+)?$/.test(name)) return match;
+      const art = icon(name);
+      const url = imageURL(art.light);
+      if (art.mask || art.dark) themes.set(url, art.dark ? imageURL(art.dark) : "");
+      return prefix + '"' + url + '"';
+    } catch (error) {
+      return fail(file, line + lineOf(src, offset), error instanceof Error ? error.message : String(error));
+    }
+  });
+  function theme(svg: string) {
+    if (!themes.size) return svg;
+    return svg.replace(/<image [^>]*?href="([^"]+)"[^>]*?\/>/g, (tag, url) => {
+      const dark = themes.get(url);
+      if (dark === undefined) return tag;
+      if (!dark) return tag.replace("<image ", '<image class="folio-ink" ');
+      return tag.replace("<image ", '<image class="folio-light" ') + tag.replace("<image ", '<image class="folio-dark" ').replace(url, dark);
+    });
+  }
+  return { input, theme };
+}
+
 // Runs d2 on house.d2 + `src` and returns the SVG text. `src` keeps the fence's line count, so d2's line numbers map
 // back to the document.
 function render(src: string, file: string, line: number, pad: number): string {
   const dir = mkdtempSync(join(tmpdir(), "folio-"));
   try {
-    writeFileSync(join(dir, "diagram.d2"), house + src);
+    const { input, theme } = embedIcons(src, file, line);
+    writeFileSync(join(dir, "diagram.d2"), house + input);
     const run = spawnSync("d2", ["--layout=tala", "--pad", String(pad), join(dir, "diagram.d2"), join(dir, "diagram.svg")], { encoding: "utf8" });
     if (run.error !== undefined) fail(file, line, "cannot find the `d2` CLI; install d2 with TALA");
     if (run.status !== 0) {
@@ -79,7 +118,7 @@ function render(src: string, file: string, line: number, pad: number): string {
         .replace(/\S*diagram\.d2:(\d+):(\d+)/g, (_all, l: string, c: string) => `${relative(process.env.FOLIO_CWD ?? process.cwd(), file)}:${line + Number(l) - houseLines}:${c}`);
       fail(file, line, `d2 failed for the diagram:\n${message.trim()}`);
     }
-    return readFileSync(join(dir, "diagram.svg"), "utf8");
+    return theme(readFileSync(join(dir, "diagram.svg"), "utf8"));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

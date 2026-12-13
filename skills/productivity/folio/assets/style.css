@@ -94,6 +94,20 @@
 /* The toggle writes its override into <meta name="color-scheme">; mirror it so light-dark() follows. */
 :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
 :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+/* D2 and Svelte use the same artwork when a logo supplies two versions. */
+.folio-dark { display: none; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  .folio-dark { display: block; }
+  .folio-light { display: none; }
+  .folio-ink { filter: invert(1); }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+    .folio-dark { display: block; }
+    .folio-light { display: none; }
+    .folio-ink { filter: invert(1); }
+  }
+}
 @supports (color: light-dark(white, black)) {
   :root {
     --bg: light-dark(var(--bg-light), var(--bg-dark));

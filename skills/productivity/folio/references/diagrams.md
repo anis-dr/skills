@@ -34,6 +34,65 @@ The build prepends `assets/house.d2` to every block, so a block must not declare
 
 Labels are plain strings. Write a line break as `\n`. A `|md` label fails the build.
 
+### Icons and logos
+
+Open the [searchable catalog](../assets/cookbook/icons.html) to filter by set or search for a service, a resource or a concept. Pick a mark to copy its name, a D2 node or a Svelte snippet. The [cookbook source](../assets/cookbook/icons.svx) shows a working upload diagram.
+
+Choose the level of detail the reader needs. An overview of providers can use `aws:s3`. A policy that grants access to one bucket should name that bucket and use `aws:s3-bucket`. For a single file, use `aws:s3-object` or a filename. Label the internal API in plain text. A second logo rarely helps someone follow the write.
+
+| Set | Examples |
+|---|---|
+| AWS | `aws:s3`, `aws:lambda`, `aws:sqs`, `aws:sqs-message`, `aws:dynamodb` |
+| Google Cloud | `gcp:cloud-run`, `gcp:bigquery` |
+| Azure | `azure:function-apps`, `azure:storage-accounts` |
+| Kubernetes | `k8s:pod`, `k8s:deployment` |
+| Products | `tech:convex`, `tech:postgresql`, `tech:vercel`, `tech:supabase` |
+| General concepts | `lucide:server`, `lucide:file-image`, `lucide:database` |
+
+**In D2**, use a standalone symbol when its silhouette identifies the service. Keep the label outside the image so it stays legible. Give icons of the same kind the same size.
+
+```d2
+api: "API" {class: part}
+originals: "Originals" {
+  shape: image
+  icon: aws:s3-bucket
+  width: 60
+  height: 60
+  label.near: outside-bottom-center
+}
+api -> originals: "PUT"
+```
+
+When the box already conveys a role, keep it. Set `icon.near` and `label.near` together for a horizontal layout. Read steps still target the node ID. Keys still match the house class.
+
+```d2
+hosting: "Vercel" {
+  class: provider
+  icon: tech:vercel
+  icon.near: center-left
+  label.near: center-right
+}
+```
+
+For a supplied logo, keep the file beside the document and write `icon: ./logo.svg` inside the node. PNG, JPEG and WebP also work. Use a local copy for a diagram that must rebuild offline.
+
+**In Svelte**, import only the marks the component can show. Set `label` on a standalone mark. Omit it when the name is already alongside. For a changing icon, import the alternatives up front and choose between them in the component.
+
+```svelte
+<script>
+  import { Icon } from "$ui/icon";
+  import database from "$icons/tech:convex";
+  import server from "$icons/lucide:server";
+</script>
+
+<Icon icon={database} size={32} label="Convex" />
+<Icon icon={server} size={20} /> Upload API
+```
+
+**Color and scale.** Use brand color where quick recognition matters. For a quieter group of marks, choose **Mono** when the provider supplies that variant, e.g. `tech:convex:mono`. Lucide already follows the surrounding text in Svelte. Check both themes and the actual phone size. Keep a plain label when the detail disappears.
+
+Folio resolves these names from [theSVG](https://github.com/glincker/thesvg) and [Lucide](https://lucide.dev/) at build time. After the app dependencies are installed the catalog needs no network. The short names are specific to Folio. A regular document embeds only the requested icons and their theme variants. Only the catalog imports `$icons/catalog`. For publication, check the terms for the selected artwork and preserve the original brand colors and credits where required.
+
 ### Key and read steps
 
 A diagram can carry two reading aids. Both are optional, and either one can stand alone.

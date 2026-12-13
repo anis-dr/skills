@@ -26,6 +26,7 @@ Use Markdown (`.md`) for prose, tables, still graphics, [code and diffs](referen
 
 - Use a `#` title and set `date: YYYY-MM-DD` once when creating a page. Preserve an existing document's known date or omit it if unknown. The masthead shows an anonymous mark at the left and the date beside the theme switch. Set `logo` to a local image or `false` to hide it. Add `brand` on request. For a custom opening set frontmatter `title` and omit the Markdown title.
 - Start with the [house typography and theme tokens](assets/style.css). Align related elements. Widen a figure if that keeps it legible, then return to the reading column. Use `width: wide` for a whole page.
+- When a reader needs to recognize a service or resource, use the [icon catalog](assets/cookbook/icons.html). The [same names](references/diagrams.md#icons-and-logos) work in D2 and Svelte. Keep labels specific. A bucket named “Originals” tells a different story from the Amazon S3 service.
 - Read the title, first paragraph and first visual together. Cut repeated facts, filler metadata, audience labels and narration about the page. Replace "Notice two things" with the observation. Avoid em dashes.
 
 ## When a reader can try something

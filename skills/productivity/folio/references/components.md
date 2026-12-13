@@ -4,6 +4,10 @@ A reader asking “Did I get a ticket?” needs to see the ticket. A reader aski
 
 Each component name links to its Svelte source. Import from `$ui/<folder>` in a `.svx` or `.svelte` file. For example, use `import { Compare } from "$ui/compare"`. For a component with several parts, use its namespace, as in `import * as Accordion from "$ui/accordion"`. Each folder's `index.ts` lists the exports. Use the guides for props and working examples.
 
+## Identify a service or object
+
+Use [Icon](../app/src/lib/components/ui/icon/icon.svelte) with a static import such as `import mark from "$icons/tech:convex"`. The [catalog](../assets/cookbook/icons.html) lets you search by name, preview the mark and copy either a Svelte or D2 example. See [icons and logos](diagrams.md#icons-and-logos) for theme variants, sizing and custom assets.
+
 ## Compare views
 
 | What stays the same? | What changes? | Choose |

@@ -1,0 +1,41 @@
+---
+date: 2026-12-13
+width: wide
+toc: false
+---
+
+<script>
+  import IconCatalog from "./IconCatalog.svelte";
+</script>
+
+# Icon catalog
+
+<IconCatalog />
+
+## What receives the upload?
+
+The API writes each photo to the originals bucket. Use the bucket symbol when the destination matters. Use the Amazon S3 service mark for a broader view of the system.
+
+```d2
+api: "API" {class: part}
+originals: "Originals" {
+  shape: image
+  icon: aws:s3-bucket
+  width: 60
+  height: 60
+  label.near: outside-bottom-center
+  style.font-size: 20
+}
+api -> originals: "PUT"
+```
+
+The catalog uses [theSVG](https://thesvg.org/) and [Lucide](https://lucide.dev/). [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/) © Amazon Web Services, [CC BY-ND 2.0](https://creativecommons.org/licenses/by-nd/2.0/). Check the individual mark’s terms before publishing.
+
+<style>
+  :global(body.doc-wide main) { max-width: 930px; }
+  :global(main > p) { max-width: 64ch; }
+  :global(.doc-masthead) { margin-bottom: clamp(18px, 3.4cqi, 36px); }
+  :global(.doc-header:has(> h1:only-child)) { margin-bottom: 20px; }
+  :global(figure.diagram > svg) { min-width: 0; }
+  :global(main > p:last-child) { font-size: var(--text-small); color: var(--ink-2); }
+</style>

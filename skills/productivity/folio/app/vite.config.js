@@ -15,6 +15,7 @@ import { divs } from "./plugins/divs.ts";
 import { escapeMarkdown } from "./plugins/escape.ts";
 import { fences, islandLangs } from "./plugins/fences.ts";
 import { figures } from "./plugins/figures.ts";
+import { catalog, icon } from "./plugins/icons.ts";
 import { frontmatter, page } from "./plugins/page.ts";
 
 const doc = process.env.FOLIO_DOC ?? "";
@@ -97,6 +98,7 @@ export default defineConfig({
       name: "folio",
       enforce: "pre",
       async resolveId(source, importer) {
+        if (source.startsWith("$icons/")) return "\0" + source;
         if (source === "shiki/langs") return "\0island-langs";
         // The pseudo grammar is registered with Pierre directly (src/lib/pierre.ts), not through `shiki/langs`.
         if (source === "./pseudo.ts" && importer?.endsWith("pierre.ts") && !islandLangs.has("pseudo")) return stub("empty.ts");
@@ -116,7 +118,12 @@ export default defineConfig({
         }
         return null;
       },
-      load: (id) => (id === "\0island-langs" ? langsModule() : null),
+      load(id) {
+        if (id === "\0island-langs") return langsModule();
+        if (!id.startsWith("\0$icons/")) return null;
+        const key = id.slice("\0$icons/".length);
+        return "export default " + JSON.stringify(key === "catalog" ? catalog() : icon(key)) + ";";
+      },
       transform(code, id) {
         if (id.split("?")[0].endsWith("/src/app.css") && code.includes("/* __FOLIO_SOURCES__ */")) {
           const directives = collectTailwindSources(doc)

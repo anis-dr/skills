@@ -35,6 +35,8 @@ process.env.FOLIO_OUT = out;
 const cwd = process.cwd();
 process.env.FOLIO_CWD = cwd;
 process.chdir(app);
+const credits = new Set<string>();
+(globalThis as { folioIcons?: Set<string> }).folioIcons = credits;
 let page = "";
 let error: string | undefined;
 const log = console.log;
@@ -62,6 +64,10 @@ process.chdir(cwd);
 if (error !== undefined) fail(error);
 
 const target = join(dirname(input), `${basename(input).replace(/\.(md|svx)$/i, "")}.html`);
+if (credits.size) {
+  const { iconCredits } = await import("../app/plugins/icons.ts");
+  page = page.replace("</body>", () => iconCredits(credits) + "\n</body>");
+}
 writeFileSync(target, page);
 const scripts = [...page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].reduce((n, m) => n + Buffer.byteLength(m[1] ?? ""), 0);
 console.log(`wrote ${target} (${Buffer.byteLength(page)} bytes, ${scripts} of them script)`);
