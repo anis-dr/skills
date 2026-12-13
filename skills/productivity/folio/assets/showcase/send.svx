@@ -40,10 +40,10 @@ The words alone can’t settle it. Mina might send “Platform 4, by the clock.�
 
 Her phone gives each new message a unique ID. A retry keeps that ID, so the server can find the original and confirm it again. This is an **idempotent write**. Even if the phone makes several attempts, Theo gets one copy.
 
-<Accordion.Root type="single" class="my-6 border-y border-border">
+<Accordion.Root type="single">
 <Accordion.Item value="attempts">
-<Accordion.Trigger>How the server handles two attempts at once</Accordion.Trigger>
-<Accordion.Content>
+<Accordion.Trigger class="max-w-full flex-none gap-1.5 py-2">How the server handles two attempts at once</Accordion.Trigger>
+<Accordion.Content class="pt-1">
 
 The server checks who’s signed in and whether they can post to this chat. It then looks up the message and saves it in one transaction.
 
@@ -78,10 +78,10 @@ A platform change comes over the loudspeaker. Mina sends another message. Theo h
 
 If Theo’s phone asks for everything **after the correction**, the server has nothing to send. To get both messages, the phone has to ask from the last point where it knew it had the whole conversation.
 
-<Accordion.Root type="single" class="my-6 border-y border-border">
+<Accordion.Root type="single">
 <Accordion.Item value="cursor">
-<Accordion.Trigger>How the phone finds a gap</Accordion.Trigger>
-<Accordion.Content>
+<Accordion.Trigger class="max-w-full flex-none gap-1.5 py-2">How the phone finds a gap</Accordion.Trigger>
+<Accordion.Content class="pt-1">
 
 The server numbers messages consecutively within a chat. Theo’s phone remembers the last number with no gaps before it. That number is its **cursor**.
 

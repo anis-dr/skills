@@ -1,10 +1,10 @@
-# Interaction cookbook
+# Composing an interaction
 
 Start with a sentence you can check. “With two workers, the last two jobs finish together.” Draw what the sentence describes. Let the reader move the clock to the instant that proves it. If a static drawing already answers the question, stop there.
 
-[Open the five print shop examples](../assets/cookbook/cookbook.html) or read the [page source](../assets/cookbook/cookbook.svx). Each example is a standalone Svelte 5 file. Copy just the one you need beside the document, rename it for the subject and replace its data and drawing. Keep the prose in the document.
+[Open the five print shop examples](../assets/cookbook/cookbook.html) or read the [page source](../assets/cookbook/cookbook.svx). Each example is a standalone Svelte 5 file. For a similar problem, adapt just the relevant file beside the document and replace its data and drawing. Keep the prose in the document.
 
-For a closer look at a mechanism, [follow one request](explanations.md) or [change what happens when two requests overlap](systems.md). For a product, [show a visible change](storytelling.md) or [let readers try it across two screens](product.md). For a dataset, see [data exploration](data.md).
+Choose the [component that fits the question](components.md). The recipes below show how to combine controls and share state.
 
 ```svx
 <script lang="ts">
@@ -69,9 +69,18 @@ Import named components from their own directories. The builder follows these im
 
 ### Optional notes
 
-Keep the experiment itself in the reading flow. For an occasional implementation question, import `* as Accordion` from [`$ui/accordion`](../app/src/lib/components/ui/accordion/index.ts). Use `Accordion.Root` with `type="single"`, an `Accordion.Item` with a unique `value`, a short `Accordion.Trigger` and the answer in `Accordion.Content`. The shared trigger supplies the chevron and open state. Skip raw `<details>` and extra toggle icons.
+Keep the experiment and its conclusion visible. For a question the reader can skip, import `* as Accordion` from [`$ui/accordion`](../app/src/lib/components/ui/accordion/index.ts). A single note sits in the flow of the text with the chevron beside its label. Leave off the outer borders. In a group, the shared component already separates neighboring items.
 
-The [Send article](../assets/showcase/send.svx) puts one note beside the duplicate message and one beside the missing message. Each opens independently. On a phone, check that the trigger stays in place as the answer opens and that long code lines scroll inside the note.
+```svelte
+<Accordion.Root type="single">
+  <Accordion.Item value="cursor">
+    <Accordion.Trigger class="max-w-full flex-none gap-1.5 py-2">How the phone finds a gap</Accordion.Trigger>
+    <Accordion.Content class="pt-1">The phone remembers the last message number with no gaps before it.</Accordion.Content>
+  </Accordion.Item>
+</Accordion.Root>
+```
+
+The [Send article](../assets/showcase/send.svx) puts one note beside the duplicate message and one beside the missing message. Each opens independently. On a phone, check that the trigger stays in place as the answer opens and that long code lines fit the note or wrap cleanly.
 
 ## Adapt the drawing
 

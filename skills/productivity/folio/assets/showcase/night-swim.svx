@@ -1,0 +1,95 @@
+---
+title: Night Swim
+width: wide
+toc: false
+---
+
+<script>
+  import Waterline from "./Waterline.svelte";
+</script>
+
+<Waterline />
+
+<div class="programme">
+  <p class="opening">Mira Vale plays the bells from the gallery. The bass comes from speakers on the pool floor. Dip your ears below the surface and you’ll hear the other half of the score.</p>
+
+  <h2>Friday 18 December</h2>
+  <dl>
+    <div>
+      <dt><time datetime="2026-12-18T21:00">9 pm</time>Mira Vale</dt>
+      <dd><i>Glass Hours</i> opens the pool. Listen for the echo of each bell on the other side of the pool.</dd>
+    </div>
+    <div>
+      <dt><time datetime="2026-12-18T22:00">10 pm</time>Low Arc</dt>
+      <dd>A duet for two cellists, one at each end of the pool. Swim a length to follow the melody as they pass it back and forth.</dd>
+    </div>
+    <div>
+      <dt><time datetime="2026-12-18T23:00">11 pm</time>Eli Cove</dt>
+      <dd>Recordings of the baths before opening time. The last sound, at midnight, is the turning of a key.</dd>
+    </div>
+  </dl>
+
+  <h2>Orchard Baths</h2>
+  <p>14 Linden Street. Doors open at 8:30 pm. Your £12 ticket includes a locker and a towel. The gallery stays dry and has seats for listeners.</p>
+
+  <p>The last bus leaves at 11:20 pm. If you’re swimming until midnight, bring your bike. We’ll leave the courtyard gate open.</p>
+</div>
+
+<style>
+  :global(html:root) {
+    --bg-light: #fff9eb;
+    --ink-light: #061438;
+    --ink-2-light: #2e3953;
+    --line-light: #dbd5c7;
+    --bg-dark: #050f29;
+    --ink-dark: #fff9eb;
+    --ink-2-dark: #d0d6e1;
+    --line-dark: #29334a;
+  }
+  :global(.page) { max-width: 1040px; }
+  :global(body.doc-wide main) { padding: 0 0 clamp(52px, 8cqi, 90px); }
+  :global(body .scheme) {
+    z-index: 1;
+    top: clamp(6px, 1.8vw, 18px);
+    right: max(calc((100% - 1040px) / 2 + 18px), clamp(6px, 1.8vw, 18px));
+    color: #091536;
+    border: 0;
+    background: transparent;
+  }
+  :global(body .scheme:hover) { background: #09153612; color: #091536; }
+  .programme { padding-inline: clamp(20px, 5.2cqi, 56px); }
+  .opening {
+    max-width: 37ch;
+    margin: 0;
+    font: 480 clamp(1.45rem, 3.8cqi, 2.5rem)/1.16 var(--sans);
+    letter-spacing: -.035em;
+  }
+  h2 {
+    margin: 2em 0 .65em;
+    font: italic 400 clamp(2rem, 5cqi, 3.3rem)/1 Georgia, serif;
+    letter-spacing: -.045em;
+  }
+  dl { margin: 0; }
+  dl div {
+    display: grid;
+    grid-template-columns: 44% 1fr;
+    align-items: baseline;
+    gap: .5rem;
+    padding: clamp(18px, 3cqi, 30px) 0;
+    border-top: 1px solid var(--line);
+  }
+  dt {
+    display: flex;
+    align-items: baseline;
+    font: 585 clamp(1.55rem, 3.8cqi, 2.5rem)/1.1 var(--sans);
+    letter-spacing: -.05em;
+  }
+  time { min-width: 13cqi; font: 530 1rem/1.3 var(--sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  dd, p:not(.opening) { font-size: clamp(1rem, 1.9cqi, 1.1875rem); margin: 0; color: var(--ink-2); line-height: 1.5; max-width: 55ch; }
+  p + p:not(.opening) { margin-top: .9em; }
+  @media (max-width: 660px) {
+    dl div { grid-template-columns: 1fr; }
+    dt { flex-direction: row-reverse; justify-content: space-between; }
+    time { text-align: right; }
+  }
+</style>

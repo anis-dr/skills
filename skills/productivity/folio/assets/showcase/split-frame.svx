@@ -1,0 +1,36 @@
+---
+date: 2026-12-13
+width: wide
+toc: false
+---
+
+<script>
+  import Panorama from "./Panorama.svelte";
+</script>
+
+# One panorama, three slides
+
+You can now crop a whole carousel at once. Choose **Export → Split into slides**, then drag the photo. The cable stays lined up across both cuts.
+
+<Panorama />
+
+<style>
+  :global(body.doc-wide main) { max-width: 920px; }
+  :global(.doc-header:has(> h1:only-child)) { margin-bottom: 0; }
+  :global(.doc-header h1) {
+    font-size: clamp(2.65rem, 6.4cqi, 4.35rem);
+    letter-spacing: -.052em;
+    font-weight: 640;
+    line-height: 1.02;
+    margin: 0 0 .33em -.045em;
+  }
+  :global(main > p) {
+    max-width: 58ch;
+    font-size: clamp(1.03rem, 2.05cqi, 1.26rem);
+    letter-spacing: -.018em;
+    line-height: 1.48;
+    color: var(--ink-2);
+    margin: 0 0 clamp(24px, 3.5cqi, 40px);
+  }
+  :global(main > p strong) { color: var(--ink); font-weight: 550; }
+</style>

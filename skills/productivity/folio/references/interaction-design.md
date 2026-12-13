@@ -1,6 +1,6 @@
 # Interaction design
 
-Write down what changes when a reader acts. “Fail twice and the retry closes” gives you an input, a rule and a visible outcome. If there is no meaningful choice or reveal, a still image, a sentence or a table may finish the job.
+Try the action as a sentence. "After two failed attempts, Retry disappears." If changing the input doesn't reveal anything useful, a sentence or still may already do the job. For a working view, choose a [component by what the reader can do](components.md).
 
 ## Design around the action
 
@@ -10,11 +10,17 @@ Write down what changes when a reader acts. “Fail twice and the retry closes�
 - **Replay a sequence.** Use [Playback](../app/src/lib/components/ui/playback/playback.svelte) from `$ui/playback` for the button, scrubber and readout. In the [chat](../assets/showcase/SendTimeline.svelte), `format` names the delivery state. Use elapsed time when speed or delay matters. Start on a useful frame and let readers restore the example the prose describes.
 - **Compare two implementations.** When keeping the first result in sight matters, render the same experiment twice with independent controls. Keep the people, input and timing fixed. The [seat booking](../assets/cookbook/systems.html) shows the outcome of each attempt on both passengers’ screens.
 
+## Keep the interaction steady
+
+Position the action and result so a reader can see both on a phone. Keep the selected state visible as values change. Use tabular digits and reserve space for the longest label or result. In a [passenger screen](../assets/cookbook/SystemsTicket.svelte), the status changes in place. In the [booking race](../assets/cookbook/SystemsRace.svelte), the button stays under the reader's thumb.
+
+Respond to a tap immediately. Use motion to show what moved or which item changed. Respect reduced motion and keep the outcome visible after playback. Make blocked actions understandable and let readers return to the decision. Use [Button](../app/src/lib/components/ui/button/button.svelte) for ordinary actions. Save color and icons for information the reader can use.
+
 ## Try to break it
 
 Cover the instructions for a moment. Can you tell what you can do, whose screen you’re looking at and what changed after one tap? If a reader has to decode a legend or a row of controls first, simplify the opening view.
 
-At 375 and 390 CSS pixels, tap consecutive rows, sort twice, group, filter to zero results and move through the last page. Compare the screen position of the control before and after each action. Test both ends of sliders, long values, a second play and a change during playback. Use a real touch event where available. Repeat the decisive action at desktop width.
+At 375 and 390 CSS pixels, exercise the controls the piece uses. For a grid, tap consecutive rows, sort twice, group, filter to zero results and move through the last page. Compare the screen position of the control before and after each action. Test both ends of sliders, long values, a second play and a change during playback. Use a real touch event where available. Repeat the decisive action at desktop width.
 
 Let a bare label stay a label. A resize cursor can hint at optional dragging on desktop. Provide direct input or buttons for touch. Keep controls near their effect, avoid repeated glyphs and use motion only to clarify a change.
 
