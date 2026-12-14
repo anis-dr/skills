@@ -199,12 +199,12 @@ function legend(src: string, vars: [number, number], figure: Part[], id: string,
 const swatch = (viewBox: string, w: number, h: number, markup: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${w}" height="${h}" aria-hidden="true" focusable="false">${markup}</svg>`;
 
-export function d2(src: string, file: string, line: number, id: string): Diagram {
+export function d2(src: string, file: string, line: number, id: string, pad = 24): Diagram {
   const md = src.split("\n").findIndex((l) => /\|+\s*md\b/.test(l));
   if (md >= 0) fail(file, line + 1 + md, "d2 uses a |md label; use plain string labels with \\n");
   const vars = legendVars(src, file, line);
   const figureSrc = vars === undefined ? src : src.slice(0, vars[0]) + blank(src.slice(vars[0], vars[1])) + src.slice(vars[1]);
-  const raw = render(figureSrc, file, line, 24);
+  const raw = render(figureSrc, file, line, pad);
   const figure = parts(raw);
   const ids = new Map<string, string[]>();
   const add = (key: string, token: string) => ids.set(key, [...(ids.get(key) ?? []), token]);

@@ -85,54 +85,80 @@ async function explanations(p) {
     assert.deepEqual(await geometry(waterfall), bounds, "Waterfall moved");
   }
   const diagram = slot(p, "architecture-diagram");
+  const current = view => view.locator("[data-current]").evaluateAll(nodes => nodes.map(n => n.dataset.part).sort());
+  const variable = slot(p, "inline-variable").locator(".trigger");
+  const time = diagram.locator("[data-part=worker] [data-value]");
+  assert.equal(await time.textContent(), "Encode 96 ms");
+  await variable.press("End");
+  assert.equal(await time.textContent(), "Encode 384 ms");
+  await center(diagram);
+  const frame = await geometry(diagram);
+  await activate(diagram.locator("[data-part=worker] text"));
+  assert.deepEqual(await current(diagram), ["worker"]);
+  await activate(button(diagram, "Trace"));
+  await activate(button(diagram, "Pause"));
+  assert.deepEqual(await current(diagram), ["queue"]);
+  await activate(button(diagram, "Next hop"));
+  assert.deepEqual(await current(diagram), ["worker"]);
   await activate(diagram.getByText("Saved", { exact: true }));
-  for (let i = 0; i < 3; i++) await activate(button(diagram, "Next hop"));
-  assert.equal(await text(diagram.locator(".map [aria-pressed=true]")), "Preview");
+  assert.equal(await time.textContent(), "Skipped");
+  assert.deepEqual(await current(diagram), ["api"]);
+  assert.equal(await diagram.locator('[data-part="api -> file"][data-lit]').count(), 1);
+  await activate(button(diagram, "Next hop"));
+  assert.deepEqual(await current(diagram), ["file"]);
+  assert.deepEqual(await geometry(diagram), frame, "Request path moved");
   assert.equal(await diagram.locator("svg circle, animateMotion").count(), 0);
 
   const machine = slot(p, "state-machine");
   await center(machine);
   const box = await geometry(machine);
-  const send = name => activate(button(machine.locator(".map"), name));
+  const send = name => activate(button(machine.locator(".events"), name));
   for (const event of ["Claim", "Fail", "Retry", "Claim", "Fail"]) {
-    await send(event);
+    if (event === "Fail") {
+      const retried = await text(machine.locator(".field b")) === "1";
+      const target = retried ? "failed" : "retryable";
+      await activate(machine.locator('[data-part="running -> ' + target + '"][role=button] text'));
+      assert.deepEqual(await current(machine), [target]);
+    } else await send(event);
     assert.deepEqual(await geometry(machine), box, "State machine moved at " + event);
   }
-  assert(await button(machine.locator(".map"), "Retry").isDisabled());
+  assert(await button(machine.locator(".events"), "Retry").isDisabled());
   assert.match(await text(machine.locator(".notes div")), /only retry/);
   await activate(machine.locator(".history button").nth(4));
   await send("Save");
-  assert.equal(await text(machine.locator(".node.active")), "Ready");
+  assert.deepEqual(await current(machine), ["ready"]);
   await activate(machine.locator(".history button").nth(2));
   assert.equal(await text(machine.locator(".field b")), "0");
   await send("Retry");
   await send("Cancel");
-  assert.equal(await text(machine.locator(".node.active")), "Canceled");
+  assert.deepEqual(await current(machine), ["canceled"]);
   assert.equal(await machine.locator(".history button").count(), 5, "A fork retained old events");
   await activate(button(machine, "Undo event"));
-  assert.equal(await text(machine.locator(".node.active")), "Queued");
+  assert.deepEqual(await current(machine), ["queued"]);
   await activate(button(machine, "Reset state"));
   assert.equal(await text(machine.locator(".field b")), "0");
   await activate(button(machine, "Play"));
   await activate(button(machine, "Pause"));
   await activate(button(machine, "Resume"));
-  await machine.locator(".node.active").filter({ hasText: "Ready" }).waitFor({ timeout: 10000 });
+  await machine.locator("[data-part=ready][data-current]").waitFor({ timeout: 10000 });
   assert.deepEqual(await geometry(machine), box);
 }
 
 async function publish(p) {
-  const diagram = p.locator("figure.diagram");
+  const diagram = p.locator("figure#fig-map");
   assert(await diagram.evaluate(el => el.scrollWidth <= el.clientWidth), "The release diagram needs sideways scrolling");
   await activate(button(diagram, "Read"));
   for (let i = 0; i < 3; i++) await activate(button(diagram, "Next"));
   assert.match(await text(diagram), /still requests tiles/);
   await p.keyboard.press("Escape");
   const machine = slot(p, "state-machine");
-  const event = name => machine.locator(".line button").filter({ hasText: name });
+  const event = name => button(machine.locator(".events"), name);
   for (const [a, b] of [["Pass", "Finish"], ["Finish", "Pass"]]) {
     await activate(event(a));
+    assert.equal(await machine.locator("[data-current]").count(), 2);
     assert(await event("Commit").isDisabled());
     await activate(event(b));
+    assert.equal(await machine.locator("[data-part=verified][data-current]").count(), 1);
     await activate(event("Lose race"));
     assert.equal(await text(machine.locator(".field b")), "r19");
     await activate(button(machine, "Undo event"));
@@ -142,7 +168,7 @@ async function publish(p) {
     assert.equal(await text(machine.locator(".field b")), "r17");
   }
   await activate(event("Abort"));
-  assert.equal(await machine.locator(".line button:enabled").count(), 0);
+  assert.equal(await machine.locator(".events button:enabled").count(), 0);
 }
 
 async function storytelling(p) {
@@ -225,8 +251,9 @@ async function check(browser, file, width, colorScheme, javaScriptEnabled) {
       for (const link of document.querySelectorAll('a[href^="#"]')) {
         if (link.hash && !document.getElementById(decodeURIComponent(link.hash.slice(1)))) issues.push("Missing " + link.hash);
       }
-      for (const map of document.querySelectorAll('[data-slot="state-machine"] .map')) {
-        const marks = [...map.querySelectorAll(".node,button")].map(el => el.getBoundingClientRect());
+      for (const map of document.querySelectorAll('[data-slot="d2-diagram"]')) {
+        if (map.scrollWidth > map.clientWidth + 1) issues.push("Diagram needs sideways scrolling");
+        const marks = [...map.querySelectorAll("svg text")].map(el => el.getBoundingClientRect());
         for (const [i, a] of marks.entries()) {
           const frame = map.getBoundingClientRect();
           if (a.top < frame.top - 1 || a.bottom > frame.bottom + 1 || a.left < frame.left - 1 || a.right > frame.right + 1) issues.push("Clipped mark " + i);
@@ -253,6 +280,7 @@ const errors = [];
 try {
   for (const file of sources) {
     const results = await Promise.allSettled([
+      ...(/\/(?:explanations|publish)\.svx$/.test(file) ? [check(browser, file, 320, "dark", true)] : []),
       check(browser, file, 375, "dark", true),
       check(browser, file, 390, "light", true),
       check(browser, file, 520, "dark", true),

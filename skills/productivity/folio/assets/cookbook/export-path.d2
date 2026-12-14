@@ -1,0 +1,11 @@
+direction: down
+api: "API lookup" {class: part; width: 156; height: 54}
+queue: "Queue" {class: part; width: 156; height: 54}
+worker: "Worker\nEncode 96 ms" {class: part; width: 156; height: 76}
+file: "Stored file" {class: part; width: 156; height: 54}
+api -> queue: "No match"
+queue -> worker: "Claim job"
+worker -> file: "Save result"
+api -> file: "Exact match" {class: back}
+(* -> *)[*].style.font-size: 19
+(* -> *)[*].style.italic: false

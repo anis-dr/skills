@@ -28,13 +28,13 @@ Choose the example by what the reader can change. For a fixed algorithm, step th
 
 ## Trace a request
 
-[ArchitectureDiagram](../app/src/lib/components/ui/architecture-diagram/architecture-diagram.svelte) from `$ui/architecture-diagram` lets a reader inspect a service or trace calls through it. See [ExportPath.svelte](../assets/cookbook/ExportPath.svelte) for two paths across the same diagram.
+Start with a [D2 drawing](diagrams.md). Show what causes the branch directly on the arrow. The [export path](../assets/cookbook/export-path.d2) gives a stored file and a new job different routes. The reader can see the shortcut before pressing Trace.
 
-- Give each node an `id`, short `label`, `detail` and a unique zero-based `row` and `col` pair. Keep to three columns for phone layouts. Place connected nodes beside each other so straight arrows clear other boxes.
-- Each edge needs `from`, `to` and a `label` explaining the request. Use `dashed: true` for a shortcut or optional branch and explain its meaning.
-- Supply an ordered array of node IDs in `route`. Each consecutive pair needs a directed edge. Set `interval` in milliseconds per hop. Use `bind:active` for the selected node ID. An optional `controls` snippet can choose a route. Key the diagram by route choice to reset playback on change.
+For a fixed walkthrough use [read steps](diagrams.md#key-and-read-steps). For route selection or playback, import the drawing into [ArchitectureDiagram](../app/src/lib/components/ui/architecture-diagram/architecture-diagram.svelte) from `$ui/architecture-diagram`. See [ExportPath.svelte](../assets/cookbook/ExportPath.svelte).
 
-Use D2 for a larger system or automatic layout. A diagram shows who talks to whom. To show parallel work and elapsed time, use the waterfall.
+- Pass `diagram`, an ordered `route` of D2 node IDs and a `details` object. Give each selectable node a sentence under its ID. A key like `"api -> file"` overrides the destination sentence while stepping through that edge. Each pair of consecutive IDs must have a directed arrow.
+- The selected path lights up before playback. Inspecting a node pauses the trace. Use `bind:active` for the selected ID, `interval` for milliseconds per hop and `values` for live second lines. Put the route choice in the `controls` snippet. Changing the route restarts the trace at its first node.
+- When migrating a previous trace, move the labels and edges into D2. Remove `row` and `col`. Keep the explanations in `details`. Draw one stable layout for the alternatives.
 
 ## Account for elapsed time
 
@@ -46,29 +46,11 @@ Set `label` and `unit` (defaults to ms). For comparable plots, give them a commo
 
 Use [StateMachine](../app/src/lib/components/ui/state-machine/state-machine.svelte) when an event changes what the reader can do next. It runs XState locally. Put the domain rules in the model. The chart, history and playback all use the same transitions.
 
-```svx
-<script lang="ts">
-  import { StateMachine } from "$ui/state-machine";
-  const states = [
-    { id: "ready", label: "Ready", row: 0, col: 0 },
-    { id: "failed", label: "Failed", row: 0, col: 1 },
-    { id: "queued", label: "Queued", row: 1, col: 1 },
-  ];
-  const transitions = [
-    { from: "ready", event: "Fail", to: "failed" },
-    { from: "failed", event: "Retry", to: "queued",
-      guard: c => c.Left > 0, update: c => ({ Left: c.Left - 1 }),
-      blocked: "Both attempts failed. No retries remain." },
-    { from: "queued", event: "Start job", to: "ready" },
-  ];
-</script>
+Import the D2 file as `diagram` and pass it to `<StateMachine {diagram} {states} {transitions} initial="queued"/>`. Pair [the export model](../assets/cookbook/explanations.svx) with [its diagram](../assets/cookbook/export-job.d2). The model decides which events are possible. The SVG highlights the current states and available arrows. Tapping a highlighted arrow sends its event. The shared controls also work when two events share an arrow.
 
-<StateMachine label="Job" initial="ready" context={{ Left: 1 }} {states} {transitions}
-  scenarios={[{ label: "Spend the retry", events: ["Fail", "Retry", "Start job", "Fail"] }]}/>
-```
-
-- **Flat diagrams.** Give states unique IDs, short labels and optional `detail`. For a drawn graph set zero-based `row` and `col` on every state. Use up to three columns on phones. A diagonal leaves horizontally and enters vertically. Check routing and label collisions. Omit the coordinates for a list of actions and targets. Loops and repeated links also use this list.
-- **Rules.** Each edge has `from`, `to` and a unique `event` within its source state. Keep `context` small. Its keys appear as labels. A pure `guard(context)` returns a boolean. Explain the refusal in `blocked`. A pure `update(context)` returns changed fields. Use primitive values so an earlier snapshot stays intact. See [the one-retry export](../assets/cookbook/explanations.svx).
+- **State IDs.** Give each state a unique `id`, short `label` and optional `detail`. Use the ID in D2. For a nested target set `diagramId` to its full path, for example `staging.stored`. Draw each `from -> to` and any automatic joins. Omit `diagram` for a list of actions when the reader only needs the controls.
+- **Rules.** A transition names `from`, `event` and `to`. Keep `context` small. Its keys appear as labels. A pure `guard(context)` returns a boolean. Explain a refused action in `blocked`. A pure `update(context)` returns changed fields. Keep values primitive so history stays intact.
+- **Conditional destinations.** For the same event in the same state, put guarded alternatives first and a fallback last. XState takes the first match. In the export example, `Fail` leads to `retryable` while `Retries === 0` and to the final state `failed` after the retry. Keep both outcomes visible and make only the legal path actionable.
 - **Concurrent work.** Give a parent its own `states` and an `initial` child ID. For independent regions, set `type: "parallel"` on their parent and give each region its own initial child. Mark completed children with `type: "final"`. A parent’s `done` names the target reached once all its regions finish. IDs are unique across the tree. See [the release race](../assets/showcase/publish.svx).
 - **Playback.** Each optional scenario supplies a `label` and an ordered list of event names in `events`. Play starts at the beginning. Pause and resume preserve the cursor. The default `interval` is 1200 ms. Selecting a history entry restores its context. Sending a new event from there replaces the later branch.
 - **Linked views.** Initialize `bind:value` with the starting ID for a flat machine. For a hierarchy, use `onchange({ active, context, event })` to follow the active leaf IDs and context on advances, rewinds and resets. `ontransition(edge)` reports forward edges only. Use explicit events to simulate timeouts and responses. This viewer never needs a running service.

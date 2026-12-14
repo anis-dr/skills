@@ -9,6 +9,7 @@ toc: false
   import { Waterfall } from "$ui/waterfall";
   import { StateMachine } from "$ui/state-machine";
   import { Terminal } from "$ui/terminal";
+  import job from "./export-job.d2";
   import ExportPath from "./ExportPath.svelte";
   import ExportPreview from "./ExportPreview.svelte";
 
@@ -40,22 +41,20 @@ toc: false
   const total = $derived(spans[4].start + spans[4].duration);
   let status = $state("queued");
   const states = [
-    { id: "queued", row: 0, col: 1, label: "Queued", detail: "A worker can claim the job. The editor can still cancel it." },
-    { id: "running", row: 1, col: 1, label: "Running", detail: "The worker has claimed the job and is preparing the file." },
-    { id: "ready", row: 1, col: 0, type: "final", label: "Ready", detail: "The file is in storage. The editor can open the preview." },
-    { id: "failed", row: 0, col: 2, label: "Failed", detail: "The write failed. Retry puts the same job back in the queue." },
-    { id: "canceled", row: 0, col: 0, type: "final", label: "Canceled", detail: "The editor withdrew the request before a worker claimed it." },
+    { id: "queued", label: "Queued", detail: "A worker can claim the job. The editor can still cancel it." },
+    { id: "running", label: "Running", detail: "The worker has claimed the job and is preparing the file." },
+    { id: "ready", type: "final", label: "Ready", detail: "The file is in storage. The editor can open the preview." },
+    { id: "retryable", label: "Can retry", detail: "The first write failed. Retry puts the same job back in the queue." },
+    { id: "failed", label: "No retries left", type: "final", detail: "The second write failed. This job has used its only retry." },
+    { id: "canceled", type: "final", label: "Canceled", detail: "The editor withdrew the request before a worker claimed it." },
   ];
   const transitions = [
     { from: "queued", event: "Claim", to: "running" },
     { from: "queued", event: "Cancel", to: "canceled" },
     { from: "running", event: "Save", to: "ready" },
+    { from: "running", event: "Fail", to: "retryable", guard: c => c.Retries === 0 },
     { from: "running", event: "Fail", to: "failed" },
-    {
-      from: "failed", event: "Retry", to: "queued",
-      guard: c => c.Retries < 1, update: c => ({ Retries: c.Retries + 1 }),
-      blocked: "The second write failed. This job has used its only retry.",
-    },
+    { from: "retryable", event: "Retry", to: "queued", update: c => ({ Retries: c.Retries + 1 }) },
   ];
   const scenarios = [
     { label: "Retry succeeds", events: ["Claim", "Fail", "Retry", "Claim", "Save"] },
@@ -93,15 +92,15 @@ The worker fetches the image and the color preset in parallel. The preset arrive
 
 ## When the worker can be skipped
 
-If the same export already exists, the API can return a link to it. The dashed arrow shows the shortcut.
+The API checks the image, output width and color preset together. If all three match a saved export, the editor gets a link immediately. Changing even the width sends a new job to the queue.
 
-<ExportPath />
+<ExportPath {encode} />
 
 ## What happens if the write fails?
 
-The print shop allows one retry per export. Fail the write twice, then go back to the second Claim and save the file instead.
+The first failure leaves the job eligible for one retry. If the second write fails, the editor has to start a new export. A queued job can still be canceled, even on the second attempt.
 
-<StateMachine label="Export 42" context={{ Retries: 0 }} {scenarios} {states} {transitions} initial="queued" bind:value={status}/>
+<StateMachine diagram={job} label="Export 42" context={{ Retries: 0 }} {scenarios} {states} {transitions} initial="queued" bind:value={status}/>
 
 ## Checking the job
 

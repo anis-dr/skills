@@ -1,31 +1,34 @@
 <script lang="ts">
   import { ArchitectureDiagram } from "$ui/architecture-diagram";
   import { Segmented } from "$ui/segmented";
+  import diagram from "./export-path.d2";
 
-  const nodes = [
-    { id: "editor", label: "Editor", row: 0, col: 0, detail: "Sends the image ID, size and preset." },
-    { id: "api", label: "API", row: 0, col: 1, detail: "Looks for a file with those exact settings." },
-    { id: "queue", label: "Queue", row: 0, col: 2, detail: "Holds new exports until a worker is free." },
-    { id: "worker", label: "Worker", row: 1, col: 2, detail: "Fetches the source and preset, then encodes the image." },
-    { id: "store", label: "Storage", row: 1, col: 1, detail: "Keeps a copy of each finished export." },
-    { id: "preview", label: "Preview", row: 1, col: 0, detail: "Displays the stored file to the editor." },
-  ];
-  const edges = [
-    { from: "editor", to: "api", label: "Request an image at the chosen size." },
-    { from: "api", to: "queue", label: "No matching file exists. Submit a new job." },
-    { from: "queue", to: "worker", label: "Assign the queued job to a free worker." },
-    { from: "worker", to: "store", label: "Write the completed image." },
-    { from: "store", to: "preview", label: "Serve the stored file." },
-    { from: "api", to: "store", label: "Use the existing file and skip the queue.", dashed: true },
-  ];
+  let { encode }: { encode: number } = $props();
   let path = $state("new");
-  const route = $derived(path === "new" ? ["editor", "api", "queue", "worker", "store", "preview"] : ["editor", "api", "store", "preview"]);
+  const saved = $derived(path === "saved");
+  const details = $derived({
+    api: saved ? "A saved export matches the image, width and preset." : "The API can’t find a match for this size and preset.",
+    queue: "Only new exports wait here for a worker.",
+    worker: "For a new export, the worker loads the original and preset in parallel before encoding.",
+    file: "The editor opens the preview using a link to the stored file.",
+    "api -> queue": "The API queues a new export for the requested size.",
+    "queue -> worker": "A worker claims the job and loads the original image and preset.",
+    "worker -> file": "The worker saves the export. The editor can now open the preview.",
+    "api -> file": "The API returns the existing link. No job enters the queue.",
+  });
 </script>
 
-{#key path}
-  <ArchitectureDiagram {nodes} {edges} {route}>
+<div class="path">
+  <ArchitectureDiagram {diagram} {details} label="Image export"
+    route={saved ? ["api", "file"] : ["api", "queue", "worker", "file"]}
+    values={{ worker: saved ? "Skipped" : "Encode " + encode + " ms" }}>
     {#snippet controls()}
       <Segmented label="File availability" options={[{value: "new", label: "New"}, {value: "saved", label: "Saved"}]} bind:value={path}/>
     {/snippet}
   </ArchitectureDiagram>
-{/key}
+</div>
+
+<style>
+  .path { --diagram-width: 218px; }
+  .path :global(figure.diagram) { padding-block: 10px; }
+</style>

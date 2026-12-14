@@ -29,11 +29,17 @@ Use Markdown (`.md`) for prose, tables, still graphics, [code and diffs](referen
 - When a reader needs to recognize a service or resource, use the [icon catalog](assets/cookbook/icons.html). The [same names](references/diagrams.md#icons-and-logos) work in D2 and Svelte. Keep labels specific. A bucket named “Originals” tells a different story from the Amazon S3 service.
 - Read the title, first paragraph and first visual together. Cut repeated facts, filler metadata, audience labels and narration about the page. Replace "Notice two things" with the observation. Avoid em dashes.
 
+## When relationships matter
+
+Default to [D2](references/diagrams.md) for architecture, request paths, dependencies, sequences and state machines, including small interactive ones. Let D2 place the nodes and route the arrows. Avoid hand-positioned grids of boxes. Label each branch with the condition that changes the outcome. Keep the failure path, ownership boundary or dependency the reader needs to reason about. Split a crowded picture by question.
+
+Use a D2 fence for a still or guided reading. For a [live diagram](references/diagrams.md#interactive-diagrams), import a sibling `.d2` file into Svelte and drive the SVG with the model. Use a timeline for elapsed time or a product screen for what a user saw. A short sequence with no branch may need only a sentence.
+
 ## When a reader can try something
 
 Show what changes after one action. Give each choice one control, keep the result nearby and leave essential experiments visible. Put optional details in a [shared accordion](references/interactions.md#optional-notes). A single note needs no outer dividers.
 
-Use the [component catalog](references/components.md) to choose by reader action. Look up only the guide or source you need. Import shared controls from `$ui/*` for familiar gestures. Draw the subject with Svelte 5, SVG, Canvas or CSS. The library works offline. The [interaction design guide](references/interaction-design.md) covers motion, layout stability and touch.
+Use the [component catalog](references/components.md) to choose by reader action. Look up only the guide or source you need. Import shared controls from `$ui/*` for familiar gestures. Use Svelte 5, SVG, Canvas or CSS for subject-specific visuals. The library works offline. The [interaction design guide](references/interaction-design.md) covers motion, layout stability and touch.
 
 | To let the reader… | Working code and examples |
 |---|---|

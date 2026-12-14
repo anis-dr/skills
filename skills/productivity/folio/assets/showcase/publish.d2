@@ -1,0 +1,21 @@
+direction: down
+staging: "Staging r18" {
+  class: group
+  sending: "Upload" {class: part; width: 120; height: 48}
+  checking: "Manifest" {class: part; width: 120; height: 48}
+  stored: "Stored" {class: part; width: 120; height: 48}
+  passed: "Valid" {class: part; width: 120; height: 48}
+  sending -> stored: "Finish"
+  checking -> passed: "Pass"
+}
+verified: "Verified" {class: part; width: 122; height: 48}
+live: "r18 live" {class: provider; width: 120; height: 48}
+stale: "r19 live" {class: provider; width: 120; height: 48}
+aborted: "r17 live" {class: provider; width: 120; height: 48}
+
+staging -> aborted: "Abort"
+staging -> verified: "Both pass"
+verified -> live: "Commit"
+verified -> stale: "r19 won"
+(** -> **)[*].style.font-size: 20
+(** -> **)[*].style.italic: false

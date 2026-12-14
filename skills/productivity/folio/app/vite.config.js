@@ -11,6 +11,7 @@ import { bundledLanguagesInfo } from "shiki";
 import { defineConfig } from "vite";
 import { blocks } from "./plugins/blocks.ts";
 import { cite } from "./plugins/cite.ts";
+import { d2 } from "./plugins/d2.ts";
 import { divs } from "./plugins/divs.ts";
 import { escapeMarkdown } from "./plugins/escape.ts";
 import { fences, islandLangs } from "./plugins/fences.ts";
@@ -120,6 +121,12 @@ export default defineConfig({
       },
       load(id) {
         if (id === "\0island-langs") return langsModule();
+        if (id.endsWith(".d2")) {
+          // Sibling diagrams use the same compiler, icon resolver and target IDs as Markdown fences.
+          const { svg, ids, legend } = d2(readFileSync(id, "utf8"), id, 0, "interactive", 12);
+          if (legend.length) this.error("Use a fenced D2 figure for a legend.");
+          return "export default " + JSON.stringify({ svg, ids: [...ids] }) + ";";
+        }
         if (!id.startsWith("\0$icons/")) return null;
         const key = id.slice("\0$icons/".length);
         return "export default " + JSON.stringify(key === "catalog" ? catalog() : icon(key)) + ";";

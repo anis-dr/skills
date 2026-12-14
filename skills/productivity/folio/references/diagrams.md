@@ -1,8 +1,20 @@
 # Diagrams
 
+Use D2 by default for a graph. Start with the reader’s question.
+
+- **Which service owns this write?** Group by responsibility. Distinguish a service receiving a request from the store committing it. Draw the reply separately if it can get lost.
+- **Which work can we skip?** Label each outgoing arrow with the deciding condition. In the [export path](../assets/cookbook/export-path.d2), an exact match bypasses both queue and worker. Both paths start with the same request and end with the same preview, so the picture focuses on the lookup.
+- **What happened first?** Use `shape: sequence_diagram` for the order of calls and replies. If duration matters, use a [waterfall](explanations.md#account-for-elapsed-time).
+- **What is legal now?** Show the event or guard on each transition. A failed write with one retry left and a failed write with none left lead to [distinct outcomes](../assets/cookbook/export-job.d2).
+- **What must finish before we proceed?** Make the join explicit. The [release](../assets/showcase/publish.d2) waits for both checks. Either may finish first.
+
+Read the picture before touching anything. The condition that changes the outcome should already be visible. Avoid folding a path back and forth to fill a rectangle. If labels shrink or arrows cross, try another direction, group a subsystem or give a branch its own figure. Keep terms consistent across views and check each arrow against the source.
+
+## Fenced figures
+
 A fenced block with the language `d2` renders with TALA and inlines as SVG. Adding `#fig:<name>` after `d2` (letters, digits, `-` and `_`) gives the diagram an `id` and auto-numbers it (`Figure 1`, `Figure 2`, ...) in document order so prose can link to it with `[@fig:<name>]`. An italic-only paragraph immediately after the closing fence becomes its `<figcaption>`. Both the label and the caption are optional.
 
-Custom inline SVGs, animated SVGs, Canvas and interactive Svelte visuals are first-class alternatives when a D2 box-and-arrow layout is not the clearest medium. Style them with Tailwind's mapped house tokens or the house CSS variables so they work in both light and dark modes, and align them to the reading column by default. Use `width: wide` when the whole page needs a `1040px` column. A figure that needs extra room can use the wider span while the surrounding text keeps its measure.
+Give a wide figure its own span and return to the reading column for prose. A product screen, a physical process or an illustration may call for a custom visual instead. See [art direction](art-direction.md).
 
 ````markdown
 [@fig:order] shows the write and its confirmation.
@@ -34,7 +46,41 @@ The build prepends `assets/house.d2` to every block, so a block must not declare
 
 Labels are plain strings. Write a line break as `\n`. A `|md` label fails the build.
 
-### Icons and logos
+## Interactive diagrams
+
+Use a [Read walkthrough](#key-and-read-steps) for a fixed explanation. For selection, routing, simulation or state changes, put a `.d2` file beside the importing `.svx` or `.svelte` file. The builder applies the house style and embeds the SVG and local icons. No layout engine runs in the browser. Keep legends in fenced figures.
+
+For example, save this as `jobs.d2`. The second line reserves space for the longest expected value.
+
+```d2
+direction: down
+queue: "Queue\n12 jobs" {class: part}
+worker: "Worker" {class: part}
+queue -> worker: "Claim job"
+```
+
+In the document, one action can update a value and highlight its consequence.
+
+```svx
+<script>
+  import diagram from "./jobs.d2";
+  import { D2Diagram } from "$ui/d2-diagram";
+  import { Button } from "$ui/button";
+  let claimed = $state(false);
+</script>
+
+<D2Diagram {diagram} label="Claiming a job"
+  values={{ queue: claimed ? "11 jobs" : "12 jobs" }}
+  active={[claimed ? "worker" : "queue"]}
+  highlight={claimed ? ["queue", "queue -> worker"] : []}/>
+<Button onclick={() => claimed = !claimed}>{claimed ? "Reset" : "Claim job"}</Button>
+```
+
+The [shared diagram](../app/src/lib/components/ui/d2-diagram/d2-diagram.svelte) uses D2 IDs, including nested paths like `staging.stored`. Put selected IDs in `active`. `highlight` keeps a path visible and dims unrelated parts. Use `a -> b` for every arrow from a to b, or `(a -> b)[0]` for one specific arrow. `values` replaces the last line of multiline labels as plain text. Reserve enough width for the units.
+
+Pass `selectable={{ worker: "Inspect worker" }}` and `onselect={id => selected = id}` for a local selection. Only expose targets that do something. For a [route player](explanations.md#trace-a-request), [live transfer](systems.md#let-the-reader-choose-the-order) or [state machine](explanations.md#explore-a-state-machine), use the corresponding component with the same import. Check the longest labels and tap the actual drawing at phone width.
+
+## Icons and logos
 
 Open the [searchable catalog](../assets/cookbook/icons.html) to filter by set or search for a service, a resource or a concept. Pick a mark to copy its name, a D2 node or a Svelte snippet. The [cookbook source](../assets/cookbook/icons.svx) shows a working upload diagram.
 
@@ -93,7 +139,7 @@ For a supplied logo, keep the file beside the document and write `icon: ./logo.s
 
 Folio resolves these names from [theSVG](https://github.com/glincker/thesvg) and [Lucide](https://lucide.dev/) at build time. After the app dependencies are installed the catalog needs no network. The short names are specific to Folio. A regular document embeds only the requested icons and their theme variants. Only the catalog imports `$icons/catalog`. For publication, check the terms for the selected artwork and preserve the original brand colors and credits where required.
 
-### Key and read steps
+## Key and read steps
 
 A diagram can carry two reading aids. Both are optional, and either one can stand alone.
 

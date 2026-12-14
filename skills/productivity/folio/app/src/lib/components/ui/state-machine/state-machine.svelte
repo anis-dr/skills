@@ -6,12 +6,13 @@
   import Pause from "@lucide/svelte/icons/pause";
   import { Button } from "../button";
   import { Frame } from "../frame";
+  import type { Diagram } from "../d2-diagram";
   import StateMap from "./state-map.svelte";
   import { compile, type Context, type Edge, type Scenario, type Snapshot, type State, type View } from "./model";
 
-  let { states, transitions, initial, value = $bindable(), label = "State", context = {}, scenarios = [],
+  let { states, transitions, diagram, initial, value = $bindable(), label = "State", context = {}, scenarios = [],
     interval = 1200, ontransition, onchange }: {
-    states: readonly State[]; transitions: readonly Edge[]; initial: string;
+    states: readonly State[]; transitions: readonly Edge[]; initial: string; diagram?: Diagram;
     value?: string; label?: string; context?: Context; scenarios?: readonly Scenario[]; interval?: number;
     ontransition?: (edge: Edge) => void; onchange?: (view: View) => void;
   } = $props();
@@ -33,7 +34,7 @@
   const active = $derived(model.describe(snapshot));
   const ids = $derived(active.map(s => s.id));
   const nodes = $derived([...model.nodes.values()]);
-  const blocked = $derived(transitions.filter(e => e.blocked && model.active(snapshot, e.from) && !model.enabled(snapshot, e)));
+  const blocked = $derived(transitions.filter(e => e.blocked && model.active(snapshot, e.from) && !snapshot.can({ type: e.event })));
   let history: HTMLDivElement;
   let choice = $state(0);
   let playing = $state(false);
@@ -117,7 +118,7 @@
       </div>
     {/snippet}
 
-    <StateMap {states} edges={transitions} {model} {snapshot} {send}/>
+    <StateMap {diagram} {label} {states} edges={transitions} {model} {snapshot} {send}/>
     {#if nodes.some(n => n.detail) || transitions.some(t => t.blocked)}
       <div class="notes" aria-live="polite">
         {#each nodes as node}

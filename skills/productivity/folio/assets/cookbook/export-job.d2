@@ -1,0 +1,17 @@
+direction: down
+running: "Running" {class: part; width: 124; height: 54}
+ready: "Ready" {class: provider; width: 106; height: 54}
+retryable: "Can retry" {class: part; width: 126; height: 54}
+failed: "No retries left" {class: provider; width: 166; height: 54}
+queued: "Queued" {class: part; width: 124; height: 54}
+canceled: "Canceled" {class: provider; width: 128; height: 54}
+
+queued -> running: "Claim"
+running -> ready: "Save"
+running -> retryable: "1st failure"
+retryable -> queued: "Retry"
+running -> failed: "2nd failure"
+queued -> canceled: "Cancel"
+(* -> *)[*].style.font-size: 22
+(* -> *)[*].style.italic: false
+*.style.font-size: 23

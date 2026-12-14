@@ -5,8 +5,7 @@ export type State = {
   id: string;
   label: string;
   detail?: string;
-  row?: number;
-  col?: number;
+  diagramId?: string;
   type?: "parallel" | "final";
   initial?: string;
   states?: readonly State[];
@@ -51,20 +50,23 @@ export function compile(states: readonly State[], edges: readonly Edge[], initia
     if (!nodes.has(edge.from) || !nodes.has(edge.to)) throw Error("Unknown endpoint for " + edge.event);
     if (nodes.get(edge.from)?.type === "final") throw Error("Final state has an outgoing event: " + edge.from);
     const list = outgoing.get(edge.from) ?? [];
-    if (!edge.event || list.some(e => e.event === edge.event)) throw Error("Expected a unique event in " + edge.from);
+    // XState takes the first passing guard. An unconditional choice must come last.
+    if (!edge.event || list.some(e => e.event === edge.event && (!e.guard || e.to === edge.to))) {
+      throw Error("Ambiguous transition for " + edge.event + " in " + edge.from);
+    }
     list.push(edge);
     outgoing.set(edge.from, list);
   }
 
   function configure(node: State): Config {
     const on: NonNullable<Config["on"]> = {};
-    for (const edge of outgoing.get(node.id) ?? []) {
-      const { guard, update } = edge;
-      on[edge.event] = {
-        target: "#" + edge.to,
+    const choices = outgoing.get(node.id) ?? [];
+    for (const event of new Set(choices.map(edge => edge.event))) {
+      on[event] = choices.filter(edge => edge.event === event).map(({ to, guard, update }) => ({
+        target: "#" + to,
         guard: guard ? ({ context }) => guard(context) : undefined,
         actions: update ? assign(({ context }) => update(context)) : undefined,
-      };
+      }));
     }
     return {
       id: node.id, on, type: node.type, initial: node.initial,
@@ -84,7 +86,7 @@ export function compile(states: readonly State[], edges: readonly Edge[], initia
   const describe = (state: Snapshot) => leaves.filter(n => active(state, n.id));
   const enabled = (state: Snapshot, edge: Edge) =>
     active(state, edge.from) && machine.getTransitionData(state, { type: edge.event })
-      .some(t => t.source.id === edge.from);
+      .some(t => t.source.id === edge.from && t.target?.some(node => node.id === edge.to));
   function advance(state: Snapshot, event: string) {
     const valid = edges.filter(e => e.event === event && enabled(state, e));
     if (!valid.length) return;

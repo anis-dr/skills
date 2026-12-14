@@ -6,7 +6,7 @@ Try the action as a sentence. "After two failed attempts, Retry disappears." If 
 
 - **Change one assumption.** Use one control and derive every affected view from that value. Give comparisons common units, scales and clocks. Keep final totals distinct from progress during playback.
 - **Inspect a record.** Keep the target under the reader's finger. Reserve room for details, anchor column widths across pages and keep the pager in place on the last page. Selected fills should cover the intended region evenly.
-- **Follow a path.** Highlight the current connection and destination together. Leave the whole route visible. Skip moving dots. Use a statechart when actions have preconditions, a waterfall for elapsed time and a diagram for topology.
+- **Follow a path.** Use the [D2 drawing](diagrams.md#interactive-diagrams). Highlight the current connection and destination together. Leave the whole route visible. Skip moving dots. Use a statechart when actions have preconditions, a waterfall for elapsed time and a diagram for topology.
 - **Replay a sequence.** Use [Playback](../app/src/lib/components/ui/playback/playback.svelte) from `$ui/playback` for the button, scrubber and readout. In the [chat](../assets/showcase/SendTimeline.svelte), `format` names the delivery state. Use elapsed time when speed or delay matters. Start on a useful frame and let readers restore the example the prose describes.
 - **Compare two implementations.** When keeping the first result in sight matters, render the same experiment twice with independent controls. Keep the people, input and timing fixed. The [seat booking](../assets/cookbook/systems.html) shows the outcome of each attempt on both passengers’ screens.
 

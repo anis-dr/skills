@@ -4,6 +4,7 @@ toc: false
 ---
 
 <script lang="ts">
+  import release from "./publish.d2";
   import { StateMachine } from "$ui/state-machine";
 
   const states = [
@@ -11,12 +12,12 @@ toc: false
       id: "staging", label: "Staging r18", type: "parallel", done: "verified",
       states: [
         { id: "files", label: "Bundle", initial: "sending", states: [
-          { id: "sending", label: "Sending", detail: "Upload in progress." },
-          { id: "stored", label: "Stored", type: "final", detail: "Storage confirmed." },
+          { id: "sending", diagramId: "staging.sending", label: "Sending", detail: "Upload in progress." },
+          { id: "stored", diagramId: "staging.stored", label: "Stored", type: "final", detail: "Storage confirmed." },
         ] },
         { id: "checks", label: "Manifest", initial: "checking", states: [
-          { id: "checking", label: "Checking", detail: "Checks running." },
-          { id: "passed", label: "Valid", type: "final", detail: "Manifest verified." },
+          { id: "checking", diagramId: "staging.checking", label: "Checking", detail: "Checks running." },
+          { id: "passed", diagramId: "staging.passed", label: "Valid", type: "final", detail: "Manifest verified." },
         ] },
       ],
     },
@@ -81,7 +82,11 @@ tiles, tiles -> tab, tab: The open tab still requests tiles under r17.
 
 The uploader confirms that every object is readable at its expected digest. A second worker checks the manifest against the intended tile set. Both use the same frozen bundle. They can finish in either order.
 
-<StateMachine label="Publish r18" initial="staging" {states} {transitions} context={{ Live: "r17" }} {scenarios}/>
+<div class="release">
+
+<StateMachine diagram={release} label="Publish r18" initial="staging" {states} {transitions} context={{ Live: "r17" }} {scenarios}/>
+
+</div>
 
 An abort after the upload leaves unreferenced objects. A failed commit is trickier. A second publisher may have changed the pointer while the first one was checking files.
 
@@ -103,3 +108,8 @@ A lost response is different. The write might have committed. To report that out
 ## How long to keep r17
 
 If a tab can stay open indefinitely, no fixed retention period covers every reader. Give tabs a lease on their revision. When the lease expires, refresh the entire map before requesting another tile. Keep old objects through the longest valid lease and any in-flight requests. A cache that can still hand out r17 needs to count toward that deadline too.
+
+<style>
+  :global(#fig-map > svg) { min-width: 0; }
+  .release { --diagram-width: 338px; }
+</style>
