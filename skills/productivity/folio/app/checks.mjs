@@ -242,7 +242,15 @@ async function check(browser, file, width, colorScheme, javaScriptEnabled) {
   try {
     await p.goto(url);
     await p.evaluate(() => document.fonts.ready);
-    assert(await p.locator("h1").isVisible());
+    if (name === "night-swim") {
+      // Both words are positioned against the poster, so the heading itself has zero height.
+      const title = p.getByRole("heading", { level: 1, name: "Night Swim", exact: true });
+      for (const word of ["Night", "Swim"]) {
+        assert(await title.getByText(word, { exact: true }).isVisible(), `Missing or hidden poster title word "${word}"`);
+      }
+    } else {
+      assert(await p.locator("h1").isVisible());
+    }
     const layout = await p.evaluate(() => {
       const issues = [];
       const root = document.documentElement;
