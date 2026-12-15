@@ -50,7 +50,7 @@ const TREE_STYLE = [
   `--files-code-bg:light-dark(${light!.bg},${dark!.bg})`,
 ].join(";");
 // Fence languages that are not a file's code.
-const NOT_FILES = ["diff", "d2", "read"];
+const NOT_FILES = ["diff", "d2", "read", "math"];
 
 // A read step is one short sentence.
 const STEP_WORDS = 20;
@@ -114,6 +114,7 @@ export const fences = () => async (tree: Node, file: File) => {
   if (embedded.length > 0) await getSharedHighlighter({ themes: [], langs: embedded });
   const name = file.filename;
   const jobs: Job[] = [];
+  let hasMath = false;
   // The island components the document uses, imported into its <script>.
   const islands = new Set<"DiffIsland" | "DiagramTools" | "FilesIsland">();
   const reads = readFences(tree, name);
@@ -181,11 +182,15 @@ export const fences = () => async (tree: Node, file: File) => {
       jobs.push({ node, parent, render: files(node) });
       return SKIP;
     }
+    if (node.type === "math" || node.type === "inlineMath") hasMath = true;
     if (node.type !== "code") return;
     node.value = decode(node.value ?? "");
     const at = node.position?.start.line ?? 1;
     const lang = node.lang ?? "";
-    if (lang === "d2") {
+    if (lang === "math") {
+      node.type = "math";
+      hasMath = true;
+    } else if (lang === "d2") {
       // Optional caption: an italic-only paragraph immediately after the closing fence.
       const next = parent.children?.[index + 1];
       const em = next?.type === "paragraph" && next.children?.length === 1 && next.children[0]?.type === "emphasis" ? next.children[0] : undefined;
@@ -242,11 +247,12 @@ export const fences = () => async (tree: Node, file: File) => {
     if (/<script\b|<[A-Z]|\bon[a-z]+\s*=\s*\{|\bbind:/.test(node.value ?? "")) svelte = true;
   });
   (file.data.fm ??= {}).interactive = islands.size > 0 || (svx && svelte);
-  if (islands.size === 0) return;
+  if (islands.size === 0 && !hasMath) return;
   // An absolute path: the document may live anywhere, outside this app's `#lib` import map.
-  const imports = [...islands]
-    .map((c) => `import ${c} from ${JSON.stringify(fileURLToPath(new URL(`../src/lib/${c}.svelte`, import.meta.url)))};`)
-    .join("\n");
+  const imports = [
+    ...(hasMath ? ['import "katex/dist/katex.min.css";'] : []),
+    ...[...islands].map((c) => `import ${c} from ${JSON.stringify(fileURLToPath(new URL(`../src/lib/${c}.svelte`, import.meta.url)))};`),
+  ].join("\n");
   const script = tree.children?.find((n) => n.type === "html" && /^<script(?![^>]*\bcontext=)[^>]*>/.test(n.value ?? ""));
   if (script === undefined) tree.children?.unshift(html(`<script>${imports}</script>`));
   else script.value = (script.value ?? "").replace(/^<script[^>]*>/, (open) => `${open}\n${imports}`);

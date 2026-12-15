@@ -1,4 +1,4 @@
-// Run from the skill folder with node app/checks.mjs [--rebuild].
+// Run from the skill folder with node app/checks.mjs [--rebuild] [--math].
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -8,9 +8,11 @@ import { resolve } from "node:path";
 import { chromium } from "playwright-core";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const mathOnly = process.argv.includes("--math");
+const mathExample = file => /\/(?:math\.svx|first-six\.md)$/.test(file);
 const sources = ["cookbook", "showcase"].flatMap(dir =>
   readdirSync(resolve(root, "assets", dir)).filter(name => /\.(svx|md)$/.test(name)).map(name => "assets/" + dir + "/" + name)
-);
+).filter(file => !mathOnly || mathExample(file));
 if (process.argv.includes("--rebuild")) {
   for (const file of sources) execFileSync("bun", ["scripts/build.ts", file], { cwd: root, stdio: "inherit" });
 }
@@ -30,6 +32,83 @@ const geometry = el => el.evaluate(node => {
 });
 const center = el => el.evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
 const text = el => el.innerText().then(s => s.trim());
+
+async function checkMath(browser) {
+  const dir = mkdtempSync(resolve(tmpdir(), "folio-math-"));
+  const build = (file, source) => {
+    writeFileSync(resolve(dir, file), source);
+    execFileSync("bun", ["scripts/build.ts", resolve(dir, file)], { cwd: root, stdio: "pipe" });
+  };
+  const p = await browser.newPage({ viewport: { width: 375, height: 810 }, offline: true });
+  try {
+    build("notation.md", [
+      "# A test of $x^2$", "",
+      "Pay $5 or $10. Write \\$x\\$ or `$x$`.", "",
+      "For $x_{n+1} < x_n$, use $\\sqrt{1+x_n}$.",
+      "$$", "\\begin{pmatrix}1&2\\\\3&4\\end{pmatrix}", "$$", "",
+      "For \\(\\theta\\) in radians,",
+      "\\[", "\\sin^2\\theta + \\cos^2\\theta = 1", "\\]", "",
+      "```math", "\\int_0^1 x^2\\,dx=\\frac{1}{3}", "```", "",
+      "$$" + "1+".repeat(50) + "1$$", "",
+      "```text", "$$literal$$", "```",
+    ].join("\n"));
+    await p.goto(pathToFileURL(resolve(dir, "notation.html")).href);
+    await p.evaluate(() => document.fonts.ready);
+    assert.equal(await p.title(), "A test of x^2");
+    assert.equal(await text(p.locator("main p").first()), "Pay $5 or $10. Write $x$ or $x$.");
+    assert.match(await text(p.locator("pre code")), /\$\$literal\$\$$/);
+    assert.equal(await p.locator(".katex math").count(), 8);
+    assert.equal(await p.locator(".katex-display").count(), 4);
+    assert(await p.locator(".katex-display").last().evaluate(el => el.scrollWidth > el.clientWidth
+      && getComputedStyle(el).overflowX === "auto" && document.documentElement.scrollWidth === innerWidth));
+    assert.throws(() => build("bad.md", "# Invalid\n\n$\\missingcommand{x}$"),
+      error => /bad\.md:3: .*Undefined control sequence/.test(error.stderr));
+    assert.throws(() => build("bad.md", "# Invalid\n\n$$\nx"),
+      error => /bad\.md:3: unclosed display equation/.test(error.stderr));
+
+    build("gap.svx", `<script>
+  import { FunctionPlot } from "$ui/function-plot";
+  const curves = [{ label: "Reciprocal", fn: x => 1 / x, breaks: [0] }];
+</script>
+
+# A gap
+
+<FunctionPlot label="Reciprocal" domain={[-1, 1]} range={[-10, 10]} {curves}/>
+
+<FunctionPlot label="Waves" domain={[-Math.PI, Math.PI]} range={[-1, 1]}
+  curves={[{label: "sin(x)", fn: Math.sin}, {label: "cos(x)", fn: Math.cos}]}/>`);
+    await p.goto(pathToFileURL(resolve(dir, "gap.html")).href);
+    const plot = p.getByRole("group", { name: "Reciprocal" });
+    const path = await plot.locator(".curve").getAttribute("d");
+    assert.equal(path.match(/M/g).length, 2);
+    assert.doesNotMatch(path, /NaN|Infinity/);
+    assert.match(await text(plot), /undefined/);
+    assert.equal(await plot.locator(".dot").count(), 0);
+    await plot.locator("input").press("End");
+    assert.equal(await plot.locator(".dot").count(), 1);
+    const waves = p.getByRole("group", { name: "Waves" });
+    const slider = waves.getByRole("slider");
+    await center(waves);
+    const start = await geometry(slider);
+    for (const key of ["Home", "ArrowRight", "End"]) {
+      await slider.press(key);
+      assert.deepEqual(await geometry(slider), start, "Long numbers moved the slider");
+    }
+    assert(await waves.locator(".ticks").evaluate(el => {
+      const ticks = [...el.children].filter(t => getComputedStyle(t).visibility === "visible");
+      const rects = ticks.map(t => {
+        const range = document.createRange();
+        range.selectNodeContents(t);
+        return range.getBoundingClientRect();
+      });
+      return rects.length >= 3 && rects.every((r, i) => !i || r.left > rects[i-1].right);
+    }), "Horizontal tick labels overlap");
+    assert(!await p.evaluate(() => [...document.fonts].some(font => font.family.startsWith("KaTeX"))));
+  } finally {
+    await p.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 // Use the same nodes in a fence and an imported diagram. The Worker dimensions
 // from export-path.d2 leave too little room when an icon is added.
@@ -299,6 +378,31 @@ async function storytelling(p) {
 
 const interactions = {
   data, explanations, publish, storytelling,
+  async math(p) {
+    const plot = slot(p, "function-plot");
+    const slider = plot.getByRole("slider");
+    const result = () => slot(p, "equation").locator("annotation").textContent();
+    const line = () => plot.locator(".curve").last().getAttribute("d");
+    const secant = await line();
+    assert.match(await result(), / = 5\.00$/);
+    await center(plot);
+    const initial = await geometry(slider);
+    await activate(plot.locator(".field"));
+    assert.equal(await result(), "f'(2) = \\lim_{x\\to 2}(x+2) = 4");
+    assert.notEqual(await line(), secant);
+    await slider.press("ArrowLeft");
+    assert.match(await result(), / = 3\.99$/);
+    await slider.press("ArrowRight");
+    await slider.press("ArrowRight");
+    assert.match(await result(), / = 4\.01$/);
+    await slider.press("Home");
+    assert.match(await result(), / = 2\.00$/);
+    await slider.press("End");
+    assert.match(await result(), / = 6\.00$/);
+    await slider.fill("300");
+    assert.equal(await line(), secant);
+    assert.deepEqual(await geometry(slider), initial, "The plot moved while inspecting it");
+  },
   async cookbook(p) {
     const input = p.getByLabel("Seconds since dispatch");
     await input.fill("4");
@@ -348,6 +452,11 @@ async function check(browser, file, width, colorScheme, javaScriptEnabled) {
   try {
     await p.goto(url);
     await p.evaluate(() => document.fonts.ready);
+    if (mathExample(file)) {
+      assert(await p.locator(".katex math").count() >= 5);
+      assert(await p.evaluate(() => [...document.fonts].some(face => face.family === "KaTeX_Main" && face.status === "loaded")));
+      assert(await p.locator(".katex-display").evaluateAll(items => items.every(el => el.scrollWidth <= el.clientWidth + 1)));
+    }
     if (name === "night-swim") {
       // Both words are positioned against the poster, so the heading itself has zero height.
       const title = p.getByRole("heading", { level: 1, name: "Night Swim", exact: true });
@@ -392,7 +501,10 @@ async function check(browser, file, width, colorScheme, javaScriptEnabled) {
 const browser = await chromium.launch({ executablePath });
 const errors = [];
 try {
-  if (process.argv.includes("--rebuild")) await checkIconLayout(browser);
+  if (process.argv.includes("--rebuild")) {
+    if (!mathOnly) await checkIconLayout(browser);
+    await checkMath(browser);
+  }
   for (const file of sources) {
     const results = await Promise.allSettled([
       ...(/\/(?:explanations|publish)\.svx$/.test(file) ? [check(browser, file, 320, "dark", true)] : []),

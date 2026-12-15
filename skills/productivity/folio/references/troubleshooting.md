@@ -22,7 +22,9 @@ Each failure prints `build: <message>` and exits with code 1. Where the source h
 | A fence in a `files` div with no file path | `a fence in "::: files" needs a file path` |
 | Two fences in one `files` div with the same path, at the second | `"<path>" is already a file of this "::: files"` |
 | Prose or another block in a `files` div, at its line | `"::: files" holds only code fences` |
-| A `diff`, `d2` or `read` fence in a `files` div | `fence is not a file` |
+| A `diff`, `d2`, `read` or `math` fence in a `files` div | `fence is not a file` |
+| An empty or invalid [equation](math.md) | `Empty equation` or the KaTeX error at the opening line |
+| A display equation or `math` fence missing its closing delimiter | `unclosed display equation` or `unclosed math code fence` |
 | A `files` div with fewer than two fences | `"::: files" holds n file(s); it needs two or more` |
 | A `[@key]` citation with no bibliography | `citations need a bibliography: add <doc>.bib` |
 | A citation whose key is not in the `.bib` file | `unknown citation "@key"` |

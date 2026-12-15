@@ -1,0 +1,56 @@
+---
+date: 2026-12-15
+---
+
+<script lang="ts">
+  import { Equation } from "$ui/equation";
+  import { FunctionPlot } from "$ui/function-plot";
+
+  let x = $state(3);
+  const square = (t: number) => t * t;
+  const slope = $derived(x + 2);
+  const line = (t: number) => 4 + slope * (t - 2);
+  const result = $derived(x === 2
+    ? String.raw`f'(2) = \lim_{x\to 2}(x+2) = 4`
+    : String.raw`\frac{${Number(square(x).toFixed(4))} - 4}{${x} - 2} = ${slope.toFixed(2)}`);
+</script>
+
+# How steep is a curve at one point?
+
+On the curve $f(x)=x^2$, the climb from $(2,4)$ to $(3,9)$ is five units up for one unit across. The line through those points has slope 5. How steep is the curve at $(2,4)$ itself?
+
+Move the second point toward $x=2$. Try it from both sides.
+
+<div class="experiment">
+  <FunctionPlot label="Slope at the fixed point (2, 4)" bind:x
+    domain={[0, 4]} range={[0, 16]} steps={400} points={[[2, 4]]} showValues={false}
+    curves={[
+      { label: "Parabola", fn: square },
+      { label: x === 2 ? "Tangent" : "Secant", fn: line },
+    ]}/>
+  <div class="result" aria-live="polite">
+    <Equation tex={result}/>
+  </div>
+</div>
+
+## Why the slope approaches 4
+
+The line through two distinct points is a *secant*. Its slope is the change in height divided by the change in $x$. Factor the numerator before dividing.
+
+$$
+\begin{aligned}
+\frac{x^2 - 4}{x - 2}
+  &= \frac{(x - 2)(x + 2)}{x - 2} \\[6pt]
+  &= x + 2 \qquad (x \ne 2)
+\end{aligned}
+$$
+
+At $x=1.99$ the slope is $3.99$. At $x=2.01$ it's $4.01$. Each time we halve the distance to 2, we halve the gap between the slope and 4.
+
+At exactly 2 the original fraction is undefined. The slopes on both sides approach 4, so the *tangent* at $(2,4)$ has slope **4**. That's what the derivative $f'(2)$ measures.
+
+<style>
+  :global(main) { max-width: 640px; }
+  .experiment { margin-top: 28px; }
+  .result { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center stretch; min-height: 106px; color: var(--amber); }
+</style>

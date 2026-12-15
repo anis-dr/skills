@@ -41,7 +41,7 @@ export function divs(source: string, file: string): string {
     found.set(no, kind);
     lines[i] = "***";
   }
-  if (fence?.lang === "d2") fail(file, fence.line, "unclosed d2 code fence");
+  if (fence?.lang === "d2" || fence?.lang === "math") fail(file, fence.line, `unclosed ${fence.lang} code fence`);
   if (div !== undefined) fail(file, div.line, `unclosed "::: ${div.kind}"; close it with a line containing only ":::"`);
   return lines.join("\n");
 }

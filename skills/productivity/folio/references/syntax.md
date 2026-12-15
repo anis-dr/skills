@@ -41,6 +41,10 @@ For a fully custom header, omit the Markdown `#` and set frontmatter `title` for
 
 Every other heading gets an `id` made from its text. The table of contents links to the `##` headings only, so `###` headings never appear in it.
 
+## Math
+
+Write `$x_{n+1}$` inline. Put `$$` on lines around a display equation, or use a `math` fence. TeX braces inside math work in both `.md` and `.svx`. Write `\$` for a literal dollar sign. Use code spans or ordinary code fences to show the source. See [writing with math](math.md) for KaTeX notation, calculations and function plots.
+
 ## Tables
 
 GitHub tables render inside `<div class="table-wrap">`, which scrolls sideways when the table is wider than the page. Column alignment from the separator row is kept. A right-aligned column (`--:`) also uses tabular numbers.
@@ -63,7 +67,7 @@ Use the same Markdown in a `.svx` file to add Svelte 5. See [the export example]
 
 House colors are available as CSS variables and as Tailwind utilities such as `bg-card`, `text-muted-foreground`, `border-border` and `text-danger`. Both these colors and `dark:*` follow the system preference and the reader's theme switch. Use `?inline` for local assets imported through Vite, e.g. `url("./sky.webp?inline")` in a component stylesheet. A plain relative image URL in the HTML still needs its original file.
 
-A `.svx` document with a `<script>`, a component, an event handler or a `bind:` directive hydrates the whole page; one without them ships no more script than a `.md` document. In a `.md` document, braces and `$` are always literal text.
+A `.svx` document with a `<script>`, a component, an event handler or a `bind:` directive hydrates the whole page. Static math alone adds no client script. In a `.md` document, braces outside math stay literal.
 
 ## Raw HTML
 

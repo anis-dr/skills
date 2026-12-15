@@ -1,6 +1,6 @@
 ---
 name: folio
-description: "Write and build one self-contained HTML page from Markdown or Markdown with Svelte. Use when the user wants a shareable HTML document, announcement, blog post, essay, interactive explainer, technical deep dive, handoff, runbook, report, or a nicer view of existing Markdown. Supports custom layouts, live examples, diagrams, code, diffs and citations. For a PDF use technical-pdf instead."
+description: "Write and build one self-contained HTML page from Markdown or Markdown with Svelte. Use when the user wants a shareable HTML document, announcement, blog post, essay, interactive explainer, technical deep dive, handoff, runbook, report, or a nicer view of existing Markdown. Supports custom layouts, live examples, math notation, function plots, diagrams, code, diffs and citations. For a PDF use technical-pdf instead."
 ---
 
 # Folio
@@ -29,6 +29,12 @@ Use Markdown (`.md`) for prose, tables, still graphics, [code and diffs](referen
 - When a reader needs to recognize a service or resource, use the [icon catalog](assets/cookbook/icons.html). The [same names](references/diagrams.md#icons-and-logos) work in D2 and Svelte. Keep labels specific. A bucket named “Originals” tells a different story from the Amazon S3 service.
 - Read the title, first paragraph and first visual together. Cut repeated facts, filler metadata, audience labels and narration about the page. Replace "Notice two things" with the observation. Avoid em dashes.
 
+## When math explains the idea
+
+Start with the question the equation answers. Define the symbols, work through a concrete case and explain what the result means. Show why a step is valid when it changes the domain or relies on an assumption. Use `$f(x)=x^2$` in a sentence or `$$` on separate lines around a derivation. Both work in `.md` and `.svx`.
+
+See [writing with math](references/math.md) for notation, worked examples and live equations. When the reader can learn by varying an input, connect `Equation` and `FunctionPlot` to the same value. In the [slope example](assets/cookbook/math.svx), moving a point changes the line and the calculation together.
+
 ## When relationships matter
 
 Default to [D2](references/diagrams.md) for architecture, request paths, dependencies, sequences and state machines, including small interactive ones. Let D2 place the nodes and route the arrows. Avoid hand-positioned grids of boxes. Label each branch with the condition that changes the outcome. Keep the failure path, ownership boundary or dependency the reader needs to reason about. Split a crowded picture by question.
@@ -56,7 +62,7 @@ Bundle scripts and assets in the HTML. Interactive pages can rely on JavaScript.
 
 1. Call the Skill tool with "scratchpad" for a new document. Write `.scratchpad/<slug>/<slug>.md` or `.svx`, keeping imported components, local assets and any cited `.bib` beside it. For an existing document edit the source in place and refresh affected facts, links and states.
 2. Run `bun <skill-dir>/scripts/build.ts .scratchpad/<slug>/<slug>.md` or the corresponding `.svx` command. [The builder](scripts/build.ts) needs Bun and installs its app dependencies on first use. D2 fences also need the D2 CLI with TALA. See the [walkthrough](assets/cookbook/how-to.md) or [build diagnostics](references/troubleshooting.md) as needed. Fix errors at the reported file and line, then rebuild.
-3. Inspect the built HTML headlessly at 1280, 520, 390 and 375 CSS pixels. Confirm the actual viewport width. Check light and dark themes, wrapping, alignment, legible labels and page overflow. Allow local scrolling for a wide table or diagram. Keep the user's screen undisturbed.
+3. Inspect the built HTML headlessly at 1280, 520, 390 and 375 CSS pixels. Confirm the actual viewport width. Check light and dark themes, wrapping, alignment, legible labels and page overflow. Allow local scrolling for a wide table, diagram or equation. Keep the user's screen undisturbed.
 4. For interactive pages, try the main action at both phone widths. Check touch, rapid changes, intermediate states, replay and reset where applicable. Watch for moving controls, clipped digits and obscured data. Confirm the results against the text. Fix and recheck.
 5. For public web posts, also check keyboard operation, focus order and visibility, screen reader labels, contrast and reduced motion. Give essential visual information a text equivalent.
 6. Open the file offline to catch missing dependencies. Recheck claims, links and citations. Give the user the HTML path and keep the editable source beside it. Mention any check you couldn't perform.

@@ -54,6 +54,10 @@ For a fixed listing or a patch, use [code fences and diffs](code.md). Pick a liv
 | The implementation across successive fixes | [ImplementationWalkthrough](../app/src/lib/components/ui/implementation-walkthrough/implementation-walkthrough.svelte) with [the same test for each revision](product.md#build-the-fix-in-steps) |
 | The command the reader tries | [Terminal](../app/src/lib/components/ui/terminal/terminal.svelte) with [predefined local responses](explanations.md#simulate-a-terminal) |
 
+## Explore a function
+
+Write [fixed equations](math.md) in Markdown. Use [Equation](../app/src/lib/components/ui/equation/equation.svelte) when the notation changes with a control. Use [FunctionPlot](../app/src/lib/components/ui/function-plot/function-plot.svelte) for one or more functions on numeric axes. Bind `x` to the value used in the [calculation beside the graph](../assets/cookbook/math.svx).
+
 ## Examine data
 
 - Compare amounts or mark a threshold with [BarChart](../app/src/lib/components/ui/bar-chart/bar-chart.svelte). Use [LineChart](../app/src/lib/components/ui/line-chart/line-chart.svelte) for [values over equally spaced samples](data.md#follow-a-change). If readers need exact values for a handful of rows, use a [Markdown table](syntax.md#tables).

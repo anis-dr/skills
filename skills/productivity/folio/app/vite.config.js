@@ -17,6 +17,7 @@ import { escapeMarkdown } from "./plugins/escape.ts";
 import { fences, islandLangs } from "./plugins/fences.ts";
 import { figures } from "./plugins/figures.ts";
 import { catalog, icon } from "./plugins/icons.ts";
+import { math, mathStyles } from "./plugins/math.ts";
 import { frontmatter, page } from "./plugins/page.ts";
 
 const doc = process.env.FOLIO_DOC ?? "";
@@ -33,7 +34,7 @@ const markdown = mdsvex({
   highlight: false,
   smartypants: false,
   frontmatter: { type: "yaml", marker: "-", parse: frontmatter },
-  remarkPlugins: [blocks, figures, cite, fences, page, escapeMarkdown],
+  remarkPlugins: [blocks, figures, cite, fences, page, math, escapeMarkdown],
 });
 
 // Collect only the document and the components it actually imports (local .svelte/.ts files and $ui/* components)
@@ -120,6 +121,7 @@ export default defineConfig({
         return null;
       },
       load(id) {
+        if (id.endsWith("/katex/dist/katex.min.css")) return mathStyles(id);
         if (id === "\0island-langs") return langsModule();
         if (id.endsWith(".d2")) {
           // Sibling diagrams use the same compiler, icon resolver and target IDs as Markdown fences.
