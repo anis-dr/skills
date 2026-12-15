@@ -127,7 +127,7 @@
   figure.diagram :global([data-part] > .connection ~ text) { fill: var(--ink-2); }
   figure.diagram :global([data-value]) { font-family: var(--sans); font-variant-numeric: tabular-nums; font-weight: 450; }
   figure.diagram :global([data-current] > .shape > :is(rect, ellipse, path)) { fill: var(--blue-bg); stroke: var(--blue); }
-  figure.diagram :global([data-current] > text),
+  figure.diagram :global([data-current] text),
   figure.diagram :global([data-lit] > .connection ~ text) { fill: var(--blue); }
   figure.diagram :global(:is([data-current], [data-lit]) > path.connection) {
     stroke: var(--blue); stroke-width: 3.5 !important;
@@ -137,6 +137,6 @@
   }
   @media (hover: hover) {
     figure.diagram :global([data-part][role=button]:hover) { opacity: 1; }
-    figure.diagram :global([data-part][role=button]:hover > text) { fill: var(--blue); }
+    figure.diagram :global([data-part][role=button]:hover text) { fill: var(--blue); }
   }
 </style>

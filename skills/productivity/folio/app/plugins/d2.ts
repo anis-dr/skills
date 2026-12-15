@@ -134,7 +134,7 @@ const edgeSig = (markup: string) => {
 const EDGE = /^((?:[^(]*\.)?)\((.*) (<->|->|<-|--) (.*)\)\[\d+\]$/;
 export const edgeKey = (from: string, arrow: string, to: string) => (arrow === "<-" ? `${to} -> ${from}` : `${from} ${arrow} ${to}`);
 
-type Part = { token: string; id: string; edge: boolean; classes: string[]; sig: string };
+type Part = { token: string; id: string; edge: boolean; markup: string; classes: string[]; sig: string };
 
 // Every d2 node and edge group in the figure SVG: `<g class="<base64 id>[ <class>...]">`.
 function parts(svg: string): Part[] {
@@ -146,8 +146,78 @@ function parts(svg: string): Part[] {
     const id = entities(raw.toString("utf8"));
     const edge = EDGE.test(id);
     const markup = svg.slice(m.index, groups[i + 1]?.index ?? svg.length);
-    return [{ token, id, edge, classes: (m[2] ?? "").trim().split(" ").filter(Boolean), sig: edge ? edgeSig(markup) : "" }];
+    return [{ token, id, edge, markup, classes: (m[2] ?? "").trim().split(" ").filter(Boolean), sig: edge ? edgeSig(markup) : "" }];
   });
+}
+
+// Measure with D2's actual font and line breaks. In this throwaway drawing only,
+// remove the icon so the box gets its text-only dimensions, and mark the node
+// with a tooltip. Explicit stacked, reversed and outside placements opt out.
+const MEASURE_ICONS = `
+**: {
+  &shape: rectangle
+  &icon: *
+  !&icon.near: top-*; !&icon.near: bottom-*; !&icon.near: outside-*; !&icon.near: center-right
+  !&label.near: top-*; !&label.near: bottom-*; !&label.near: outside-*; !&label.near: center-left
+  icon: null
+  label.near: center-right
+  tooltip: "folio:measure-icon"
+}
+`;
+
+const attr = (tag: string, name: string) => Number(new RegExp(' ' + name + '="([^"]+)"').exec(tag)?.[1]);
+
+function layoutIcons(src: string, draw: (source: string) => string): string {
+  if (!/\bicon\s*:/.test(src)) return draw(src);
+  const measured = draw(src + MEASURE_ICONS);
+  const marker = "<title>folio:measure-icon</title>";
+  if (!measured.includes(marker)) return measured;
+  const nodes = parts(measured).filter(p => !p.edge);
+  const layout = new Map<string, { size: number; gap: number }>();
+  const overrides: string[] = [];
+  for (const { id, token, markup } of nodes) {
+    // D2 also repeats tooltips in an appendix after the last group.
+    if (!markup.includes("</text>" + marker) || nodes.some(n => n.id.startsWith(id + "."))) continue;
+    const rect = /<g class="shape"[^>]*><rect [^>]+>/.exec(markup)?.[0];
+    const label = /<text [^>]+>[\s\S]*?<\/text>/.exec(markup)?.[0];
+    if (!rect || !label) continue;
+    const key = id.replace(/&#34;/g, '"');
+    // Only replay literal D2 paths, including quoted components, as overrides.
+    if (!/^(?:[\p{L}\p{N}_ -]+|"[^"\\$\n]+")(?:\.(?:[\p{L}\p{N}_ -]+|"[^"\\$\n]+"))*$/u.test(key)) continue;
+
+    const font = Number(/font-size:([\d.]+)px/.exec(label)?.[1]);
+    const size = Math.round(font * 1.2);
+    const gap = Math.round(font / 2);
+    // D2 places the right edge of a center-right label 5 units inside the box.
+    // Its SVG x coordinate is the midpoint of the longest line.
+    const labelWidth = 2 * (attr(rect, "x") + attr(rect, "width") - 5 - attr(label, "x"));
+    if (!(labelWidth > 0 && font > 0)) continue;
+    const lines = label.match(/<tspan /g)?.length || 1;
+    const paddingX = font * 0.85;
+    const paddingY = font * 0.6;
+    const width = Math.max(attr(rect, "width"), Math.ceil(labelWidth + size + gap + 2 * paddingX));
+    const height = Math.max(attr(rect, "height"), Math.ceil(font * 1.15 * lines + 2 * paddingY));
+    overrides.push(`${key}: {width: ${width}; height: ${height}; icon.near: center-left; label.near: center-right}`);
+    layout.set(token, { size, gap });
+  }
+
+  // Route edges around the final boxes. Move only the artwork and label inside
+  // each one, keeping D2's node groups, text baselines and live tspans intact.
+  const svg = draw([src, ...overrides].join("\n"));
+  if (!layout.size) return svg;
+  return svg.replace(/(<g class="([^" ]+)[^"]*"><g class="shape"[^>]*><rect [^>]+><\/g>)((?:<image [^>]+>)+)(<text [^>]+>[\s\S]*?<\/text>)/g,
+    (all, box, token, images, label) => {
+      const row = layout.get(token);
+      if (!row) return all;
+      const { size, gap } = row;
+      const x = attr(box, "x") + attr(box, "width") / 2;
+      const y = attr(box, "y") + (attr(box, "height") - size) / 2;
+      const icons = images.replace(/ x="[^"]+" y="[^"]+" width="[^"]+" height="[^"]+"/g,
+        ` x="${x}" y="${y}" width="${size}" height="${size}"`);
+      const text = label.replace("text-anchor:middle", "text-anchor:start").replace(/ x="[^"]+"/g, ` x="${x + size + gap}"`);
+      // Half the actual content width, even when a live value changes font or length.
+      return box + `<g style="transform-box:fill-box;transform:translateX(-50%)">${icons}${text}</g>`;
+    });
 }
 
 // d2 writes each legend symbol as <g transform="translate(..) scale(..)"><g class="<b64 id>[ class]">…</g></g>, then
@@ -204,7 +274,7 @@ export function d2(src: string, file: string, line: number, id: string, pad = 24
   if (md >= 0) fail(file, line + 1 + md, "d2 uses a |md label; use plain string labels with \\n");
   const vars = legendVars(src, file, line);
   const figureSrc = vars === undefined ? src : src.slice(0, vars[0]) + blank(src.slice(vars[0], vars[1])) + src.slice(vars[1]);
-  const raw = render(figureSrc, file, line, pad);
+  const raw = layoutIcons(figureSrc, source => render(source, file, line, pad));
   const figure = parts(raw);
   const ids = new Map<string, string[]>();
   const add = (key: string, token: string) => ids.set(key, [...(ids.get(key) ?? []), token]);

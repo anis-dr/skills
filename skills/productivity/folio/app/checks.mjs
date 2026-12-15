@@ -1,7 +1,8 @@
 // Run from the skill folder with node app/checks.mjs [--rebuild].
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { chromium } from "playwright-core";
@@ -29,6 +30,84 @@ const geometry = el => el.evaluate(node => {
 });
 const center = el => el.evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
 const text = el => el.innerText().then(s => s.trim());
+
+// Use the same nodes in a fence and an imported diagram. The Worker dimensions
+// from export-path.d2 leave too little room when an icon is added.
+async function checkIconLayout(browser) {
+  const dir = mkdtempSync(resolve(tmpdir(), "folio-icons-"));
+  const diagram = String.raw`direction: down
+hosting: "Vercel" {class: provider; icon: tech:vercel; icon.near: center-left; label.near: center-right}
+queue: "Queue" {class: part; width: 156; height: 54; icon: aws:sqs}
+worker: "Worker\nEncode 96 ms" {class: part; width: 156; height: 76; icon: lucide:server; icon.near: center-left; label.near: center-right}
+bucket: "Originals" {shape: image; icon: aws:s3-bucket; width: 60; height: 60; label.near: outside-bottom-center}
+small: "Index" {class: part; icon: lucide:search; label.near: center-center; style.font-size: 16}
+archive: "Archive" {icon: lucide:archive; icon.near: top-center; label.near: bottom-center}
+hosting -> queue -> worker -> small -> archive -> bucket`;
+  try {
+    writeFileSync(resolve(dir, "jobs.d2"), diagram);
+    writeFileSync(resolve(dir, "jobs.svx"), `<script>
+  import diagram from "./jobs.d2";
+  import { D2Diagram } from "$ui/d2-diagram";
+  let done = $state(false);
+</script>
+
+# Jobs
+
+\`\`\`d2
+${diagram}
+\`\`\`
+
+<D2Diagram {diagram} label="Jobs" selectable={{worker: "Finish job"}} onselect={() => done = true}
+  values={{ worker: done ? "Done" : "Encode 96 ms" }} />`);
+    execFileSync("bun", ["scripts/build.ts", resolve(dir, "jobs.svx")], { cwd: root });
+    for (const width of [375, 390, 520, 1280]) {
+      const p = await browser.newPage({ viewport: { width, height: 844 }, hasTouch: width < 600,
+        colorScheme: width === 375 || width === 520 ? "dark" : "light", offline: true });
+      try {
+        await p.goto(pathToFileURL(resolve(dir, "jobs.html")).href);
+        await p.evaluate(() => document.fonts.ready);
+        const figures = p.locator("figure.diagram");
+        assert.equal(await figures.count(), 2);
+        async function checkRows(figure) {
+          const boxes = await figure.locator("g.part, g.provider").evaluateAll(groups => groups.map(group => {
+            const rect = group.querySelector("rect");
+            const box = rect.getBoundingClientRect();
+            const scale = box.width / rect.getBBox().width;
+            const icon = [...group.querySelectorAll("image")].find(i => getComputedStyle(i).display !== "none").getBoundingClientRect();
+            const text = group.querySelector("text");
+            const label = text.getBoundingClientRect();
+            const font = parseFloat(getComputedStyle(text).fontSize);
+            return { font, size: icon.width / scale, gap: (label.left - icon.right) / scale, height: rect.getBBox().height,
+              left: (icon.left - box.left) / scale, right: (box.right - label.right) / scale };
+          }));
+          assert.equal(boxes.length, 4);
+          for (const { font, size, gap, left, right } of boxes) {
+            assert(Math.abs(size - font * 1.2) < 0.6, "Icon size " + size);
+            assert(Math.abs(gap - font / 2) < 2, "Icon and label gap " + gap);
+            assert(left > 10 && Math.abs(left - right) < 1, "Unbalanced margins " + [left, right]);
+          }
+          assert.equal(boxes[0].height, 71);
+          assert.equal(boxes[1].height, 54);
+          assert(await figure.locator("g.shape > image").evaluate(i =>
+            i.getBBox().width === 60 && i.getBoundingClientRect().bottom < i.parentElement.nextElementSibling.getBoundingClientRect().top));
+          assert(await figure.getByText("Archive", { exact: true }).evaluate(label =>
+            label.previousElementSibling.getBoundingClientRect().bottom < label.getBoundingClientRect().top));
+        }
+        for (const figure of await figures.all()) await checkRows(figure);
+        const worker = button(p, "Finish job");
+        const before = await geometry(worker.locator("rect"));
+        await activate(worker.locator("image"));
+        assert.equal(await worker.locator("[data-value]").textContent(), "Done");
+        await checkRows(slot(p, "d2-diagram"));
+        assert.deepEqual((await geometry(worker.locator("rect"))).slice(2, 4), before.slice(2, 4));
+      } finally {
+        await p.close();
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 async function data(p) {
   const scenario = slot(p, "scenario-calculator");
@@ -286,6 +365,7 @@ async function check(browser, file, width, colorScheme, javaScriptEnabled) {
 const browser = await chromium.launch({ executablePath });
 const errors = [];
 try {
+  if (process.argv.includes("--rebuild")) await checkIconLayout(browser);
   for (const file of sources) {
     const results = await Promise.allSettled([
       ...(/\/(?:explanations|publish)\.svx$/.test(file) ? [check(browser, file, 320, "dark", true)] : []),
