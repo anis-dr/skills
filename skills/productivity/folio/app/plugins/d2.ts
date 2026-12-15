@@ -152,32 +152,61 @@ function parts(svg: string): Part[] {
 
 // Measure with D2's actual font and line breaks. In this throwaway drawing only,
 // remove the icon so the box gets its text-only dimensions, and mark the node
-// with a tooltip. Explicit stacked, reversed and outside placements opt out.
-const MEASURE_ICONS = `
+// with a tooltip. Let D2 resolve nested paths and placement rules itself.
+type Placement = "row" | "above" | "below";
+const measure = (placement: Placement, filter: string) => `
 **: {
   &shape: rectangle
   &icon: *
-  !&icon.near: top-*; !&icon.near: bottom-*; !&icon.near: outside-*; !&icon.near: center-right
-  !&label.near: top-*; !&label.near: bottom-*; !&label.near: outside-*; !&label.near: center-left
+  !&icon.near: outside-*; !&label.near: outside-*
+  ${filter}
   icon: null
   label.near: center-right
-  tooltip: "folio:measure-icon"
+  tooltip: "folio:measure-${placement}"
 }
 `;
+const MEASURE_ICONS = [
+  measure("row", `!&icon.near: top-*; !&icon.near: bottom-*; !&icon.near: center-right
+  !&label.near: top-*; !&label.near: bottom-*; !&label.near: center-left`),
+  measure("above", "&label.near: top-center; !&icon.near: *-left; !&icon.near: *-right"),
+  measure("below", "&label.near: bottom-center; !&icon.near: *-left; !&icon.near: *-right"),
+  measure("above", "&icon.near: bottom-center; !&label.near: *-left; !&label.near: *-right"),
+  measure("below", "&icon.near: top-center; !&label.near: *-left; !&label.near: *-right"),
+].join("");
 
 const attr = (tag: string, name: string) => Number(new RegExp(' ' + name + '="([^"]+)"').exec(tag)?.[1]);
+const lineOffsets = (label: string) => [...label.matchAll(/ dy="([\d.]+)"/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+
+// Anchor the nearest line to the icon. SVG y belongs to the first line, even
+// when it is the last line that needs to sit just above the artwork.
+function caption(label: string, edge: number, above: boolean) {
+  const y = above ? edge - lineOffsets(label) : edge;
+  return label.replace(/ y="[^"]+"/, ` y="${y}" dominant-baseline="${above ? "text-after-edge" : "text-before-edge"}"`);
+}
+
+function imageCaptions(svg: string) {
+  // Standalone images keep their size and position, including any theme variants.
+  return svg.replace(/(<g class="shape"[^>]*>(?:<image [^>]+>)+<\/g>)(<text [^>]+>[\s\S]*?<\/text>)/g, (all, image, label) => {
+    const top = attr(image, "y");
+    const bottom = top + attr(image, "height");
+    const y = attr(label, "y");
+    if (y >= top && y <= bottom) return all;
+    if (Math.abs(attr(label, "x") - attr(image, "x") - attr(image, "width") / 2) > 1) return all;
+    return image + caption(label, y < top ? top - 2 : bottom + 2, y < top);
+  });
+}
 
 function layoutIcons(src: string, draw: (source: string) => string): string {
   if (!/\bicon\s*:/.test(src)) return draw(src);
   const measured = draw(src + MEASURE_ICONS);
-  const marker = "<title>folio:measure-icon</title>";
-  if (!measured.includes(marker)) return measured;
+  if (!measured.includes("<title>folio:measure-")) return imageCaptions(measured);
   const nodes = parts(measured).filter(p => !p.edge);
-  const layout = new Map<string, { size: number; gap: number }>();
+  const layout = new Map<string, { placement: Placement; size: number; gap: number; labelHeight: number }>();
   const overrides: string[] = [];
   for (const { id, token, markup } of nodes) {
     // D2 also repeats tooltips in an appendix after the last group.
-    if (!markup.includes("</text>" + marker) || nodes.some(n => n.id.startsWith(id + "."))) continue;
+    const placement = /<\/text><title>folio:measure-(row|above|below)<\/title>/.exec(markup)?.[1] as Placement | undefined;
+    if (!placement || nodes.some(n => n.id.startsWith(id + "."))) continue;
     const rect = /<g class="shape"[^>]*><rect [^>]+>/.exec(markup)?.[0];
     const label = /<text [^>]+>[\s\S]*?<\/text>/.exec(markup)?.[0];
     if (!rect || !label) continue;
@@ -186,34 +215,44 @@ function layoutIcons(src: string, draw: (source: string) => string): string {
     if (!/^(?:[\p{L}\p{N}_ -]+|"[^"\\$\n]+")(?:\.(?:[\p{L}\p{N}_ -]+|"[^"\\$\n]+"))*$/u.test(key)) continue;
 
     const font = Number(/font-size:([\d.]+)px/.exec(label)?.[1]);
-    const size = Math.round(font * 1.2);
-    const gap = Math.round(font / 2);
+    const row = placement === "row";
+    const size = Math.round(font * (row ? 1.2 : 1.6));
+    const gap = Math.round(font * (row ? 0.5 : 0.4));
     // D2 places the right edge of a center-right label 5 units inside the box.
     // Its SVG x coordinate is the midpoint of the longest line.
     const labelWidth = 2 * (attr(rect, "x") + attr(rect, "width") - 5 - attr(label, "x"));
     if (!(labelWidth > 0 && font > 0)) continue;
-    const lines = label.match(/<tspan /g)?.length || 1;
+    const labelHeight = font * 1.25 + lineOffsets(label);
     const paddingX = font * 0.85;
     const paddingY = font * 0.6;
-    const width = Math.max(attr(rect, "width"), Math.ceil(labelWidth + size + gap + 2 * paddingX));
-    const height = Math.max(attr(rect, "height"), Math.ceil(font * 1.15 * lines + 2 * paddingY));
-    overrides.push(`${key}: {width: ${width}; height: ${height}; icon.near: center-left; label.near: center-right}`);
-    layout.set(token, { size, gap });
+    const contentWidth = row ? labelWidth + size + gap : Math.max(labelWidth, size);
+    const contentHeight = row ? Math.max(labelHeight, size) : labelHeight + size + gap;
+    // Horizontal rows keep their reserved space. Stacks fit the pair on both
+    // axes, even when the source reserved a larger box for D2's original icon.
+    const width = Math.max(row ? attr(rect, "width") : 0, Math.ceil(contentWidth + 2 * paddingX));
+    const height = Math.max(row ? attr(rect, "height") : 0, Math.ceil(contentHeight + 2 * paddingY));
+    const near = row ? "; icon.near: center-left; label.near: center-right" : "";
+    overrides.push(`${key}: {width: ${width}; height: ${height}${near}}`);
+    layout.set(token, { placement, size, gap, labelHeight });
   }
 
   // Route edges around the final boxes. Move only the artwork and label inside
-  // each one, keeping D2's node groups, text baselines and live tspans intact.
-  const svg = draw([src, ...overrides].join("\n"));
+  // each one, keeping D2's node groups and live tspans intact.
+  const svg = imageCaptions(draw([src, ...overrides].join("\n")));
   if (!layout.size) return svg;
   return svg.replace(/(<g class="([^" ]+)[^"]*"><g class="shape"[^>]*><rect [^>]+><\/g>)((?:<image [^>]+>)+)(<text [^>]+>[\s\S]*?<\/text>)/g,
     (all, box, token, images, label) => {
-      const row = layout.get(token);
-      if (!row) return all;
-      const { size, gap } = row;
-      const x = attr(box, "x") + attr(box, "width") / 2;
-      const y = attr(box, "y") + (attr(box, "height") - size) / 2;
+      const item = layout.get(token);
+      if (!item) return all;
+      const { placement, size, gap, labelHeight } = item;
+      const row = placement === "row";
+      const above = placement === "above";
+      const x = attr(box, "x") + (attr(box, "width") - (row ? 0 : size)) / 2;
+      const offset = row ? 0 : (above ? 1 : -1) * (labelHeight + gap) / 2;
+      const y = attr(box, "y") + (attr(box, "height") - size) / 2 + offset;
       const icons = images.replace(/ x="[^"]+" y="[^"]+" width="[^"]+" height="[^"]+"/g,
         ` x="${x}" y="${y}" width="${size}" height="${size}"`);
+      if (!row) return box + icons + caption(label, above ? y - gap : y + size + gap, above);
       const text = label.replace("text-anchor:middle", "text-anchor:start").replace(/ x="[^"]+"/g, ` x="${x + size + gap}"`);
       // Half the actual content width, even when a live value changes font or length.
       return box + `<g style="transform-box:fill-box;transform:translateX(-50%)">${icons}${text}</g>`;

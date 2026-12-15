@@ -37,12 +37,15 @@ async function checkIconLayout(browser) {
   const dir = mkdtempSync(resolve(tmpdir(), "folio-icons-"));
   const diagram = String.raw`direction: down
 hosting: "Vercel" {class: provider; icon: tech:vercel; icon.near: center-left; label.near: center-right}
-queue: "Queue" {class: part; width: 156; height: 54; icon: aws:sqs}
+queue: "Inbox" {class: part; width: 156; height: 54; icon: aws:sqs}
 worker: "Worker\nEncode 96 ms" {class: part; width: 156; height: 76; icon: lucide:server; icon.near: center-left; label.near: center-right}
 bucket: "Originals" {shape: image; icon: aws:s3-bucket; width: 60; height: 60; label.near: outside-bottom-center}
 small: "Index" {class: part; icon: lucide:search; label.near: center-center; style.font-size: 16}
-archive: "Archive" {icon: lucide:archive; icon.near: top-center; label.near: bottom-center}
-hosting -> queue -> worker -> small -> archive -> bucket`;
+archive: "Archive" {icon: lucide:archive; icon.near: top-center; label.near: bottom-center; height: 140; style.font-size: 20}
+stack: "Queue" {icon: aws:sqs; icon.near: bottom-center; label.near: top-center; width: 156; height: 140; style.font-size: 20}
+batch: "Batch\n12 jobs" {icon: aws:sqs; icon.near: bottom-center; label.near: top-center; height: 64; style.font-size: 20}
+input: "Source\nfiles" {shape: image; icon: lucide:files; width: 60; height: 60; label.near: outside-top-center}
+input -> hosting -> queue -> worker -> small -> archive -> stack -> batch -> bucket`;
   try {
     writeFileSync(resolve(dir, "jobs.d2"), diagram);
     writeFileSync(resolve(dir, "jobs.svx"), `<script>
@@ -58,7 +61,7 @@ ${diagram}
 \`\`\`
 
 <D2Diagram {diagram} label="Jobs" selectable={{worker: "Finish job"}} onselect={() => done = true}
-  values={{ worker: done ? "Done" : "Encode 96 ms" }} />`);
+  values={{ worker: done ? "Done" : "Encode 96 ms", batch: done ? "0 jobs" : "12 jobs" }} />`);
     execFileSync("bun", ["scripts/build.ts", resolve(dir, "jobs.svx")], { cwd: root });
     for (const width of [375, 390, 520, 1280]) {
       const p = await browser.newPage({ viewport: { width, height: 844 }, hasTouch: width < 600,
@@ -68,7 +71,7 @@ ${diagram}
         await p.evaluate(() => document.fonts.ready);
         const figures = p.locator("figure.diagram");
         assert.equal(await figures.count(), 2);
-        async function checkRows(figure) {
+        async function checkNodes(figure) {
           const boxes = await figure.locator("g.part, g.provider").evaluateAll(groups => groups.map(group => {
             const rect = group.querySelector("rect");
             const box = rect.getBoundingClientRect();
@@ -88,17 +91,41 @@ ${diagram}
           }
           assert.equal(boxes[0].height, 71);
           assert.equal(boxes[1].height, 54);
-          assert(await figure.locator("g.shape > image").evaluate(i =>
-            i.getBBox().width === 60 && i.getBoundingClientRect().bottom < i.parentElement.nextElementSibling.getBoundingClientRect().top));
-          assert(await figure.getByText("Archive", { exact: true }).evaluate(label =>
-            label.previousElementSibling.getBoundingClientRect().bottom < label.getBoundingClientRect().top));
+          const stacks = [
+            ["Archive", false, false], ["Queue", true, false], ["Batch", true, false],
+            ["Source", true, true], ["Originals", false, true],
+          ];
+          for (const [name, above, standalone] of stacks) {
+            const { gap, paddingX, paddingY, size } = await figure.getByText(name, { exact: true }).evaluate((el, above) => {
+              const text = el.closest("text");
+              const label = text.getBoundingClientRect();
+              const image = text.parentElement.querySelector("image");
+              const icon = image.getBoundingClientRect();
+              const scale = icon.width / image.getBBox().width;
+              const box = text.parentElement.querySelector("rect")?.getBoundingClientRect();
+              return {
+                size: image.getBBox().width,
+                gap: (above ? icon.top - label.bottom : label.top - icon.bottom) / scale,
+                paddingX: box && (box.width - Math.max(icon.width, label.width)) / scale / 2,
+                paddingY: box && [Math.min(icon.top, label.top) - box.top, box.bottom - Math.max(icon.bottom, label.bottom)].map(n => n / scale),
+              };
+            }, above);
+            assert.equal(size, standalone ? 60 : 32);
+            assert(Math.abs(gap - (standalone ? 2 : 8)) < 1.5, name + " caption gap " + gap);
+            if (!standalone) {
+              // A shorter live value keeps the space reserved for the original line.
+              if (name === "Batch") assert(paddingX > 10, "Batch label clipped");
+              else assert(Math.abs(paddingX - 17) < 3, name + " horizontal padding " + paddingX);
+              assert(paddingY.every(pad => Math.abs(pad - 12) < 2), name + " vertical padding " + paddingY);
+            }
+          }
         }
-        for (const figure of await figures.all()) await checkRows(figure);
+        for (const figure of await figures.all()) await checkNodes(figure);
         const worker = button(p, "Finish job");
         const before = await geometry(worker.locator("rect"));
         await activate(worker.locator("image"));
         assert.equal(await worker.locator("[data-value]").textContent(), "Done");
-        await checkRows(slot(p, "d2-diagram"));
+        await checkNodes(slot(p, "d2-diagram"));
         assert.deepEqual((await geometry(worker.locator("rect"))).slice(2, 4), before.slice(2, 4));
       } finally {
         await p.close();
