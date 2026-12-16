@@ -15,6 +15,8 @@
         "@sveltejs/vite-plugin-svelte": "^7.3.1",
         "@tailwindcss/vite": "^4.3.5",
         "@thesvg/icons": "4.1.3",
+        "@ui-sdk/core": "0.1.0-beta.25",
+        "@ui-sdk/svelte": "0.1.0-beta.25",
         "bits-ui": "^2.24.0",
         "clsx": "^2.1.1",
         "katex": "^0.19.1",
@@ -177,6 +179,10 @@
     "@types/mdast": ["@types/mdast@4.0.4", "", { "dependencies": { "@types/unist": "*" } }, "sha512-kGaNbPh1k7AFzgpud/gMdvIm5xuECykRR+JnWKQno9TAXVa6WIVCGTPvYGekIDL4uwCZQSYbUxNBSb1aUo79oA=="],
 
     "@types/unist": ["@types/unist@2.0.11", "", {}, "sha512-CmBKiL6NNo/OqgmMn95Fk9Whlp2mtvIv+KNpQKN2F4SjvrEesubTRWGYSg+BnWZOnlCaSTU1sMpsBOzgbYhnsA=="],
+
+    "@ui-sdk/core": ["@ui-sdk/core@0.1.0-beta.25", "", {}, "sha512-hKF2mFYdD+nzW8j6M38wXeLPWz/EP1D3DsoXN0XEjnRxTXNgTJvoAiL+MOl7xoqMPqMGQAeKx2shNeRB0xh7yg=="],
+
+    "@ui-sdk/svelte": ["@ui-sdk/svelte@0.1.0-beta.25", "", { "peerDependencies": { "@ui-sdk/core": "^0.1.0-beta.25", "svelte": ">=5.33" } }, "sha512-fqzDbWSZOjIqOz/bEMKee1BI2Ocsa/7/QTmBOdTYgg6EYjtgHvrrqeSBr6abRxOCLTfpk6DLM+X2BE5vGTqBmg=="],
 
     "@ungap/structured-clone": ["@ungap/structured-clone@1.4.0", "", {}, "sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ=="],
 
