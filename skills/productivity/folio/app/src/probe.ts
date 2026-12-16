@@ -6,7 +6,7 @@ const agent = createAgent();
 const patterns: Record<string, Pattern> = {
   checkbox: "checkbox", switch: "switch", slider: "slider", accordion: "accordion",
   tabs: "tabs", "radio-group": "radio-group", "segmented-control": "radio-group",
-  tree: "tree", "combobox-input": "combobox",
+  toolbar: "toolbar", tree: "tree", "combobox-input": "combobox",
 };
 
 Object.assign(window, {
@@ -22,7 +22,9 @@ Object.assign(window, {
       await settle();
       for (const [slot, pattern] of Object.entries(patterns)) {
         for (const el of document.querySelectorAll<HTMLElement>(`[data-slot="${slot}"]`)) {
-          if (!el.getClientRects().length || el.closest("[inert], [hidden], [data-disabled]")) continue;
+          if (!el.checkVisibility({ visibilityProperty: true }) || el.closest("[inert], [hidden], [data-disabled]")) continue;
+          // A toolbar owns the tab stop and moves focus without changing the selected radio.
+          if (pattern === "radio-group" && el.closest('[role="toolbar"]')) continue;
           await checkPattern(el, pattern);
           count++;
         }

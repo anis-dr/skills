@@ -1,0 +1,36 @@
+name: Folio
+
+on:
+  pull_request:
+    paths:
+      - "skills/productivity/folio/**"
+      - ".github/workflows/folio.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: skills/productivity/folio
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Rebuild examples that do not require TALA
+        shell: bash
+        run: |
+          for page in assets/{cookbook,showcase}/*.{md,svx}; do
+            case "$page" in
+              */explanations.svx|*/icons.svx|*/publish.svx) continue ;;
+            esac
+            bun scripts/build.ts "$page"
+          done
+      - name: Check all offline pages and exercise UI SDK controls
+        run: node app/checks.mjs

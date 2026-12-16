@@ -14,7 +14,7 @@ export async function checkProbe(browser, source, exercise) {
   try {
     const build = fileURLToPath(new URL("../scripts/build.ts", import.meta.url));
     execFileSync("bun", [build, source, "--probe", dir], { stdio: "inherit" });
-    await page.goto(pathToFileURL(join(dir, basename(source, ".svx") + ".html")).href);
+    await page.goto(pathToFileURL(join(dir, basename(source).replace(/\.svx$/i, ".probe.html"))).href);
     await page.waitForFunction(() => !!window.__folioProbe);
     const agent = {
       snapshot: () => page.evaluate(() => window.__folioProbe.snapshot()),
@@ -24,7 +24,8 @@ export async function checkProbe(browser, source, exercise) {
     console.log("UI SDK found", entries.length, "components in", basename(source));
     await exercise?.(page, agent);
     const count = await page.evaluate(() => window.__folioProbe.check());
-    console.log("Checked", count, "accessibility patterns");
+    if (count) console.log("Checked", count, "accessibility patterns");
+    else console.log("No visible controls matched the automatic accessibility checks.");
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

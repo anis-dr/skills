@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
+export async function probe(p, agent) {
+  const frame = p.getByRole("slider", { name: "Frame the cable car" });
+  const crop = await frame.getAttribute("aria-valuetext");
+  await agent.act("Frame the cable car", "setZoom", 2);
+  assert.notEqual(await frame.getAttribute("aria-valuetext"), crop);
+  await agent.act("Resize the photo", "setLayout", [65, 35]);
+  assert.equal(await p.locator("canvas").getAttribute("height"), "280");
+  await agent.act("Paper color", "setValue", "#16435a");
+  assert.equal(await p.getByRole("textbox", { name: "Paper color" }).inputValue(), "#16435a");
+}
+
 export default async function checkStudio(p) {
   const touch = await p.evaluate(() => navigator.maxTouchPoints > 0);
   const activate = el => touch ? el.tap() : el.click();
@@ -36,6 +47,17 @@ export default async function checkStudio(p) {
     }
   }
 
+  async function checkProportions() {
+    const error = await strip.evaluate(canvas => {
+      const { width, height } = canvas.getBoundingClientRect();
+      return Math.abs(width * canvas.height / canvas.width - height);
+    });
+    assert(error < 2, "The greeting strip is stretched in the preview");
+    const photo = await selection.boundingBox();
+    const greeting = await strip.boundingBox();
+    assert(Math.abs(photo.width - greeting.width) < 2, "Preview panels have different widths");
+  }
+  await checkProportions();
   const original = await crop();
   const initialZoom = await zoom.inputValue();
   await drag(selection, 28, 0);
@@ -49,6 +71,7 @@ export default async function checkStudio(p) {
   await divider.press("Shift+ArrowDown");
   assert.equal(await divider.getAttribute("aria-valuenow"), "65");
   assert.equal(await strip.getAttribute("height"), "280");
+  await checkProportions();
   assert.deepEqual(await strip.evaluate(el => [...el.getContext("2d").getImageData(0, 0, 1, 1).data]),
     [250, 233, 200, 255], "Resizing erased the greeting strip");
 

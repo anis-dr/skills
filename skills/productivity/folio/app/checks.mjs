@@ -4,8 +4,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { resolve } from "node:path";
-import studio from "../assets/cookbook/studio.check.mjs";
+import { basename, resolve } from "node:path";
+import studio, { probe as probeStudio } from "../assets/cookbook/studio.check.mjs";
 import traces, { probe as probeTrace } from "../assets/cookbook/traces.check.mjs";
 import { checkControls } from "./tests/controls.mjs";
 import { checkProbe } from "./probe.mjs";
@@ -368,6 +368,13 @@ async function publish(p) {
   assert.equal(await machine.locator(".events button:enabled").count(), 0);
 }
 
+async function checkStackedGallery(p) {
+  const rows = await slot(p, "carousel-item").evaluateAll(items =>
+    items.map(item => Math.round(item.getBoundingClientRect().top)));
+  assert.equal(rows.length, 3);
+  assert(rows[0] < rows[1] && rows[1] < rows[2], "Gallery slides should stack in reading order");
+}
+
 async function storytelling(p) {
   const compare = slot(p, "before-after");
   await center(compare);
@@ -389,6 +396,9 @@ async function storytelling(p) {
   await dialog.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   assert(await button(gallery, "Enlarge image").evaluate(el => el === document.activeElement));
+  await p.emulateMedia({ media: "print" });
+  await checkStackedGallery(p);
+  await p.emulateMedia({ media: "screen" });
   const device = slot(p, "device-preview");
   await center(device);
   const picker = device.locator(".picker");
@@ -402,6 +412,19 @@ async function storytelling(p) {
 
 const interactions = {
   data, explanations, publish, storytelling, studio, traces,
+  async icons(p) {
+    const sets = p.getByRole("combobox", { name: "Icon set" });
+    for (const name of ["Lucide", "All sets"]) {
+      await activate(sets);
+      await activate(p.getByRole("option", { name, exact: true }));
+      assert.equal(await text(sets), name);
+    }
+  },
+  async "night-swim"(p) {
+    const mix = p.getByRole("slider", { name: "Underwater mix" });
+    await mix.press("ArrowRight");
+    assert.equal(await mix.getAttribute("aria-valuetext"), "31% underwater, 69% poolside");
+  },
   async math(p) {
     const plot = slot(p, "function-plot");
     const slider = plot.getByRole("slider");
@@ -428,6 +451,13 @@ const interactions = {
     assert.deepEqual(await geometry(slider), initial, "The plot moved while inspecting it");
   },
   async cookbook(p) {
+    const tools = p.getByRole("toolbar", { name: "Poster tools" });
+    const ink = name => tools.getByRole("radio", { name });
+    await ink("Cobalt").press("ArrowRight");
+    assert(await ink("Pine").evaluate(el => el === document.activeElement));
+    assert(await ink("Cobalt").isChecked());
+    await ink("Pine").press("Space");
+    assert(await ink("Pine").isChecked());
     const input = p.getByLabel("Seconds since dispatch");
     await input.fill("4");
     assert.equal(await input.inputValue(), "4");
@@ -442,6 +472,10 @@ const interactions = {
     assert.equal(await text(p.locator(".metrics b").nth(1)), "24");
     await activate(p.getByRole("tab", { name: "Full jitter" }));
     assert.equal(await text(p.locator(".metrics b").nth(2)), "60");
+    const settings = p.locator("summary").filter({ hasText: "Settings" });
+    await activate(settings);
+    await p.getByRole("slider", { name: "Clients" }).press("ArrowRight");
+    assert.match(await text(settings), /22 clients/);
     await activate(button(p, "Reset simulation"));
     assert.equal(await text(p.locator(".metrics b").nth(1)), "24");
   },
@@ -466,8 +500,8 @@ const interactions = {
 };
 
 async function check(browser, file, width, colorScheme, javaScriptEnabled) {
-  const url = pathToFileURL(resolve(root, file.replace(/\.(md|svx)$/, ".html"))).href;
-  const name = file.split("/").pop().split(".")[0];
+  const url = pathToFileURL(resolve(root, file.replace(/\.(md|svx)$/i, ".html"))).href;
+  const name = basename(file).replace(/\.(md|svx)$/i, "");
   const p = await browser.newPage({
     viewport: { width, height: 844 }, colorScheme, javaScriptEnabled, offline: true,
     hasTouch: width < 600, isMobile: width < 600, reducedMotion: "reduce",
@@ -481,6 +515,7 @@ async function check(browser, file, width, colorScheme, javaScriptEnabled) {
   try {
     await p.goto(url);
     await p.evaluate(() => document.fonts.ready);
+    if (!documentMode && !javaScriptEnabled && name === "storytelling") await checkStackedGallery(p);
     if (!documentMode && mathExample(file)) {
       assert(await p.locator(".katex math").count() >= 5);
       assert(await p.evaluate(() => [...document.fonts].some(face => face.family === "KaTeX_Main" && face.status === "loaded")));
@@ -543,10 +578,14 @@ try {
   }
   if (!mathOnly) {
     if (documentMode) {
-      if (sources[0].endsWith(".svx")) await checkProbe(browser, sources[0], custom?.probe);
+      if (/\.svx$/i.test(sources[0])) await checkProbe(browser, sources[0], custom?.probe);
     } else {
       await checkProbe(browser, resolve(root, "app/tests/controls.svx"), checkControls);
       await checkProbe(browser, resolve(root, "assets/cookbook/traces.svx"), probeTrace);
+      await checkProbe(browser, resolve(root, "assets/cookbook/studio.svx"), probeStudio);
+      // Embedded radio buttons use toolbar navigation. Closed settings hide their sliders.
+      await checkProbe(browser, resolve(root, "assets/cookbook/cookbook.svx"));
+      await checkProbe(browser, resolve(root, "assets/showcase/recovery.svx"));
     }
   }
   for (const file of sources) {

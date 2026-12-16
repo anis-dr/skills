@@ -28,13 +28,13 @@ export default async function traces(p) {
   const note = p.getByRole("textbox", { name: "Note" });
   await activate(note);
   await note.pressSequentially("@ph");
-  await p.getByRole("option", { name: "Photo" }).waitFor();
+  await p.getByRole("option", { name: "Photo", exact: true }).waitFor();
   await note.press("Enter");
   await p.getByText("Files mentioned · Photo").waitFor();
   await note.press("ControlOrMeta+a");
   await note.press("Backspace");
   await p.getByText("Files mentioned · None").waitFor();
-  const file = p.getByRole("option", { name: /Photo/ });
+  const file = p.getByRole("listbox", { name: "Download order" }).getByRole("option", { name: /Photo/ });
   for (const key of ["Space", "End", "Escape"]) await file.press(key);
   assert.equal(await text(p.locator("output").last()), "Two files ready in 600 ms");
   for (const key of ["Space", "End", "Space"]) await file.press(key);

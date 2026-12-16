@@ -17,6 +17,7 @@
   import { Toggle } from "$ui/toggle";
 
   let count = $state(2);
+  let side = $state("front");
   let ink = $state("black");
   let layers = $state<string[]>([]);
   let preview = $state(false);
@@ -46,7 +47,7 @@
       <Select.Item value="blue" label="Blue">Blue</Select.Item>
     </Select.Content>
   </Select.Root>
-  <Tabs.Root value="front">
+  <Tabs.Root bind:value={side}>
     <Tabs.List aria-label="Side">
       <Tabs.Trigger value="front">Front</Tabs.Trigger>
       <Tabs.Trigger value="back">Back</Tabs.Trigger>

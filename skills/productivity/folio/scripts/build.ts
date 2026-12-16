@@ -1,5 +1,5 @@
 // Build one self-contained HTML page from a Markdown (.md) or mdsvex (.svx) document.
-// Usage: bun build.ts <path/to/doc.md|.svx>   (writes <path/to/doc>.html beside it)
+// Usage: bun build.ts <path/to/doc.md|.svx> [--verify [checks.mjs]]   (writes <path/to/doc>.html beside it)
 //
 // The document is the one page of the SvelteKit app in ../app: one `vite build` prerenders it, inlines CSS and any
 // script into one HTML file, and this script moves that file beside the document and removes everything else. The
@@ -69,7 +69,9 @@ rmSync(out, { recursive: true, force: true });
 process.chdir(cwd);
 if (error !== undefined) fail(error);
 
-const target = join(probe ? process.argv[4]! : dirname(input), `${basename(input).replace(/\.(md|svx)$/i, "")}.html`);
+// Never overwrite the reader's file with an instrumented build.
+const stem = basename(input).replace(/\.(md|svx)$/i, "");
+const target = probe ? join(process.argv[4]!, stem + ".probe.html") : join(dirname(input), stem + ".html");
 if (credits.size) {
   const { iconCredits } = await import("../app/plugins/icons.ts");
   page = page.replace("</body>", () => iconCredits(credits) + "\n</body>");
