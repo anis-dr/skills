@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolve } from "node:path";
+import studio from "../assets/cookbook/studio.check.mjs";
 import traces, { probe as probeTrace } from "../assets/cookbook/traces.check.mjs";
 import { checkControls } from "./tests/controls.mjs";
 import { checkProbe } from "./probe.mjs";
@@ -400,7 +401,7 @@ async function storytelling(p) {
 }
 
 const interactions = {
-  data, explanations, publish, storytelling, traces,
+  data, explanations, publish, storytelling, studio, traces,
   async math(p) {
     const plot = slot(p, "function-plot");
     const slider = plot.getByRole("slider");

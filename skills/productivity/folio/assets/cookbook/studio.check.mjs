@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-export async function checkStudio(p) {
+export default async function checkStudio(p) {
   const touch = await p.evaluate(() => navigator.maxTouchPoints > 0);
   const activate = el => touch ? el.tap() : el.click();
   const role = (type, name) => p.getByRole(type, { name, exact: true });
