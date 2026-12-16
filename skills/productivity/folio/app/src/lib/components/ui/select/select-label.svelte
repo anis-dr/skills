@@ -1,20 +1,20 @@
 <script lang="ts">
-	import { cn, type WithElementRef } from "#lib/utils.js";
-	import type { HTMLAttributes } from "svelte/elements";
+	import { SelectLabel } from "@ui-sdk/svelte/select";
+	import type { ComponentProps } from "svelte";
+	import { cn } from "#lib/utils.js";
+	import { bindRef, type PartProps } from "../popover/parts.js";
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		children,
+		child,
 		...restProps
-	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & {} = $props();
+	}: PartProps<ComponentProps<typeof SelectLabel>> = $props();
 </script>
 
-<div
-	bind:this={ref}
-	data-slot="select-label"
-	class={cn("text-muted-foreground px-1.5 py-1 text-xs", className)}
+<SelectLabel
+	{@attach bindRef(node => ref = node)}
+	render={child}
+	class={cn("text-muted-foreground px-2 py-1 text-xs font-medium", className)}
 	{...restProps}
->
-	{@render children?.()}
-</div>
+/>

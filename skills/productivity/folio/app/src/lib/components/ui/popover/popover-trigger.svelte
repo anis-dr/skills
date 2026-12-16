@@ -1,17 +1,20 @@
 <script lang="ts">
-	import { Popover as PopoverPrimitive } from "bits-ui";
-	import { cn } from "#lib/utils.js";
+	import { PopoverTrigger } from "@ui-sdk/svelte/popover";
+	import type { ComponentProps } from "svelte";
+	import { buttonVariants } from "#lib/components/ui/button/index.js";
+	import { bindRef, type PartProps } from "./parts.js";
 
 	let {
 		ref = $bindable(null),
 		class: className,
+		child,
 		...restProps
-	}: PopoverPrimitive.TriggerProps = $props();
+	}: PartProps<ComponentProps<typeof PopoverTrigger>> = $props();
 </script>
 
-<PopoverPrimitive.Trigger
-	bind:ref
-	data-slot="popover-trigger"
-	class={cn(className)}
+<PopoverTrigger
+	{@attach bindRef(node => ref = node)}
+	render={child}
+	class={className ?? (child || restProps.render ? undefined : buttonVariants({ variant: "outline", size: "sm" }))}
 	{...restProps}
 />

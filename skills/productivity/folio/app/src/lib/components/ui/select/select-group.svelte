@@ -1,17 +1,20 @@
 <script lang="ts">
-	import { Select as SelectPrimitive } from "bits-ui";
+	import { SelectGroup } from "@ui-sdk/svelte/select";
+	import type { ComponentProps } from "svelte";
 	import { cn } from "#lib/utils.js";
+	import { bindRef, type PartProps } from "../popover/parts.js";
 
 	let {
 		ref = $bindable(null),
 		class: className,
+		child,
 		...restProps
-	}: SelectPrimitive.GroupProps = $props();
+	}: PartProps<ComponentProps<typeof SelectGroup>> = $props();
 </script>
 
-<SelectPrimitive.Group
-	bind:ref
-	data-slot="select-group"
-	class={cn("scroll-my-1 p-1", className)}
+<SelectGroup
+	{@attach bindRef(node => ref = node)}
+	render={child}
+	class={cn("scroll-my-1", className)}
 	{...restProps}
 />

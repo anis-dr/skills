@@ -1,11 +1,20 @@
 <script lang="ts">
-	import { Dialog as DialogPrimitive } from "bits-ui";
+	import { DialogTrigger } from "@ui-sdk/svelte/dialog";
+	import type { ComponentProps } from "svelte";
+	import { buttonVariants } from "#lib/components/ui/button/index.js";
+	import { bindRef, type PartProps } from "../popover/parts.js";
 
 	let {
 		ref = $bindable(null),
-		type = "button",
+		class: className,
+		child,
 		...restProps
-	}: DialogPrimitive.TriggerProps = $props();
+	}: PartProps<ComponentProps<typeof DialogTrigger>> = $props();
 </script>
 
-<DialogPrimitive.Trigger bind:ref data-slot="dialog-trigger" {type} {...restProps} />
+<DialogTrigger
+	{@attach bindRef(node => ref = node)}
+	render={child}
+	class={className ?? (child || restProps.render ? undefined : buttonVariants({ variant: "outline", size: "sm" }))}
+	{...restProps}
+/>

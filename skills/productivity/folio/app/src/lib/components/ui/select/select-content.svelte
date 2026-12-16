@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { Select as SelectPrimitive } from "bits-ui";
-	import { cn, type WithoutChild } from "#lib/utils.js";
-	import type { WithoutChildrenOrChild } from "#lib/utils.js";
-	import SelectPortal from "./select-portal.svelte";
+	import { SelectContent, SelectList } from "@ui-sdk/svelte/select";
+	import type { ComponentProps } from "svelte";
+	import { cn, type WithElementRef } from "#lib/utils.js";
+	import { bindRef, usePortal, type PortalOptions } from "../popover/parts.js";
+	import { getSelectOptions } from "./select.svelte";
 	import SelectScrollDownButton from "./select-scroll-down-button.svelte";
 	import SelectScrollUpButton from "./select-scroll-up-button.svelte";
-	import type { ComponentProps } from "svelte";
 
 	let {
 		ref = $bindable(null),
@@ -14,32 +14,34 @@
 		portalProps,
 		children,
 		preventScroll = true,
+		forceMount,
 		...restProps
-	}: WithoutChild<SelectPrimitive.ContentProps> & {
-		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof SelectPortal>>;
+	}: WithElementRef<ComponentProps<typeof SelectContent>> & {
+		portalProps?: PortalOptions;
+		preventScroll?: boolean;
+		forceMount?: boolean;
 	} = $props();
+
+	const portal = usePortal();
+	const options = getSelectOptions();
+	$effect(() => {
+		options.preventScroll = preventScroll;
+	});
 </script>
 
-<SelectPortal {...portalProps}>
-	<SelectPrimitive.Content
-		bind:ref
-		{sideOffset}
-		{preventScroll}
-		data-slot="select-content"
-		class={cn(
-			"bg-popover text-popover-foreground data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-98 data-open:zoom-in-98 data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 ring-edge min-w-36 rounded-[10px] p-1 shadow-overlay ring-1 duration-100 motion-reduce:animate-none relative z-50 max-h-(--bits-select-content-available-height) origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto",
-			className
-		)}
-		{...restProps}
-	>
-		<SelectScrollUpButton />
-		<SelectPrimitive.Viewport
-			class={cn(
-				"h-(--bits-select-anchor-height) w-full min-w-[calc(var(--bits-select-anchor-width)-0.5rem)] scroll-my-1"
-			)}
-		>
-			{@render children?.()}
-		</SelectPrimitive.Viewport>
-		<SelectScrollDownButton />
-	</SelectPrimitive.Content>
-</SelectPortal>
+<SelectContent
+	{@attach bindRef(node => ref = node)}
+	container={portal(portalProps)}
+	keepMounted={forceMount}
+	{sideOffset}
+	class={cn(
+		"m-0 min-w-[max(9rem,var(--anchor-width))] max-w-(--available-width) max-h-[min(20rem,var(--available-height))] overflow-hidden rounded-[10px] border-0 bg-popover p-0 text-popover-foreground shadow-overlay ring-1 ring-edge outline-none",
+		"origin-(--transform-origin) motion-safe:transition-[opacity,scale] data-starting-style:scale-98 data-starting-style:opacity-0 data-ending-style:scale-98 data-ending-style:opacity-0",
+		className
+	)}
+	{...restProps}
+>
+	<SelectScrollUpButton />
+	<SelectList class="max-h-[inherit] scroll-py-6 overflow-x-hidden overflow-y-auto overscroll-contain p-1 outline-none" {children} />
+	<SelectScrollDownButton />
+</SelectContent>

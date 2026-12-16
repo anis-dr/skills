@@ -1,17 +1,20 @@
 <script lang="ts">
-	import { Dialog as DialogPrimitive } from "bits-ui";
+	import { DialogBackdrop } from "@ui-sdk/svelte/dialog";
+	import type { ComponentProps } from "svelte";
 	import { cn } from "#lib/utils.js";
+	import { bindRef, type PartProps } from "../popover/parts.js";
 
 	let {
 		ref = $bindable(null),
 		class: className,
+		child,
 		...restProps
-	}: DialogPrimitive.OverlayProps = $props();
+	}: PartProps<ComponentProps<typeof DialogBackdrop>> = $props();
 </script>
 
-<DialogPrimitive.Overlay
-	bind:ref
-	data-slot="dialog-overlay"
-	class={cn("data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 bg-black/25 duration-100 motion-reduce:animate-none fixed inset-0 isolate z-50", className)}
+<DialogBackdrop
+	{@attach bindRef(node => ref = node)}
+	render={child}
+	class={cn("fixed inset-0 bg-black/25 dark:bg-black/45 motion-safe:transition-opacity data-starting-style:opacity-0 data-ending-style:opacity-0", className)}
 	{...restProps}
 />

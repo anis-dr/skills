@@ -1,7 +1,24 @@
-<script lang="ts">
-	import { Tooltip as TooltipPrimitive } from "bits-ui";
+<script module lang="ts">
+	import { createContext, getContext, setContext, type Snippet } from "svelte";
 
-	let { delayDuration = 0, ...restProps }: TooltipPrimitive.ProviderProps = $props();
+	export type TooltipDefaults = {
+		delayDuration?: number;
+		disabled?: boolean;
+		disableCloseOnTriggerClick?: boolean;
+		disableHoverableContent?: boolean;
+	};
+
+	export const [getHoverable, setHoverable] = createContext<() => boolean>();
+
+	const key = Symbol("folio-tooltip");
+	export function getTooltipDefaults() {
+		return getContext<(() => TooltipDefaults) | undefined>(key);
+	}
 </script>
 
-<TooltipPrimitive.Provider {delayDuration} {...restProps} />
+<script lang="ts">
+	let { children, ...defaults }: TooltipDefaults & { children?: Snippet } = $props();
+	setContext(key, () => defaults);
+</script>
+
+{@render children?.()}

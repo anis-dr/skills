@@ -1,20 +1,20 @@
 <script lang="ts">
-	import { cn, type WithElementRef } from "#lib/utils.js";
-	import type { HTMLAttributes } from "svelte/elements";
+	import { PopoverTitle } from "@ui-sdk/svelte/popover";
+	import type { ComponentProps } from "svelte";
+	import { cn } from "#lib/utils.js";
+	import { bindRef, type PartProps } from "./parts.js";
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		children,
+		child,
 		...restProps
-	}: WithElementRef<HTMLAttributes<HTMLDivElement>> = $props();
+	}: PartProps<ComponentProps<typeof PopoverTitle>> = $props();
 </script>
 
-<div
-	bind:this={ref}
-	data-slot="popover-title"
-	class={cn("m-0 text-sm font-semibold tracking-normal", className)}
+<PopoverTitle
+	{@attach bindRef(node => ref = node)}
+	render={child}
+	class={cn("m-0 text-sm font-semibold leading-snug tracking-normal", className)}
 	{...restProps}
->
-	{@render children?.()}
-</div>
+/>

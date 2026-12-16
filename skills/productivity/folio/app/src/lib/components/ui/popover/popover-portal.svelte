@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { Popover as PopoverPrimitive } from "bits-ui";
+	import { providePortal, type PortalProps } from "./parts.js";
 
-	let { ...restProps }: PopoverPrimitive.PortalProps = $props();
+	let { children, ...options }: PortalProps = $props();
+	providePortal(() => options);
 </script>
 
-<PopoverPrimitive.Portal {...restProps} />
+{@render children?.()}

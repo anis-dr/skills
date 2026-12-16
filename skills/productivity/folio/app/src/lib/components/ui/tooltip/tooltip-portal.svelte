@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { Tooltip as TooltipPrimitive } from "bits-ui";
+	import { providePortal, type PortalProps } from "../popover/parts.js";
 
-	let { ...restProps }: TooltipPrimitive.PortalProps = $props();
+	let { children, ...options }: PortalProps = $props();
+	providePortal(() => options);
 </script>
 
-<TooltipPrimitive.Portal {...restProps} />
+{@render children?.()}

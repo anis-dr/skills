@@ -1,48 +1,50 @@
 <script lang="ts">
-	import { Dialog as DialogPrimitive } from "bits-ui";
-	import XIcon from '@lucide/svelte/icons/x';
-	import { Button } from "#lib/components/ui/button/index.js";
-	import { cn, type WithoutChildrenOrChild } from "#lib/utils.js";
-	import DialogOverlay from "./dialog-overlay.svelte";
-	import DialogPortal from "./dialog-portal.svelte";
-	import type { Snippet } from "svelte";
+	import { DialogContent, DialogClose } from "@ui-sdk/svelte/dialog";
+	import XIcon from "@lucide/svelte/icons/x";
 	import type { ComponentProps } from "svelte";
+	import { buttonVariants } from "#lib/components/ui/button/index.js";
+	import { cn, type WithElementRef } from "#lib/utils.js";
+	import { bindRef, usePortal, type PortalOptions } from "../popover/parts.js";
+	import DialogOverlay from "./dialog-overlay.svelte";
 
 	let {
 		ref = $bindable(null),
 		class: className,
 		portalProps,
-		children,
+		children: content,
 		showCloseButton = true,
+		forceMount,
 		...restProps
-	}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
-		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>;
-		children: Snippet;
+	}: WithElementRef<ComponentProps<typeof DialogContent>> & {
+		portalProps?: PortalOptions;
 		showCloseButton?: boolean;
+		forceMount?: boolean;
 	} = $props();
+
+	const portal = usePortal();
 </script>
 
-<DialogPortal {...portalProps}>
-	<DialogOverlay />
-	<DialogPrimitive.Content
-		bind:ref
-		data-slot="dialog-content"
-		class={cn(
-			"bg-popover text-popover-foreground data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-98 data-open:zoom-in-98 ring-edge grid max-w-[calc(100%_-_2rem)] gap-4 rounded-lg p-4 text-sm ring-1 shadow-overlay max-h-[calc(100dvh-2rem)] overflow-y-auto duration-100 motion-reduce:animate-none sm:max-w-sm fixed top-1/2 left-1/2 z-50 w-full -translate-x-1/2 -translate-y-1/2 outline-none",
-			className
-		)}
-		{...restProps}
-	>
-		{@render children?.()}
+<DialogOverlay />
+<DialogContent
+	{@attach bindRef(node => ref = node)}
+	container={portal(portalProps)}
+	keepMounted={forceMount}
+	class={cn(
+		"fixed top-1/2 left-1/2 m-0 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-lg border-0 bg-popover p-4 text-sm text-popover-foreground shadow-overlay ring-1 ring-edge outline-none sm:max-w-sm",
+		"motion-safe:transition-[opacity,scale] data-starting-style:scale-98 data-starting-style:opacity-0 data-ending-style:scale-98 data-ending-style:opacity-0",
+		className
+	)}
+	{...restProps}
+>
+	{#snippet children(state)}
+		{@render content?.(state)}
 		{#if showCloseButton}
-			<DialogPrimitive.Close data-slot="dialog-close">
-				{#snippet child({ props })}
-					<Button variant="ghost" class="absolute top-2 right-2" size="icon-sm" {...props}>
-						<XIcon  />
-						<span class="sr-only">Close</span>
-					</Button>
-				{/snippet}
-			</DialogPrimitive.Close>
+			<DialogClose
+				aria-label="Close"
+				class={buttonVariants({ variant: "ghost", size: "icon-sm", class: "absolute top-2 right-2" })}
+			>
+				<XIcon aria-hidden="true" />
+			</DialogClose>
 		{/if}
-	</DialogPrimitive.Content>
-</DialogPortal>
+	{/snippet}
+</DialogContent>

@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { Select as SelectPrimitive } from "bits-ui";
+	import { providePortal, type PortalProps } from "../popover/parts.js";
 
-	let { ...restProps }: SelectPrimitive.PortalProps = $props();
+	let { children, ...options }: PortalProps = $props();
+	providePortal(() => options);
 </script>
 
-<SelectPrimitive.Portal {...restProps} />
+{@render children?.()}
