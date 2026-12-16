@@ -58,7 +58,7 @@ Done when `bun run skills check` prints `0 findings` and `git diff` shows no pri
 
 ## 5. Open the PR
 
-Work on a branch (`git switch -c promote/<topic>`), commit one bucket per commit (`feat: promote <bucket> skills`), and show the user the table and the diff summary. Push and open the PR with `gh pr create` only after the user confirms: the repo is public.
+Commit each bucket separately (`feat: promote <bucket> skills`). Show the user the table and diff summary. If it's unclear which local skills the user has approved for public sharing, ask before pushing.
 
 ## Reply
 
