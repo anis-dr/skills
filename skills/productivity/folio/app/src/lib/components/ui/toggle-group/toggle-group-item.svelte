@@ -1,24 +1,30 @@
 <script lang="ts">
-	import { ToggleGroup as ToggleGroupPrimitive } from "bits-ui";
+	import { Toggle } from "@ui-sdk/svelte/toggle";
+	import type { Snippet } from "svelte";
+	import type { HTMLButtonAttributes } from "svelte/elements";
 	import { type ToggleVariants, toggleVariants } from "#lib/components/ui/toggle/index.js";
-	import { cn } from "#lib/utils.js";
+	import { cn, type WithElementRef, type WithoutChildren } from "#lib/utils.js";
 	import { getToggleGroupCtx } from "./toggle-group.svelte";
 
 	let {
 		ref = $bindable(null),
 		value = $bindable(),
 		class: className,
+		disabled,
+		children,
 		size,
 		variant,
 		...restProps
-	}: ToggleGroupPrimitive.ItemProps & ToggleVariants = $props();
+	}: WithElementRef<WithoutChildren<HTMLButtonAttributes>, HTMLButtonElement> & ToggleVariants & {
+		value: string;
+		children?: Snippet<[{ pressed: boolean }]>;
+	} = $props();
 
 	const ctx = getToggleGroupCtx();
 </script>
 
-<ToggleGroupPrimitive.Item
-	bind:ref
-	data-slot="toggle-group-item"
+<Toggle
+	disabled={!!disabled}
 	data-variant={ctx.variant || variant}
 	data-size={ctx.size || size}
 	data-spacing={ctx.spacing}
@@ -35,4 +41,10 @@
 	)}
 	{value}
 	{...restProps}
-/>
+>
+	{#snippet render({ props, state })}
+		<button {...props} bind:this={ref} tabindex={ctx.rovingFocus ? Number(props.tabindex) : 0}>
+			{@render children?.(state)}
+		</button>
+	{/snippet}
+</Toggle>

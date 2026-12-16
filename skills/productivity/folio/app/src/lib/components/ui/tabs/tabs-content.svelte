@@ -1,17 +1,17 @@
 <script lang="ts">
-	import { Tabs as TabsPrimitive } from "bits-ui";
-	import { cn } from "#lib/utils.js";
+	import { TabsPanel } from "@ui-sdk/svelte/tabs";
+	import type { ComponentProps } from "svelte";
+	import { cn, type WithElementRef } from "#lib/utils.js";
 
 	let {
 		ref = $bindable(null),
 		class: className,
 		...restProps
-	}: TabsPrimitive.ContentProps = $props();
+	}: WithElementRef<ComponentProps<typeof TabsPanel>, HTMLDivElement> = $props();
 </script>
 
-<TabsPrimitive.Content
-	bind:ref
-	data-slot="tabs-content"
-	class={cn("min-w-0 text-sm flex-1 outline-none", className)}
+<TabsPanel
+	{@attach node => { ref = node; return () => { ref = null; }; }}
+	class={cn("control-focus min-w-0 flex-1 rounded-compact text-sm", className)}
 	{...restProps}
 />
