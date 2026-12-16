@@ -51,6 +51,8 @@ Use the [component catalog](references/components.md) to choose by reader action
 |---|---|
 | Change a value or compare two runs | [Compose controls](references/interactions.md) |
 | Inspect a photograph, compare views or follow a scene | [Visual stories](references/storytelling.md) |
+| Crop a photo, resize panels or choose a color | [Postcard editor](references/studio.md) |
+| Search a list, explore nested timings, mention an item or change the order | [Print trace](references/interactions.md#inspect-a-trace) |
 | Replay a product action or try a different implementation | [Product changes](references/product.md) |
 | Follow a request, account for time or explore possible events | [Code, timing and state](references/explanations.md) |
 | Reorder requests, lose a reply or examine the resulting records | [System experiments](references/systems.md) |
@@ -62,7 +64,7 @@ Bundle scripts and assets in the HTML. Interactive pages can rely on JavaScript.
 
 1. Call the Skill tool with "scratchpad" for a new document. Write `.scratchpad/<slug>/<slug>.md` or `.svx`, keeping imported components, local assets and any cited `.bib` beside it. For an existing document edit the source in place and refresh affected facts, links and states.
 2. Run `bun <skill-dir>/scripts/build.ts .scratchpad/<slug>/<slug>.md` or the corresponding `.svx` command. [The builder](scripts/build.ts) needs Bun and installs its app dependencies on first use. D2 fences also need the D2 CLI with TALA. See the [walkthrough](assets/cookbook/how-to.md) or [build diagnostics](references/troubleshooting.md) as needed. Fix errors at the reported file and line, then rebuild.
-3. Inspect the built HTML headlessly at 1280, 520, 390 and 375 CSS pixels. Confirm the actual viewport width. Check light and dark themes, wrapping, alignment, legible labels and page overflow. Allow local scrolling for a wide table, diagram or equation. Keep the user's screen undisturbed.
+3. Add `--verify` to the build command for [automated offline checks](references/verification.md) at 1280, 520, 390 and 375 CSS pixels in both themes. For interactive pages, pass a checks file that exercises the main action and asserts the result. Inspect the rendered page headlessly at those widths. Confirm the actual viewport width. Check light and dark themes, wrapping, alignment, legible labels and page overflow. Allow local scrolling for a wide table, diagram or equation. Keep the user's screen undisturbed.
 4. For interactive pages, try the main action at both phone widths. Check touch, rapid changes, intermediate states, replay and reset where applicable. Watch for moving controls, clipped digits and obscured data. Confirm the results against the text. Fix and recheck.
 5. For public web posts, also check keyboard operation, focus order and visibility, screen reader labels, contrast and reduced motion. Give essential visual information a text equivalent.
 6. Open the file offline to catch missing dependencies. Recheck claims, links and citations. Give the user the HTML path and keep the editable source beside it. Mention any check you couldn't perform.
