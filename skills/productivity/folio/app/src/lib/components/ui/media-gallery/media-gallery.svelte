@@ -75,7 +75,7 @@
       <CarouselViewport class="control-focus select-none">
         <CarouselContent class="items-center gap-0">
           {#each items as caption, index}
-            <CarouselItem aria-label={caption}>
+            <CarouselItem aria-label={caption} class="min-w-0 shrink-0 basis-full">
               <div class="item">{@render media(index)}<span>{caption}</span></div>
             </CarouselItem>
           {/each}
@@ -121,7 +121,8 @@
   .zoomed:active { cursor: grabbing; }
   .zoomed .large { width: 200%; }
   @media (scripting: none), print {
-    [data-slot="media-gallery"] :global([data-slot="carousel-content"]) { display: block; transform: none; }
+    [data-slot="media-gallery"] { --carousel-display: block; }
+    .item { break-inside: avoid; }
     .item span { display: block; padding: 12px var(--panel-inset); font-size: var(--text-small); }
     .controls, .expand { display: none; }
   }

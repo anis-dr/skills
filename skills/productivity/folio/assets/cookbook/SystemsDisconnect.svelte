@@ -26,10 +26,10 @@
 
 <style>
   @container (max-width: 370px) {
-    :global(.confirmation [data-slot="tabs-trigger"]) { padding-inline: 4px; }
+    :global(.confirmation [data-slot="segmented-control-item"]) { padding-inline: 4px; }
   }
   @container (max-width: 300px) {
-    :global(.confirmation [data-slot="tabs-trigger"]) { padding-inline: 3px; font-size: var(--text-caption); }
+    :global(.confirmation [data-slot="segmented-control-item"]) { padding-inline: 3px; font-size: var(--text-caption); }
   }
   :global(.confirmation .records > :first-child) { border-top: 0; }
 </style>

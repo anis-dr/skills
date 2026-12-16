@@ -72,7 +72,7 @@
   @media (prefers-reduced-motion: no-preference) { .proof :is(svg, rect, path, circle, text) { transition: fill var(--dur-medium), stroke var(--dur-medium); } }
   @media (max-width: 440px) {
     .tools { padding-inline: 12px; }
-    .tools :global([data-slot="tabs-trigger"]) { padding-inline: 6px; }
+    .tools :global([data-slot="segmented-control-item"]) { padding-inline: 6px; }
   }
   @media (scripting: none), print { .tools { display: none; } }
 </style>

@@ -69,7 +69,7 @@ Choose a step to inspect it in the trace. Type `@` in the note to refer to a fil
 
 ## What if the files arrive one at a time?
 
-With one connection and an empty cache, all three downloads still take 690 ms in total. To show two files as soon as possible, drag the slowest file to the bottom. With a keyboard, use Space to pick up and drop a file and the arrows to move it.
+With one connection and an empty cache, all three downloads take 690 ms in total. To show two files as soon as possible, drag the slowest file to the bottom. With a keyboard, use Space to pick up and drop a file and the arrows to move it.
 
 <Frame label="One connection">
   <Reorder label="Download order" bind:value={order}>

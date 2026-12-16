@@ -5,7 +5,7 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { mdsvex } from "mdsvex";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundledLanguagesInfo } from "shiki";
 import { defineConfig } from "vite";
@@ -72,7 +72,12 @@ const collectSources = (entry) => {
     for (const match of text.matchAll(/(?:from|import)\s*["']([^"']+)["']/g)) {
       const spec = match[1];
       if (!spec) continue;
-      if (spec.startsWith("@ui-sdk/")) sdk = true;
+      if (spec.startsWith("@ui-sdk/")) {
+        // Folio supplies its own component styles. The SDK theme targets the same slots
+        // and would introduce extra padding in panels, controls and image viewports.
+        if (file.startsWith(uiDir + sep)) sdk = "folio";
+        else sdk ||= "default";
+      }
       const uiMatch = /^(?:\$ui|[#$]lib\/components\/ui)\/([a-z0-9-]+)/.exec(spec);
       if (uiMatch) {
         pushUiDir(uiMatch[1]);
@@ -139,8 +144,8 @@ export default defineConfig({
       transform(code, id) {
         if (id.split("?")[0].endsWith("/src/app.css") && code.includes("/* __FOLIO_SOURCES__ */")) {
           const { files, sdk } = collectSources(doc);
-          // Keep the default component theme out of prose-only and custom graphic pages.
           if (!sdk) code = code.replace(/^@import "@ui-sdk\/core\/[^"]+".*$/gm, "");
+          else if (sdk === "folio") code = code.replace(/^@import "@ui-sdk\/core\/web\.css".*$/m, "");
           const directives = files
             .map((file) => `@source ${JSON.stringify(file)};`)
             .join("\n");
