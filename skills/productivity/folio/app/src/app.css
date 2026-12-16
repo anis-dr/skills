@@ -1,8 +1,8 @@
+@import "@ui-sdk/core/layer.css";
 @layer theme, base, house, components, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss" source(none);
+@import "@ui-sdk/core/web.css" layer(components);
 @import "../../assets/style.css";
-@import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "tw-animate-css";
 /* __FOLIO_SOURCES__ */
 
@@ -18,7 +18,7 @@
   }
 }
 
-/* Custom variants used by shadcn-svelte + bits-ui primitives. */
+/* Custom variants used by the shared controls. */
 @custom-variant data-open {
   &:where([data-state="open"]),
   &:where([data-open]:not([data-open="false"])) {
@@ -68,6 +68,20 @@
 
 /* Tokens directly referenced by shadcn-svelte components via var(--...). Kept separate from style.css's --muted (text). */
 :root {
+  --ui-background: var(--paper);
+  --ui-foreground: var(--ink);
+  --ui-muted: var(--grey-bg);
+  --ui-muted-foreground: var(--muted);
+  --ui-border: var(--line);
+  --ui-primary: var(--ink);
+  --ui-primary-foreground: var(--paper);
+  --ui-ring: var(--blue);
+  --ui-ring-border: var(--blue);
+  --ui-destructive: var(--danger);
+  --ui-font-sans: var(--sans);
+  --ui-font-mono: var(--mono);
+  --ui-font-size: var(--text-label);
+  --ui-radius: 0.5rem;
   --foreground: var(--ink);
   --secondary: var(--grey-bg);
 }
@@ -148,22 +162,11 @@
   --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-
-  --animate-accordion-down: accordion-down var(--dur-medium) var(--ease-out);
-  --animate-accordion-up: accordion-up var(--dur-short) var(--ease-out);
-  @keyframes accordion-down {
-    from { height: 0; }
-    to { height: var(--bits-accordion-content-height, auto); }
-  }
-  @keyframes accordion-up {
-    from { height: var(--bits-accordion-content-height, auto); }
-    to { height: 0; }
-  }
 }
 
 /* Tailwind emits these utilities only for documents that import the relevant components. */
 @utility control-focus {
-  @apply outline-none focus-visible:ring-2 focus-visible:ring-ring/35 focus-visible:ring-offset-1 focus-visible:ring-offset-card;
+  @apply outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-1 focus-visible:ring-offset-card;
   @apply aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20;
 }
 
@@ -172,4 +175,12 @@
   @apply hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20;
   @apply aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20;
   @apply disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50;
+}
+
+@utility choice-popup {
+  @apply m-0 max-h-[min(18rem,var(--available-height))] max-w-(--available-width) overflow-y-auto overscroll-contain rounded-control border border-edge bg-popover p-1 text-sm text-popover-foreground shadow-overlay;
+}
+@utility choice-row {
+  @apply flex min-h-8 cursor-pointer items-center justify-between gap-2 rounded-compact px-2 py-1.5 wrap-anywhere;
+  @apply data-highlighted:bg-accent data-disabled:pointer-events-none data-disabled:opacity-50;
 }

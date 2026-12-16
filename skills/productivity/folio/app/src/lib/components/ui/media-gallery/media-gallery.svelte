@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick, type Snippet } from "svelte";
+  import { Carousel, CarouselViewport, CarouselContent, CarouselItem } from "@ui-sdk/svelte/carousel";
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import Maximize from "@lucide/svelte/icons/maximize-2";
@@ -68,18 +69,22 @@
 {/snippet}
 
 {#if items.length}
-  <div data-slot="media-gallery" role="group" aria-label={label} onkeydowncapture={navigate}>
-    <div class="stage" role="group" aria-label={items[active]} onpointerdown={track} onpointerup={release} onpointercancel={() => start = undefined}>
-      {#each items as caption, index}
-        <div class="item" class:current={index === active}>
-          {@render media(index)}
-          <span>{caption}</span>
-        </div>
-      {/each}
-    </div>
+  <div data-slot="media-gallery">
+    <Carousel aria-label={label} page={active + 1} onPageChange={page => active = page - 1}
+      loop={items.length > 1} class="block max-w-none">
+      <CarouselViewport class="control-focus select-none">
+        <CarouselContent class="items-center gap-0">
+          {#each items as caption, index}
+            <CarouselItem aria-label={caption}>
+              <div class="item">{@render media(index)}<span>{caption}</span></div>
+            </CarouselItem>
+          {/each}
+        </CarouselContent>
+      </CarouselViewport>
+    </Carousel>
     <button class="expand" type="button" aria-label="Enlarge image" onclick={() => dialog?.showModal()}><Maximize size={16}/></button>
     {@render controls()}
-    <dialog bind:this={dialog} aria-label={label} onclose={() => zoomed = false}>
+    <dialog bind:this={dialog} onkeydowncapture={navigate} aria-label={label} onclose={() => zoomed = false}>
       <div class="tools">
         <Button size="icon" variant="ghost" aria-label={zoomed ? "Zoom out" : "Zoom in"} onclick={toggleZoom}>
           {#if zoomed}<ZoomOut/>{:else}<ZoomIn/>{/if}
@@ -96,10 +101,7 @@
 
 <style>
   [data-slot="media-gallery"] { position: relative; overflow: hidden; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
-  .stage { display: grid; overflow: hidden; user-select: none; touch-action: pan-y; }
-  .item { min-width: 0; grid-area: 1 / 1; opacity: 0; visibility: hidden; align-self: center; }
   .item span { display: none; }
-  .current { opacity: 1; visibility: visible; }
   .item, .large { pointer-events: none; }
   :is(.item, .large) > :global(img), :is(.item, .large) > :global(svg) { display: block; width: 100%; height: auto; }
   .expand {
@@ -118,12 +120,8 @@
   .zoomed { touch-action: auto; cursor: grab; user-select: none; }
   .zoomed:active { cursor: grabbing; }
   .zoomed .large { width: 200%; }
-  @media (prefers-reduced-motion: no-preference) {
-    .item { transition: opacity var(--dur-medium) var(--ease-out), visibility var(--dur-medium); }
-  }
   @media (scripting: none), print {
-    .stage { display: block; }
-    .item { opacity: 1; visibility: visible; }
+    [data-slot="media-gallery"] :global([data-slot="carousel-content"]) { display: block; transform: none; }
     .item span { display: block; padding: 12px var(--panel-inset); font-size: var(--text-small); }
     .controls, .expand { display: none; }
   }

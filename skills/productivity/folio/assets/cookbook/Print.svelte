@@ -1,8 +1,8 @@
 <script lang="ts">
   import Download from "@lucide/svelte/icons/download";
-  import { Button } from "$ui/button";
+  import { buttonVariants } from "$ui/button";
   import { Segmented } from "$ui/segmented";
-  import { Toolbar } from "$ui/toolbar";
+  import { Toolbar, ToolbarButton } from "$ui/toolbar";
 
   const inks = [
     { value: "cobalt", label: "Cobalt", dark: "#18399d", bright: "#fb5631", paper: "#fff4d6" },
@@ -52,10 +52,10 @@
     </svg>
   </div>
   <div class="tools">
-    <Toolbar>
+    <Toolbar label="Poster tools">
       <Segmented options={inks} bind:value={choice} label="Ink pair"/>
       {#snippet end()}
-        <Button size="sm" onclick={save}><Download/>Save SVG</Button>
+        <ToolbarButton class={buttonVariants({ size: "sm" })} onclick={save}><Download/>Save SVG</ToolbarButton>
       {/snippet}
     </Toolbar>
   </div>

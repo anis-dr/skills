@@ -23,7 +23,7 @@
     background: var(--paper);
     border-radius: var(--radius);
     border: 1px solid var(--line);
-    box-shadow: 0 1px 2px rgb(0 0 0 / .025);
+    box-shadow: 0 1px 2px rgb(0 0 0 / .05);
     font: 400 var(--text-small)/1.45 var(--sans);
     color: var(--ink);
     min-width: 0;
@@ -33,6 +33,6 @@
   .header { border-bottom: 1px solid var(--line); }
   .footer { border-top: 1px solid var(--line); }
   .inset { padding: var(--inset); }
-  :first-child { border-start-start-radius: inherit; border-start-end-radius: inherit; }
-  :last-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
+  [data-slot="frame"] > :first-child { border-start-start-radius: inherit; border-start-end-radius: inherit; }
+  [data-slot="frame"] > :last-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
 </style>

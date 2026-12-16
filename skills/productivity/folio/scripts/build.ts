@@ -17,6 +17,12 @@ const input = process.argv[2] ?? fail("usage: bun build.ts <path/to/doc.md|.svx>
 if (!/\.(md|svx)$/i.test(input)) fail(`${input}: the document must be a .md or .svx file`);
 if (!existsSync(input) || !statSync(input).isFile()) fail(`cannot read ${input}`);
 
+const mode = process.argv[3];
+if (mode && !["--verify", "--probe"].includes(mode)) fail("expected --verify [checks.mjs]");
+const probe = mode === "--probe";
+if (probe && !process.argv[4]) fail("missing verification directory");
+process.env.FOLIO_PROBE = probe ? "1" : "0";
+
 const app = join(import.meta.dir, "..", "app");
 // Install on first run and again whenever bun.lock changes, so an update that adds a dependency reaches old installs.
 const lockHash = Bun.hash(readFileSync(join(app, "bun.lock"))).toString(16);
@@ -63,7 +69,7 @@ rmSync(out, { recursive: true, force: true });
 process.chdir(cwd);
 if (error !== undefined) fail(error);
 
-const target = join(dirname(input), `${basename(input).replace(/\.(md|svx)$/i, "")}.html`);
+const target = join(probe ? process.argv[4]! : dirname(input), `${basename(input).replace(/\.(md|svx)$/i, "")}.html`);
 if (credits.size) {
   const { iconCredits } = await import("../app/plugins/icons.ts");
   page = page.replace("</body>", () => iconCredits(credits) + "\n</body>");
@@ -71,3 +77,10 @@ if (credits.size) {
 writeFileSync(target, page);
 const scripts = [...page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].reduce((n, m) => n + Buffer.byteLength(m[1] ?? ""), 0);
 console.log(`wrote ${target} (${Buffer.byteLength(page)} bytes, ${scripts} of them script)`);
+
+if (mode === "--verify") {
+  const check = Bun.spawnSync(["node", join(app, "checks.mjs"), "--document", resolve(input), ...process.argv.slice(4)], {
+    stdout: "inherit", stderr: "inherit",
+  });
+  if (check.exitCode !== 0) fail("verification failed");
+}

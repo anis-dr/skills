@@ -145,6 +145,14 @@
     min-height: calc((var(--rows) + 1) * var(--row-height));
     overflow-x: auto;
   }
+  thead { background: var(--code-bg); color: var(--ink-2); }
+  th { font-weight: 500; }
+  tbody tr + tr td { border-top: 1px solid var(--line); }
+  .record:focus-within { background: var(--tint); }
+  .record:has(button:focus-visible) { outline: 2px solid var(--blue); outline-offset: -2px; }
+  .record button:focus-visible { outline: none; }
+  .pagination { gap: 4px; }
+  .find, select { background: var(--paper); box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
   table { font-size: var(--text-label); border-collapse: separate; border-spacing: 0; }
   tr { height: var(--row-height); }
   th, td { padding-block: 0; vertical-align: middle; white-space: nowrap; }
