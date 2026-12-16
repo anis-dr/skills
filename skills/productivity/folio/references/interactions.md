@@ -50,7 +50,7 @@ Import named components from their own directories. The builder follows these im
 ### Set the edges
 
 - [Frame](../app/src/lib/components/ui/frame/frame.svelte) (`$ui/frame`) takes a body and optional `header` and `footer` snippets. Set `inset={false}` for a full-width table, illustration or comparison. Skip the frame around a drawing that already has a natural edge.
-- [Toolbar](../app/src/lib/components/ui/toolbar/toolbar.svelte) (`$ui/toolbar`) places its children together and an optional `end` snippet at the far edge. It wraps on small screens. Group related actions. Keep the most important action in view.
+- [Toolbar](../app/src/lib/components/ui/toolbar/toolbar.svelte) (`$ui/toolbar`) places its children together and an optional `end` snippet at the far edge. It wraps on small screens. For a group of commands, give it a `label` and use `ToolbarButton`, `ToolbarLink`, `ToolbarInput` and `ToolbarSeparator` from the same module. Arrow keys move between commands. Omit the label for a plain layout whose children keep their own Tab stops.
 - [Compare](../app/src/lib/components/ui/compare/compare.svelte) (`$ui/compare`) takes two `labels` and the snippets `first` and `second`. Panes share a heading row and stack below 540 px of available space. Give both the same units and range.
 
 ### Change one thing
@@ -67,6 +67,15 @@ Import named components from their own directories. The builder follows these im
 - [Timeline](../app/src/lib/components/ui/timeline/timeline.svelte) (`$ui/timeline`) takes `events` with `time`, `label` and optional `detail`. Bind the zero-based selection with `bind:value`. [Inspector](../app/src/lib/components/ui/inspector/inspector.svelte) (`$ui/inspector`) pairs a `title` and optional string `value` with a custom body. Show what happened between timestamps, how much of a total it explains or what evidence backs the claim.
 - [ExpandableTable](../app/src/lib/components/ui/expandable-table/expandable-table.svelte) (`$ui/expandable-table`) takes `label`, `rows`, a stable string `key(row)`, `columns` with `label`, `value(row)` and optional `numeric`, and a `detail(row)` snippet. Bind `expanded` to a row key or `null`. Use a plain Markdown table when every cell already fits.
 
+### Inspect a trace
+
+In the [print trace](../assets/cookbook/traces.html), caching the photograph cuts the wait from 480 to 240 ms. Caching the typeface alone saves nothing. The [source](../assets/cookbook/traces.svx) calculates the wait and draws the bars from the same durations.
+
+- Use `Combobox` from `$ui/combobox` to search a list. Give it a `label`, `options` with a unique string `value` and display `label`, and `bind:value` for the selected string or `null`.
+- Give `Tree` from `$ui/tree` a `label` and nested `items` with `value`, `label` and optional `children`. For `TraceWaterfall` from `$ui/trace-waterfall`, include `start` and `duration` in milliseconds for each item. Share `bind:value` and `bind:expanded` to keep the selected item and open branches in sync. Keep values unique across the tree. Use the [flat waterfall](explanations.md#account-for-elapsed-time) for prerequisites.
+- For notes, import `TokenInput` and `type TokenInputValue` from `$ui/token-input`. Pass a `label` and `options` as above. Initialize the bound value to `[]`. Typing `@` opens suggestions. The value contains strings and references, so two files with the same name can keep distinct IDs.
+- To test an order, give `Reorder` from `$ui/reorder` a `label` and bind `value` to an array of unique strings. Use its optional `item(key, index)` snippet to add details. Space picks up or drops an item. Arrows move it and Escape cancels the move. Keep the list short enough to see the destination.
+
 ### Optional notes
 
 Keep the experiment and its conclusion visible. For a question the reader can skip, import `* as Accordion` from [`$ui/accordion`](../app/src/lib/components/ui/accordion/index.ts). A single note sits in the flow of the text with the chevron beside its label. Leave off the outer borders. In a group, the shared component already separates neighboring items.
@@ -82,8 +91,21 @@ Keep the experiment and its conclusion visible. For a question the reader can sk
 
 The [Send article](../assets/showcase/send.svx) puts one note beside the duplicate message and one beside the missing message. Each opens independently. On a phone, check that the trigger stays in place as the answer opens and that long code lines fit the note or wrap cleanly.
 
+### Floating controls
+
+Use a `Popover` for details beside a control, a `Dialog` for a task with its own title and close action, and a `Tooltip` for a short hint. Keep instructions that touch users need visible. The [print settings example](../app/tests/controls.svx) shows how to compose each one. Its [checks](../app/tests/controls.mjs) verify that closing a panel gives focus back to its trigger.
+
 ## Adapt the drawing
 
 The drawing can have its own type, color, scale and geometry. The poster uses its own ink palette. The queue uses the page's semantic colors so the limit remains clear in both themes. Use the local controls for familiar gestures and keep subject-specific details in the document's component.
 
 Check the most awkward state. Try the longest label, the largest permitted number and a rapid change halfway through playback. If the reader can select a point or row, verify that the associated explanation follows it.
+
+## Update an older page
+
+Keep the `$ui/*` imports. If the page styled internal elements or supplied custom snippets, check the wrapper's props and rebuild the page. UI SDK supplies the state passed to those snippets.
+
+- `Segmented` presents a radio group. In tests, find each choice by its `radio` role and name. In a toolbar, arrows move focus and Space selects the focused choice. Outside a toolbar, arrows also select it.
+- For local CSS, `Segmented` uses `data-slot="segmented-control-item"`. `Tabs` uses `tabs-tab` and `tabs-panel`. Prefer a class on the public component when possible.
+- Give a slider an accessible name and a `format` function for units. Use `thumbLabels` for a range. The thumbs stay in order as readers drag them.
+- For an accordion, Tab reaches the next trigger. Enter or Space opens and closes the answer.

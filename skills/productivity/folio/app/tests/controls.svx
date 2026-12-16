@@ -1,0 +1,83 @@
+<script lang="ts">
+  import * as Accordion from "$ui/accordion";
+  import * as Dialog from "$ui/dialog";
+  import * as Popover from "$ui/popover";
+  import * as Select from "$ui/select";
+  import * as Tabs from "$ui/tabs";
+  import * as ToggleGroup from "$ui/toggle-group";
+  import * as Tooltip from "$ui/tooltip";
+  import { Checkbox } from "$ui/checkbox";
+  import { Label } from "$ui/label";
+  import { NumberField } from "$ui/number-field";
+  import { Progress } from "$ui/progress";
+  import { Segmented } from "$ui/segmented";
+  import { Separator } from "$ui/separator";
+  import { Slider } from "$ui/slider";
+  import { Switch } from "$ui/switch";
+  import { Toggle } from "$ui/toggle";
+
+  let count = $state(2);
+  let side = $state("front");
+  let ink = $state("black");
+  let layers = $state<string[]>([]);
+  let preview = $state(false);
+  let bleed = $state(false);
+  let format = $state("pdf");
+</script>
+
+# Print settings
+
+<div class="grid gap-4">
+  <NumberField label="Copies" min={1} max={6} bind:value={count}/>
+  <Slider type="single" min={1} max={6} step={1} aria-label="Copy count" bind:value={count}/>
+  <Progress aria-label="Batch" max={6} value={count}/>
+  <div><Label for="proof">Proof</Label> <Checkbox id="proof" bind:checked={preview}/></div>
+  <Switch aria-label="Bleed" bind:checked={bleed}/>
+  <Toggle aria-label="Pin">Pin</Toggle>
+  <ToggleGroup.Root type="multiple" bind:value={layers} aria-label="Layers">
+    <ToggleGroup.Item value="text">Text</ToggleGroup.Item>
+    <ToggleGroup.Item value="marks">Marks</ToggleGroup.Item>
+  </ToggleGroup.Root>
+  <Separator/>
+  <Segmented label="Format" options={[{ label: "PDF", value: "pdf" }, { label: "SVG", value: "svg" }]} bind:value={format}/>
+  <Select.Root type="single" bind:value={ink}>
+    <Select.Trigger aria-label="Ink">{ink}</Select.Trigger>
+    <Select.Content>
+      <Select.Item value="black" label="Black">Black</Select.Item>
+      <Select.Item value="blue" label="Blue">Blue</Select.Item>
+    </Select.Content>
+  </Select.Root>
+  <Tabs.Root bind:value={side}>
+    <Tabs.List aria-label="Side">
+      <Tabs.Trigger value="front">Front</Tabs.Trigger>
+      <Tabs.Trigger value="back">Back</Tabs.Trigger>
+    </Tabs.List>
+    <Tabs.Content value="front">Cover</Tabs.Content>
+    <Tabs.Content value="back">Credits</Tabs.Content>
+  </Tabs.Root>
+  <Accordion.Root type="single">
+    <Accordion.Item value="more">
+      <Accordion.Trigger>Paper</Accordion.Trigger>
+      <Accordion.Content>Recycled stock</Accordion.Content>
+    </Accordion.Item>
+  </Accordion.Root>
+  <Popover.Root>
+    <Popover.Trigger>Dimensions</Popover.Trigger>
+    <Popover.Content>210 × 297 mm</Popover.Content>
+  </Popover.Root>
+  <Dialog.Root>
+    <Dialog.Trigger>Review</Dialog.Trigger>
+    <Dialog.Content>
+      <Dialog.Title>Review print</Dialog.Title>
+      <Dialog.Description>{count} copies</Dialog.Description>
+      <Dialog.Close>Done</Dialog.Close>
+    </Dialog.Content>
+  </Dialog.Root>
+  <Tooltip.Provider>
+    <Tooltip.Root>
+      <Tooltip.Trigger>Trim</Tooltip.Trigger>
+      <Tooltip.Content>Remove margins</Tooltip.Content>
+    </Tooltip.Root>
+  </Tooltip.Provider>
+  <output>{count} {ink} {format} {preview ? "proof" : "draft"} {bleed ? "bleed" : "plain"} {layers.join(",")}</output>
+</div>

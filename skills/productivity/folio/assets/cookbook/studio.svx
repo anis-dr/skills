@@ -1,0 +1,27 @@
+---
+date: 2026-12-16
+width: wide
+toc: false
+---
+
+<script>
+  import Postcard from "./Postcard.svelte";
+</script>
+
+# A postcard from the Alps
+
+Drag the cable car into place. Pull the divider up to leave more room for a greeting, then choose a paper color.
+
+<Postcard />
+
+<style>
+  :global(body.doc-wide main) { max-width: 960px; }
+  :global(.doc-header:has(> h1:only-child)) { margin-bottom: 14px; }
+  :global(main > p) {
+    max-width: 58ch;
+    margin: 0 0 clamp(24px, 3.5cqi, 36px);
+    font-size: clamp(1rem, 2cqi, var(--text-title));
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+</style>

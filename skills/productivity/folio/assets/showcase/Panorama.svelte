@@ -106,7 +106,7 @@
   .export { font: 450 var(--text-small)/1.4 var(--sans); color: var(--ink-2); }
   .tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
   .tools span { text-wrap: balance; }
-  .tools :global([role="tablist"]) { flex-shrink: 0; white-space: nowrap; }
+  .tools :global([role="radiogroup"]) { flex-shrink: 0; white-space: nowrap; }
   .crop, .downloads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(3px, .55cqi, 6px); }
   .crop {
     aspect-ratio: 1000 / 625;

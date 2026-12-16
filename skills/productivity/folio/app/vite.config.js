@@ -5,7 +5,7 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { mdsvex } from "mdsvex";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundledLanguagesInfo } from "shiki";
 import { defineConfig } from "vite";
@@ -39,8 +39,9 @@ const markdown = mdsvex({
 
 // Collect only the document and the components it actually imports (local .svelte/.ts files and $ui/* components)
 // so Tailwind scans every class the page uses without crawling sibling HTML builds or unused UI components.
-const collectTailwindSources = (entry) => {
-  if (!entry || !existsSync(entry)) return [];
+const collectSources = (entry) => {
+  if (!entry || !existsSync(entry)) return { files: [], sdk: false };
+  let sdk = false;
   const visited = new Set();
   const queue = [entry];
   const pushFile = (file) => {
@@ -71,6 +72,12 @@ const collectTailwindSources = (entry) => {
     for (const match of text.matchAll(/(?:from|import)\s*["']([^"']+)["']/g)) {
       const spec = match[1];
       if (!spec) continue;
+      if (spec.startsWith("@ui-sdk/")) {
+        // Folio supplies its own component styles. The SDK theme targets the same slots
+        // and would introduce extra padding in panels, controls and image viewports.
+        if (file.startsWith(uiDir + sep)) sdk = "folio";
+        else sdk ||= "default";
+      }
       const uiMatch = /^(?:\$ui|[#$]lib\/components\/ui)\/([a-z0-9-]+)/.exec(spec);
       if (uiMatch) {
         pushUiDir(uiMatch[1]);
@@ -80,7 +87,7 @@ const collectTailwindSources = (entry) => {
       }
     }
   }
-  return [...visited];
+  return { files: [...visited], sdk };
 };
 
 // The client re-highlights only the languages the document's diff islands use; fences.ts collects them while the
@@ -95,6 +102,7 @@ const langsModule = () => {
 
 export default defineConfig({
   logLevel: "silent",
+  define: { "import.meta.env.FOLIO_PROBE": JSON.stringify(process.env.FOLIO_PROBE === "1") },
   plugins: [
     {
       name: "folio",
@@ -106,7 +114,7 @@ export default defineConfig({
         if (source === "./pseudo.ts" && importer?.endsWith("pierre.ts") && !islandLangs.has("pseudo")) return stub("empty.ts");
         // Pierre lazily imports its Highlights backend (265 kB); the island never selects it.
         if (/backends\/highlights\.js$/.test(source) && importer?.includes("@pierre/diffs")) return stub("empty.ts");
-        // Let documents and sibling .svelte files outside app/ import packages installed in app/ (e.g. @lucide/svelte, bits-ui).
+        // Let documents and sibling .svelte files outside app/ import packages installed in app/ (e.g. @lucide/svelte).
         if (
           importer &&
           !importer.startsWith(appDir) &&
@@ -135,7 +143,10 @@ export default defineConfig({
       },
       transform(code, id) {
         if (id.split("?")[0].endsWith("/src/app.css") && code.includes("/* __FOLIO_SOURCES__ */")) {
-          const directives = collectTailwindSources(doc)
+          const { files, sdk } = collectSources(doc);
+          if (!sdk) code = code.replace(/^@import "@ui-sdk\/core\/[^"]+".*$/gm, "");
+          else if (sdk === "folio") code = code.replace(/^@import "@ui-sdk\/core\/web\.css".*$/m, "");
+          const directives = files
             .map((file) => `@source ${JSON.stringify(file)};`)
             .join("\n");
           return { code: code.replace("/* __FOLIO_SOURCES__ */", directives), map: null };

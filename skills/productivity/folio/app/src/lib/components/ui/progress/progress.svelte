@@ -1,27 +1,25 @@
 <script lang="ts">
-	import { Progress as ProgressPrimitive } from "bits-ui";
-	import { cn, type WithoutChildrenOrChild } from "#lib/utils.js";
+	import { Progress, ProgressIndicator, ProgressTrack } from "@ui-sdk/svelte/progress";
+	import type { HTMLAttributes } from "svelte/elements";
+	import { cn, type WithElementRef, type WithoutChildren } from "#lib/utils.js";
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		max = 100,
-		value,
 		...restProps
-	}: WithoutChildrenOrChild<ProgressPrimitive.RootProps> = $props();
+	}: WithElementRef<WithoutChildren<HTMLAttributes<HTMLDivElement>>, HTMLDivElement> & {
+		value?: number | null;
+		min?: number;
+		max?: number;
+	} = $props();
 </script>
 
-<ProgressPrimitive.Root
-	bind:ref
-	data-slot="progress"
-	class={cn("relative flex h-1.5 w-full items-center overflow-hidden rounded-full bg-track", className)}
-	{value}
-	{max}
+<Progress
+	{@attach node => { ref = node; return () => { ref = null; }; }}
+	class={cn("h-1.5 w-full overflow-hidden rounded-full bg-track", className)}
 	{...restProps}
 >
-	<div
-		data-slot="progress-indicator"
-		class="size-full flex-1 rounded-full bg-primary motion-safe:transition-transform motion-safe:duration-200"
-		style="transform: translateX(-{100 - (100 * (value ?? 0)) / (max ?? 1)}%)"
-	></div>
-</ProgressPrimitive.Root>
+	<ProgressTrack class="size-full">
+		<ProgressIndicator class="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-200 data-indeterminate:w-1/3 data-indeterminate:motion-safe:animate-pulse" />
+	</ProgressTrack>
+</Progress>

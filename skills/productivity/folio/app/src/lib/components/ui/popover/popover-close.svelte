@@ -1,7 +1,20 @@
 <script lang="ts">
-	import { Popover as PopoverPrimitive } from "bits-ui";
+	import { PopoverClose } from "@ui-sdk/svelte/popover";
+	import type { ComponentProps } from "svelte";
+	import { buttonVariants } from "#lib/components/ui/button/index.js";
+	import { bindRef, type PartProps } from "./parts.js";
 
-	let { ref = $bindable(null), ...restProps }: PopoverPrimitive.CloseProps = $props();
+	let {
+		ref = $bindable(null),
+		class: className,
+		child,
+		...restProps
+	}: PartProps<ComponentProps<typeof PopoverClose>> = $props();
 </script>
 
-<PopoverPrimitive.Close bind:ref data-slot="popover-close" {...restProps} />
+<PopoverClose
+	{@attach bindRef(node => ref = node)}
+	render={child}
+	class={className ?? (child || restProps.render ? undefined : buttonVariants({ variant: "ghost", size: "sm" }))}
+	{...restProps}
+/>

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Dialog as DialogPrimitive } from "bits-ui";
-	import { Button } from "#lib/components/ui/button/index.js";
+	import { DialogClose } from "@ui-sdk/svelte/dialog";
+	import { buttonVariants } from "#lib/components/ui/button/index.js";
 	import { cn, type WithElementRef } from "#lib/utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
 
@@ -23,10 +23,6 @@
 >
 	{@render children?.()}
 	{#if showCloseButton}
-		<DialogPrimitive.Close>
-			{#snippet child({ props })}
-				<Button variant="outline" {...props}>Close</Button>
-			{/snippet}
-		</DialogPrimitive.Close>
+		<DialogClose class={buttonVariants({ variant: "outline" })}>Close</DialogClose>
 	{/if}
 </div>

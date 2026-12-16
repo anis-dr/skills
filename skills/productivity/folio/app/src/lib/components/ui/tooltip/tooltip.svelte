@@ -1,7 +1,27 @@
-<script lang="ts" generics="T = never">
-	import { Tooltip as TooltipPrimitive } from "bits-ui";
+<script lang="ts">
+	import { Tooltip } from "@ui-sdk/svelte/tooltip";
+	import type { ComponentProps } from "svelte";
+	import { getTooltipDefaults, setHoverable, type TooltipDefaults } from "./tooltip-provider.svelte";
 
-	let { open = $bindable(false), ...restProps }: TooltipPrimitive.RootProps<T> = $props();
+	const provider = getTooltipDefaults();
+	const defaults = $derived(provider?.());
+
+	let {
+		open = $bindable(),
+		delayDuration = defaults?.delayDuration ?? 0,
+		disabled = defaults?.disabled,
+		disableCloseOnTriggerClick = defaults?.disableCloseOnTriggerClick,
+		disableHoverableContent = defaults?.disableHoverableContent,
+		...restProps
+	}: ComponentProps<typeof Tooltip> & TooltipDefaults = $props();
+
+	setHoverable(() => !disableHoverableContent);
 </script>
 
-<TooltipPrimitive.Root bind:open {...restProps} />
+<Tooltip
+	bind:open
+	{disabled}
+	delay={delayDuration}
+	closeOnPress={!disableCloseOnTriggerClick}
+	{...restProps}
+/>

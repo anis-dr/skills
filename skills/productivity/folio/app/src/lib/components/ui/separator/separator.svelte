@@ -1,18 +1,17 @@
 <script lang="ts">
-	import { Separator as SeparatorPrimitive } from "bits-ui";
-	import { cn } from "#lib/utils.js";
+	import { Separator } from "@ui-sdk/svelte/separator";
+	import type { ComponentProps } from "svelte";
+	import { cn, type WithElementRef } from "#lib/utils.js";
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		"data-slot": dataSlot = "separator",
 		...restProps
-	}: SeparatorPrimitive.RootProps = $props();
+	}: WithElementRef<ComponentProps<typeof Separator>, HTMLDivElement> = $props();
 </script>
 
-<SeparatorPrimitive.Root
-	bind:ref
-	data-slot={dataSlot}
+<Separator
+	{@attach node => { ref = node; return () => { ref = null; }; }}
 	class={cn(
 		"shrink-0 bg-border data-horizontal:h-px data-horizontal:w-full data-vertical:w-px data-vertical:self-stretch",
 		className

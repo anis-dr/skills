@@ -1,40 +1,57 @@
 <script lang="ts">
-	import { Checkbox as CheckboxPrimitive } from "bits-ui";
-	import CheckIcon from '@lucide/svelte/icons/check';
-	import MinusIcon from '@lucide/svelte/icons/minus';
-	import { cn, type WithoutChildrenOrChild } from "#lib/utils.js";
+	import { Checkbox, CheckboxIndicator, type CheckedState } from "@ui-sdk/svelte/checkbox";
+	import CheckIcon from "@lucide/svelte/icons/check";
+	import MinusIcon from "@lucide/svelte/icons/minus";
+	import type { HTMLButtonAttributes } from "svelte/elements";
+	import { cn, type WithElementRef, type WithoutChildren } from "#lib/utils.js";
 
 	let {
 		ref = $bindable(null),
 		checked = $bindable(false),
 		indeterminate = $bindable(false),
+		onCheckedChange,
+		onIndeterminateChange,
+		readonly,
+		disabled,
 		class: className,
 		...restProps
-	}: WithoutChildrenOrChild<CheckboxPrimitive.RootProps> = $props();
+	}: WithElementRef<WithoutChildren<HTMLButtonAttributes>, HTMLButtonElement> & {
+		checked?: boolean;
+		indeterminate?: boolean;
+		onCheckedChange?: (checked: boolean) => void;
+		onIndeterminateChange?: (indeterminate: boolean) => void;
+		readonly?: boolean | null;
+		required?: boolean;
+		name?: string;
+		form?: string;
+		value?: string;
+	} = $props();
+
+	function change(next: CheckedState) {
+		if (indeterminate !== (next === "indeterminate")) {
+			indeterminate = next === "indeterminate";
+			onIndeterminateChange?.(indeterminate);
+		}
+		if (next !== "indeterminate" && checked !== next) {
+			checked = next;
+			onCheckedChange?.(next);
+		}
+	}
 </script>
 
-<CheckboxPrimitive.Root
-	bind:ref
-	data-slot="checkbox"
+<Checkbox
+	{@attach node => { ref = node; return () => { ref = null; }; }}
+	bind:checked={() => indeterminate ? "indeterminate" : checked, change}
+	readOnly={!!readonly}
+	disabled={!!disabled}
 	class={cn(
-		"control-focus peer relative flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[5px] border border-foreground/25 bg-card shadow-control transition-colors after:absolute after:-inset-1.5 disabled:cursor-not-allowed disabled:opacity-45",
-		"hover:border-foreground/45 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground",
+		"control-focus peer relative inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[5px] border border-foreground/30 bg-card shadow-control after:absolute after:-inset-1.5 motion-safe:transition-colors",
+		"enabled:data-unchecked:hover:border-foreground/50 data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:bg-primary data-disabled:cursor-not-allowed data-disabled:opacity-45",
 		className
 	)}
-	bind:checked
-	bind:indeterminate
 	{...restProps}
 >
-	{#snippet children({ checked, indeterminate })}
-		<div
-			data-slot="checkbox-indicator"
-			class="grid place-items-center text-current [&>svg]:size-3 [&>svg]:stroke-[2.75]"
-		>
-			{#if indeterminate}
-				<MinusIcon />
-			{:else if checked}
-				<CheckIcon />
-			{/if}
-		</div>
-	{/snippet}
-</CheckboxPrimitive.Root>
+	<CheckboxIndicator class="grid place-items-center text-primary-foreground motion-safe:transition-opacity data-starting-style:opacity-0 data-ending-style:opacity-0 [&>svg]:size-3 [&>svg]:stroke-[2.75]">
+		{#if indeterminate}<MinusIcon aria-hidden="true" />{:else}<CheckIcon aria-hidden="true" />{/if}
+	</CheckboxIndicator>
+</Checkbox>

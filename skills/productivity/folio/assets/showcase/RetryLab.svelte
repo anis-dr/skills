@@ -208,22 +208,23 @@
 
 <section class="simulation" aria-label="Retry simulation">
   <div class="stage">
-    <div class="picker">
-      <Tabs.Root value={strategy} onValueChange={(value) => { strategy = value as Strategy; finish(); }}>
-        <Tabs.List aria-label="Retry schedule" class="w-full">
-          {#each strategies as choice}
-            <Tabs.Trigger class="px-1 sm:px-3" value={choice.id}>{choice.label}</Tabs.Trigger>
-          {/each}
-        </Tabs.List>
-      </Tabs.Root>
-    </div>
-    <strong class="static">{run.label}</strong>
-
-    <div class="metrics">
-      <div><span class="ok">Served</span><b>{live.totals.ok}<small> / {clients}</small></b></div>
-      <div><span class="overload">Over limit</span><b>{live.totals.overload}</b></div>
-      <div><span class="outage">Offline</span><b>{live.totals.outage}</b></div>
-    </div>
+    <Tabs.Root class="gap-0" value={strategy} onValueChange={(value) => { strategy = value as Strategy; finish(); }}>
+      <Tabs.List aria-label="Retry schedule" class="w-full max-w-[420px]">
+        {#each strategies as choice}
+          <Tabs.Trigger class="px-1 sm:px-3" value={choice.id}>{choice.label}</Tabs.Trigger>
+        {/each}
+      </Tabs.List>
+      <strong class="static">{run.label}</strong>
+      {#each strategies as choice}
+        <Tabs.Content value={choice.id}>
+          <div class="metrics">
+            <div><span class="ok">Served</span><b>{live.totals.ok}<small> / {clients}</small></b></div>
+            <div><span class="overload">Over limit</span><b>{live.totals.overload}</b></div>
+            <div><span class="outage">Offline</span><b>{live.totals.outage}</b></div>
+          </div>
+        </Tabs.Content>
+      {/each}
+    </Tabs.Root>
 
     <div class="heading">
       {#if inspected !== null}
@@ -361,7 +362,6 @@
   .stage, .waits { padding: var(--panel-inset); }
   .stage { padding-bottom: 16px; }
   .transport, .heading, summary, .metrics span, .limit { display: flex; align-items: center; }
-  .picker :global([data-slot="tabs"]) { width: min(100%, 420px); }
   .static { display: none; }
   .metrics { display: grid; grid-template-columns: 38% 38% 24%; max-width: 390px; margin: 22px 0 24px; }
   .metrics span, .heading, .transport, .wait, summary span, p { font-size: var(--text-label); }
@@ -440,7 +440,7 @@
     summary :global(svg) { transition: transform var(--dur-short) var(--ease-out); }
   }
   @container (max-width: 480px) {
-    .picker :global([data-slot="tabs-trigger"]) { font-size: var(--text-caption); padding-inline: 2px; }
+    .stage :global([data-slot="tabs-tab"]) { font-size: var(--text-caption); padding-inline: 2px; }
     .metrics b { font-size: 1.45rem; }
     .metrics span, .heading, .wait { font-size: var(--text-caption); }
     .bars { height: 124px; }
@@ -452,7 +452,7 @@
     th, td { padding-inline: 2px; }
   }
   @media (scripting: none), print {
-    .picker, .transport, .settings { display: none; }
+    .stage :global([data-slot="tabs-list"]), .transport, .settings { display: none; }
     .static { display: block; }
     .bars { cursor: auto; }
   }

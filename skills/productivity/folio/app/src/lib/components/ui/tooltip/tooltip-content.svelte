@@ -1,51 +1,50 @@
 <script lang="ts">
-	import { Tooltip as TooltipPrimitive } from "bits-ui";
-	import { cn } from "#lib/utils.js";
-	import type { WithoutChildrenOrChild } from "#lib/utils.js";
-	import TooltipPortal from "./tooltip-portal.svelte";
+	import { TooltipArrow, TooltipContent } from "@ui-sdk/svelte/tooltip";
 	import type { ComponentProps } from "svelte";
+	import { getHoverable } from "./tooltip-provider.svelte";
+	import { cn } from "#lib/utils.js";
+	import { bindRef, usePortal, type PartProps, type PortalOptions } from "../popover/parts.js";
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		sideOffset = 0,
+		sideOffset = 8,
 		side = "top",
-		children,
+		children: content,
+		child,
 		arrowClasses,
 		portalProps,
 		...restProps
-	}: TooltipPrimitive.ContentProps & {
+	}: PartProps<ComponentProps<typeof TooltipContent>> & {
 		arrowClasses?: string;
-		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof TooltipPortal>>;
+		portalProps?: PortalOptions;
 	} = $props();
+
+	const portal = usePortal();
+	const hoverable = getHoverable();
 </script>
 
-<TooltipPortal {...portalProps}>
-	<TooltipPrimitive.Content
-		bind:ref
-		data-slot="tooltip-content"
-		{sideOffset}
-		{side}
-		class={cn(
-			"data-open:animate-in data-open:fade-in-0 data-open:zoom-in-98 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-98 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-98 data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 inline-flex items-center gap-1.5 rounded-compact px-2.5 py-1.5 text-xs font-medium leading-snug shadow-control motion-reduce:animate-none has-data-[slot=kbd]:pr-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm z-50 w-fit max-w-[min(20rem,90vw)] origin-(--bits-tooltip-content-transform-origin) bg-foreground text-background",
-			className
-		)}
-		{...restProps}
-	>
-		{@render children?.()}
-		<TooltipPrimitive.Arrow>
-			{#snippet child({ props })}
-				<!-- Like Radix: the wrapper takes the popper transforms, only the inner square rotates. -->
-				<div {...props}>
-					<div
-						class={cn(
-							"size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px] z-50 translate-y-[calc(-50%_-_2px)] bg-foreground fill-foreground",
-							arrowClasses
-						)}
-						data-side={props["data-side"]}
-					></div>
-				</div>
-			{/snippet}
-		</TooltipPrimitive.Arrow>
-	</TooltipPrimitive.Content>
-</TooltipPortal>
+<TooltipContent
+	{@attach bindRef(node => ref = node)}
+	container={portal(portalProps)}
+	render={child}
+	{sideOffset}
+	{side}
+	class={cn(
+		"inline-flex w-fit max-w-[min(20rem,90vw,var(--available-width))] items-center gap-1.5 overflow-visible rounded-compact bg-foreground px-2.5 py-1.5 text-xs font-medium leading-snug text-background shadow-control has-data-[slot=kbd]:pr-1.5 **:data-[slot=kbd]:rounded-sm",
+		"origin-(--transform-origin) motion-safe:transition-[opacity,scale] data-instant:transition-none data-starting-style:scale-98 data-starting-style:opacity-0 data-ending-style:scale-98 data-ending-style:opacity-0",
+		!hoverable() && "pointer-events-none",
+		className
+	)}
+	{...restProps}
+>
+	{#snippet children(state)}
+		{@render content?.(state)}
+		<TooltipArrow
+			class={cn(
+				"pointer-events-none absolute size-2 rotate-45 rounded-[2px] bg-foreground data-[side=top]:-bottom-1 data-[side=bottom]:-top-1 data-[side=left]:-right-1 data-[side=right]:-left-1",
+				arrowClasses
+			)}
+		/>
+	{/snippet}
+</TooltipContent>

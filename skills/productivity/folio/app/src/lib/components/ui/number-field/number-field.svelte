@@ -1,6 +1,12 @@
 <script lang="ts">
   import Minus from "@lucide/svelte/icons/minus";
   import Plus from "@lucide/svelte/icons/plus";
+  import MoveHorizontal from "@lucide/svelte/icons/move-horizontal";
+  import { Field, FieldLabel } from "@ui-sdk/svelte/field";
+  import {
+    NumberInput, NumberInputControl, NumberInputDecrement, NumberInputGroup,
+    NumberInputIncrement, NumberInputScrubArea, NumberInputScrubAreaCursor,
+  } from "@ui-sdk/svelte/number-input";
 
   let { value = $bindable(), label, min, max, step = 1, unit = "", onchange }: {
     value: number;
@@ -12,74 +18,63 @@
     onchange?: (next: number) => void;
   } = $props();
 
-  const id = $props.id();
-  let drag = $state<{ x: number; start: number; id: number } | null>(null);
-  let scrubbed = false;
   const precision = $derived(Math.max(...[min, step].map(n => String(n).split(".")[1]?.length ?? 0)));
   const digits = $derived(Math.max(min.toFixed(precision).length, max.toFixed(precision).length));
-  function set(next: number) {
-    if (!Number.isFinite(next)) return;
-    const snapped = min + Math.round((next - min) / step) * step;
-    const result = Number(Math.min(max, Math.max(min, snapped)).toFixed(precision));
-    if (result === value) return;
-    value = result;
-    onchange?.(result);
+  const button = "control-focus grid size-7.5 shrink-0 cursor-pointer place-items-center rounded-compact text-ink-2 enabled:hover:bg-accent enabled:hover:text-foreground enabled:active:text-primary data-disabled:cursor-not-allowed data-disabled:opacity-40 motion-safe:transition-colors print:hidden [@media(scripting:none)]:hidden";
+
+  // Keep partial and empty edits local. Publish typed values after the SDK clamps
+  // and snaps them, but publish each step while holding a button or dragging.
+  let draft = $derived<number | null>(value);
+  let reverting = false;
+  function update(next: number | null) {
+    if (reverting || next === null) {
+      draft = value;
+      return;
+    }
+    if (next === value) return;
+    value = next;
+    onchange?.(next);
   }
 
-  function start(event: PointerEvent & { currentTarget: HTMLLabelElement }) {
-    if (!event.isPrimary || event.button !== 0) return;
-    scrubbed = false;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drag = { x: event.clientX, start: value, id: event.pointerId };
-  }
-  function move(event: PointerEvent) {
-    if (!drag || event.pointerId !== drag.id) return;
-    const ticks = Math.round((event.clientX - drag.x) / 6);
-    if (ticks) scrubbed = true;
-    set(drag.start + ticks * step);
+  function keydown(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
+    if (event.isComposing || (event.key !== "Enter" && event.key !== "Escape")) return;
+    event.preventDefault();
+    reverting = event.key === "Escape";
+    event.currentTarget.blur();
+    reverting = false;
   }
 </script>
 
-<div data-slot="number-field" class:dragging={!!drag}>
-  <label for={id} onpointerdown={start} onpointermove={move} onlostpointercapture={() => drag = null}
-    onclickcapture={event => { if (scrubbed && event.detail) event.preventDefault(); }}>
-    {label}
-  </label>
-  <div class="box">
-    <button type="button" aria-label={"Decrease " + label} disabled={value <= min} onclick={() => set(value - step)}><Minus size={14}/></button>
-    <input {id} type="number" {min} {max} {step} value={value} style:width={digits + 1 + "ch"}
-      onchange={e => { set(e.currentTarget.valueAsNumber); e.currentTarget.value = String(value); }}
-      onkeydown={e => {
-        if (e.key === "Enter") e.currentTarget.blur();
-        if (e.key === "Escape") { e.currentTarget.value = String(value); e.currentTarget.blur(); }
-      }}/>
-    {#if unit}<span>{unit}</span>{/if}
-    <button type="button" aria-label={"Increase " + label} disabled={value >= max} onclick={() => set(value + step)}><Plus size={14}/></button>
-  </div>
-</div>
-
-<style>
-  [data-slot="number-field"], .box, button { display: inline-flex; align-items: center; }
-  [data-slot="number-field"] { flex-wrap: wrap; gap: 6px 12px; font-size: var(--text-label); justify-content: space-between; max-width: 100%; }
-  label { cursor: ew-resize; touch-action: pan-y; user-select: none; color: var(--ink-2); font-weight: 500; }
-  .box {
-    border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
-    border-radius: 8px;
-    background: var(--paper);
-    box-shadow: 0 1px 2px rgb(0 0 0 / .04);
-  }
-  .dragging .box, .box:focus-within { box-shadow: 0 0 0 3px var(--blue-bg); border-color: var(--blue); }
-  .dragging label, label:hover { color: var(--blue); }
-  button { height: 30px; width: 30px; justify-content: center; border-radius: 7px; cursor: pointer; touch-action: manipulation; }
-  button:hover:enabled { background: var(--tint); }
-  button:active:enabled { color: var(--blue); }
-  button:disabled { opacity: .3; cursor: default; }
-  input { text-align: center; min-width: 3ch; font: 550 var(--text-small)/1 var(--sans); font-variant-numeric: tabular-nums; appearance: textfield; outline: none; }
-  input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance: none; margin: 0; }
-  span { margin-inline: 2px 5px; color: var(--muted); }
-  @media (scripting: none), print {
-    button { display: none; }
-    .box { border: none; background: none; }
-    input { pointer-events: none; }
-  }
-</style>
+<Field class="contents">
+  <NumberInput
+    bind:value={draft}
+    {min} {max} {step} smallStep={step} format={{ useGrouping: false }}
+    onValueChange={(next, details) => {
+      if (reverting) details.cancel();
+      else if (details.reason !== "input-change") update(next);
+    }}
+    onValueCommit={update}
+    class="inline-flex max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[length:var(--text-label)]"
+  >
+    <NumberInputScrubArea pixelsPerStep={6} class="font-medium text-ink-2 hover:text-primary data-scrubbing:text-primary motion-safe:transition-colors">
+      <FieldLabel class="cursor-ew-resize select-none">{label}</FieldLabel>
+      <NumberInputScrubAreaCursor class="-m-2 text-foreground">
+        <MoveHorizontal size={16} aria-hidden="true" />
+      </NumberInputScrubAreaCursor>
+    </NumberInputScrubArea>
+    <NumberInputGroup class="inline-flex items-center rounded-control border border-edge bg-card text-foreground shadow-control
+      focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 data-scrubbing:border-ring data-scrubbing:ring-2 data-scrubbing:ring-ring/20
+      print:border-transparent print:bg-transparent print:shadow-none [@media(scripting:none)]:border-transparent [@media(scripting:none)]:bg-transparent [@media(scripting:none)]:shadow-none">
+      <NumberInputDecrement class={button} aria-label={"Decrease " + label}><Minus size={14} aria-hidden="true" /></NumberInputDecrement>
+      <NumberInputControl
+        role="spinbutton" aria-valuemin={min} aria-valuemax={max} aria-valuenow={draft ?? value}
+        aria-valuetext={unit ? (draft ?? value) + " " + unit : undefined}
+        class="min-w-[3ch] [@media(scripting:none)]:pointer-events-none text-center text-[length:var(--text-small)] font-medium tabular-nums outline-none"
+        style={`width: ${digits + 1}ch`}
+        onkeydown={keydown}
+      />
+      {#if unit}<span class="ms-0.5 me-1.5 text-muted-foreground">{unit}</span>{/if}
+      <NumberInputIncrement class={button} aria-label={"Increase " + label}><Plus size={14} aria-hidden="true" /></NumberInputIncrement>
+    </NumberInputGroup>
+  </NumberInput>
+</Field>

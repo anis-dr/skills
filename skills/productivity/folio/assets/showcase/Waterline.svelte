@@ -11,14 +11,6 @@
   let playing = $state(false);
   let failed = $state(false);
   let score: ReturnType<typeof createScore> | undefined;
-  let track = $state<HTMLElement | null>(null);
-
-  // The shared slider puts focus on its thumb, inside the track wrapper.
-  $effect(() => {
-    const thumb = track?.querySelector('[role="slider"]');
-    thumb?.setAttribute("aria-label", "Underwater mix");
-    thumb?.setAttribute("aria-valuetext", depth + "% underwater, " + (100 - depth) + "% poolside");
-  });
 
   async function toggle() {
     try {
@@ -73,7 +65,8 @@
   <span class="credit">Glass Hours <span>by Mira Vale</span></span>
   <div class="mix">
     <span>Poolside</span>
-    <Slider bind:ref={track} type="single" min={0} max={100} value={depth} onValueChange={changeDepth} />
+    <Slider type="single" min={0} max={100} value={depth} onValueChange={changeDepth}
+      aria-label="Underwater mix" format={n => n + "% underwater, " + (100 - n) + "% poolside"} />
     <span>Underwater</span>
   </div>
 </div>

@@ -1,0 +1,3 @@
+# Review the document and component sources first. Each HTML file embeds its assets and runtime.
+cookbook/*.html linguist-generated=true
+showcase/*.html linguist-generated=true

@@ -31,7 +31,7 @@
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     margin-bottom: 12px; font: 500 var(--text-small)/1.45 var(--sans); color: var(--ink-2);
   }
-  .choice :global([data-slot="tabs-trigger"]) { min-width: 4rem; }
+  .choice :global([data-slot="segmented-control-item"]) { min-width: 4rem; }
   .screens { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: clamp(10px, 3cqi, 18px); }
   @media (scripting: none), print { .choice { display: none; } }
 </style>

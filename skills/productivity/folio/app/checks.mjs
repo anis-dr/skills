@@ -4,16 +4,24 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
+import studio, { probe as probeStudio } from "../assets/cookbook/studio.check.mjs";
+import traces, { probe as probeTrace } from "../assets/cookbook/traces.check.mjs";
+import { checkControls } from "./tests/controls.mjs";
+import { checkProbe } from "./probe.mjs";
 import { chromium } from "playwright-core";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const mathOnly = process.argv.includes("--math");
+const documentMode = process.argv[2] === "--document";
+const custom = documentMode && process.argv[4] ? await import(pathToFileURL(resolve(process.argv[4])).href) : undefined;
+if (documentMode && process.argv[4]) assert.equal(typeof custom.default, "function", "Export a default async function from the checks file");
+const mathOnly = !documentMode && process.argv.includes("--math");
+const rebuild = !documentMode && process.argv.includes("--rebuild");
 const mathExample = file => /\/(?:math\.svx|first-six\.md)$/.test(file);
-const sources = ["cookbook", "showcase"].flatMap(dir =>
+const sources = documentMode ? [resolve(process.argv[3])] : ["cookbook", "showcase"].flatMap(dir =>
   readdirSync(resolve(root, "assets", dir)).filter(name => /\.(svx|md)$/.test(name)).map(name => "assets/" + dir + "/" + name)
 ).filter(file => !mathOnly || mathExample(file));
-if (process.argv.includes("--rebuild")) {
+if (rebuild) {
   for (const file of sources) execFileSync("bun", ["scripts/build.ts", file], { cwd: root, stdio: "inherit" });
 }
 
@@ -217,10 +225,14 @@ ${diagram}
 
 async function data(p) {
   const scenario = slot(p, "scenario-calculator");
+  const metrics = () => scenario.locator(".metric strong.value").allTextContents();
+  assert.deepEqual(await metrics(), ["34", "26"]);
   await activate(button(scenario, "Increase Seats"));
+  assert.deepEqual(await metrics(), ["29", "18.5"]);
   assert.equal(await scenario.locator('input').first().inputValue(), "95");
   await activate(button(scenario, "Reset"));
   assert.equal(await scenario.locator('input').first().inputValue(), "90");
+  assert.deepEqual(await metrics(), ["34", "26"]);
   const timeline = slot(p, "zoom-timeline");
   await activate(button(timeline, "Zoom in"));
   await timeline.locator("input").fill("540");
@@ -356,6 +368,13 @@ async function publish(p) {
   assert.equal(await machine.locator(".events button:enabled").count(), 0);
 }
 
+async function checkStackedGallery(p) {
+  const rows = await slot(p, "carousel-item").evaluateAll(items =>
+    items.map(item => Math.round(item.getBoundingClientRect().top)));
+  assert.equal(rows.length, 3);
+  assert(rows[0] < rows[1] && rows[1] < rows[2], "Gallery slides should stack in reading order");
+}
+
 async function storytelling(p) {
   const compare = slot(p, "before-after");
   await center(compare);
@@ -365,6 +384,21 @@ async function storytelling(p) {
     const [left, , handle] = await geometry(compare.locator(".divider span"));
     assert(left >= x && left + handle <= x + width, "Handle clipped");
   }
+  const gallery = slot(p, "media-gallery");
+  await center(gallery);
+  await activate(button(gallery, "Next image"));
+  assert.equal(await text(gallery.locator(".caption").first()), "Sea stacks from the ridge");
+  await activate(button(gallery, "Enlarge image"));
+  const dialog = gallery.getByRole("dialog");
+  await activate(button(dialog, "Zoom in"));
+  await dialog.press("ArrowRight");
+  assert.equal(await text(dialog.locator(".caption")), "Seal Cove lighthouse");
+  await dialog.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert(await button(gallery, "Enlarge image").evaluate(el => el === document.activeElement));
+  await p.emulateMedia({ media: "print" });
+  await checkStackedGallery(p);
+  await p.emulateMedia({ media: "screen" });
   const device = slot(p, "device-preview");
   await center(device);
   const picker = device.locator(".picker");
@@ -377,7 +411,20 @@ async function storytelling(p) {
 }
 
 const interactions = {
-  data, explanations, publish, storytelling,
+  data, explanations, publish, storytelling, studio, traces,
+  async icons(p) {
+    const sets = p.getByRole("combobox", { name: "Icon set" });
+    for (const name of ["Lucide", "All sets"]) {
+      await activate(sets);
+      await activate(p.getByRole("option", { name, exact: true }));
+      assert.equal(await text(sets), name);
+    }
+  },
+  async "night-swim"(p) {
+    const mix = p.getByRole("slider", { name: "Underwater mix" });
+    await mix.press("ArrowRight");
+    assert.equal(await mix.getAttribute("aria-valuetext"), "31% underwater, 69% poolside");
+  },
   async math(p) {
     const plot = slot(p, "function-plot");
     const slider = plot.getByRole("slider");
@@ -404,15 +451,31 @@ const interactions = {
     assert.deepEqual(await geometry(slider), initial, "The plot moved while inspecting it");
   },
   async cookbook(p) {
+    const tools = p.getByRole("toolbar", { name: "Poster tools" });
+    const ink = name => tools.getByRole("radio", { name });
+    await ink("Cobalt").press("ArrowRight");
+    assert(await ink("Pine").evaluate(el => el === document.activeElement));
+    assert(await ink("Cobalt").isChecked());
+    await ink("Pine").press("Space");
+    assert(await ink("Pine").isChecked());
     const input = p.getByLabel("Seconds since dispatch");
     await input.fill("4");
     assert.equal(await input.inputValue(), "4");
     await activate(button(p, "Increase Workers"));
+    const events = slot(p, "timeline");
+    await activate(events.getByRole("button", { name: /Export requested/ }));
+    assert(await p.getByText("The editor queued a PDF export with the selected inks.").isVisible());
+    await events.getByRole("listitem").first().press("ArrowDown");
+    assert.equal(await events.getByRole("button", { name: /Job accepted/ }).getAttribute("aria-pressed"), "true");
   },
   async recovery(p) {
     assert.equal(await text(p.locator(".metrics b").nth(1)), "24");
     await activate(p.getByRole("tab", { name: "Full jitter" }));
     assert.equal(await text(p.locator(".metrics b").nth(2)), "60");
+    const settings = p.locator("summary").filter({ hasText: "Settings" });
+    await activate(settings);
+    await p.getByRole("slider", { name: "Clients" }).press("ArrowRight");
+    assert.match(await text(settings), /22 clients/);
     await activate(button(p, "Reset simulation"));
     assert.equal(await text(p.locator(".metrics b").nth(1)), "24");
   },
@@ -437,8 +500,8 @@ const interactions = {
 };
 
 async function check(browser, file, width, colorScheme, javaScriptEnabled) {
-  const url = pathToFileURL(resolve(root, file.replace(/\.(md|svx)$/, ".html"))).href;
-  const name = file.split("/").pop().split(".")[0];
+  const url = pathToFileURL(resolve(root, file.replace(/\.(md|svx)$/i, ".html"))).href;
+  const name = basename(file).replace(/\.(md|svx)$/i, "");
   const p = await browser.newPage({
     viewport: { width, height: 844 }, colorScheme, javaScriptEnabled, offline: true,
     hasTouch: width < 600, isMobile: width < 600, reducedMotion: "reduce",
@@ -452,12 +515,16 @@ async function check(browser, file, width, colorScheme, javaScriptEnabled) {
   try {
     await p.goto(url);
     await p.evaluate(() => document.fonts.ready);
-    if (mathExample(file)) {
+    if (!documentMode && !javaScriptEnabled && name === "storytelling") await checkStackedGallery(p);
+    if (!documentMode && mathExample(file)) {
       assert(await p.locator(".katex math").count() >= 5);
       assert(await p.evaluate(() => [...document.fonts].some(face => face.family === "KaTeX_Main" && face.status === "loaded")));
       assert(await p.locator(".katex-display").evaluateAll(items => items.every(el => el.scrollWidth <= el.clientWidth + 1)));
     }
-    if (name === "night-swim") {
+    assert.equal(await p.evaluate(() => "__folioProbe" in window), false, "Test bridge in a reader page");
+    if (documentMode) {
+      assert(await p.locator("main").isVisible(), "Empty document");
+    } else if (name === "night-swim") {
       // Both words are positioned against the poster, so the heading itself has zero height.
       const title = p.getByRole("heading", { level: 1, name: "Night Swim", exact: true });
       for (const word of ["Night", "Swim"]) {
@@ -489,7 +556,11 @@ async function check(browser, file, width, colorScheme, javaScriptEnabled) {
     });
     assert.equal(layout.width, width);
     assert.deepEqual(layout.issues, []);
-    if (javaScriptEnabled && width !== 520) await interactions[name]?.(p);
+    if (javaScriptEnabled && (documentMode || width !== 520)) {
+      const exercise = documentMode ? custom?.default : interactions[name];
+      await exercise?.(p);
+      assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Page overflows after interaction");
+    }
     assert.deepEqual(failures, []);
   } catch (error) {
     throw new Error([name, width, colorScheme, javaScriptEnabled ? "interactive" : "no JS"].join(" ") + "  " + error.message, { cause: error });
@@ -501,20 +572,34 @@ async function check(browser, file, width, colorScheme, javaScriptEnabled) {
 const browser = await chromium.launch({ executablePath });
 const errors = [];
 try {
-  if (process.argv.includes("--rebuild")) {
+  if (rebuild) {
     if (!mathOnly) await checkIconLayout(browser);
     await checkMath(browser);
   }
+  if (!mathOnly) {
+    if (documentMode) {
+      if (/\.svx$/i.test(sources[0])) await checkProbe(browser, sources[0], custom?.probe);
+    } else {
+      await checkProbe(browser, resolve(root, "app/tests/controls.svx"), checkControls);
+      await checkProbe(browser, resolve(root, "assets/cookbook/traces.svx"), probeTrace);
+      await checkProbe(browser, resolve(root, "assets/cookbook/studio.svx"), probeStudio);
+      // Embedded radio buttons use toolbar navigation. Closed settings hide their sliders.
+      await checkProbe(browser, resolve(root, "assets/cookbook/cookbook.svx"));
+      await checkProbe(browser, resolve(root, "assets/showcase/recovery.svx"));
+    }
+  }
   for (const file of sources) {
-    const results = await Promise.allSettled([
-      ...(/\/(?:explanations|publish)\.svx$/.test(file) ? [check(browser, file, 320, "dark", true)] : []),
-      check(browser, file, 375, "dark", true),
-      check(browser, file, 390, "light", true),
-      check(browser, file, 520, "dark", true),
-      check(browser, file, 1280, "light", true),
-      check(browser, file, 375, "light", false),
-      check(browser, file, 1280, "dark", false),
-    ]);
+    const results = await Promise.allSettled(documentMode
+      ? [375, 390, 520, 1280].flatMap(width => ["light", "dark"].map(theme => check(browser, file, width, theme, true)))
+      : [
+        ...(/\/(?:explanations|publish)\.svx$/.test(file) ? [check(browser, file, 320, "dark", true)] : []),
+        check(browser, file, 375, "dark", true),
+        check(browser, file, 390, "light", true),
+        check(browser, file, 520, "dark", true),
+        check(browser, file, 1280, "light", true),
+        check(browser, file, 375, "light", false),
+        check(browser, file, 1280, "dark", false),
+      ]);
     const failed = results.filter(r => r.status === "rejected");
     for (const result of failed) console.error(result.reason.message);
     errors.push(...failed);

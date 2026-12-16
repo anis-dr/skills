@@ -44,12 +44,12 @@
   small { display: block; color: var(--danger); margin-top: 4px; font-size: var(--text-caption); }
   .empty { padding-block: 9px; color: var(--muted); }
   @container (max-width: 370px) {
-    [data-send="timeout"] :global([data-slot="tabs-trigger"]) { padding-inline: 4px; }
+    [data-send="timeout"] :global([data-slot="segmented-control-item"]) { padding-inline: 4px; }
     .comparison { gap: 10px; }
     .comparison span { font-size: var(--text-caption); }
     .message { padding-inline: 10px; }
   }
   @container (max-width: 300px) {
-    [data-send="timeout"] :global([data-slot="tabs-trigger"]) { font-size: var(--text-caption); padding-inline: 3px; }
+    [data-send="timeout"] :global([data-slot="segmented-control-item"]) { font-size: var(--text-caption); padding-inline: 3px; }
   }
 </style>

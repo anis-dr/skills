@@ -21,6 +21,7 @@ If the reader needs two independent runs, mount the same experiment twice. The [
 
 ## Inspect a place or try a feature
 
+- Let the reader [make a print](studio.md) with [ImageCropper](../app/src/lib/components/ui/image-cropper/index.ts), [ColorPicker](../app/src/lib/components/ui/color-picker/index.ts) and [Resizable](../app/src/lib/components/ui/resizable/index.ts). The [postcard](../assets/cookbook/studio.html) exports the reader's edits as a PNG.
 - [Point to a detail](storytelling.md#reveal-a-detail) with [AnnotatedScreenshot](../app/src/lib/components/ui/annotated-screenshot/annotated-screenshot.svelte). Use [MediaGallery](../app/src/lib/components/ui/media-gallery/media-gallery.svelte) when selecting among [several images](storytelling.md#inspect-several-images) is the point. For one detail that everyone needs, mark it directly on a still.
 - [Replay an actual action](product.md#record-one-action) with [ProductRecording](../app/src/lib/components/ui/product-recording/product-recording.svelte). To let readers choose their own inputs, build a [reversible preview](storytelling.md#let-readers-try-a-feature) with [FeaturePlayground](../app/src/lib/components/ui/feature-playground/feature-playground.svelte).
 - Use [ScrollStory](../app/src/lib/components/ui/scroll-story/scroll-story.svelte) for an [illustration that changes with the passage](storytelling.md#follow-a-sequence-while-reading). Keep the drawing still if scrolling would erase the evidence the next paragraph discusses.
@@ -35,6 +36,7 @@ If the reader needs two independent runs, mount the same experiment twice. The [
 | Inspect a record at an earlier revision | [VersionHistory](../app/src/lib/components/ui/version-history/version-history.svelte) selects a [snapshot](systems.md#let-the-reader-choose-the-order) |
 | Pan across a long period to inspect overlapping intervals | [ZoomTimeline](../app/src/lib/components/ui/zoom-timeline/zoom-timeline.svelte) shows [start and end times](data.md#find-exceptions-and-inspect-timing) |
 | Account for the time spent waiting on other work | [Waterfall](../app/src/lib/components/ui/waterfall/waterfall.svelte) shows [spans and their prerequisites](explanations.md#account-for-elapsed-time) |
+| See which child spans overlap inside a longer operation | [TraceWaterfall](../app/src/lib/components/ui/trace-waterfall/index.ts) shares selection and expansion with a [Tree](../app/src/lib/components/ui/tree/index.ts) in the [print trace](interactions.md#inspect-a-trace) |
 
 ## Explore a system
 
@@ -73,6 +75,8 @@ Use [one control per choice](interaction-design.md). A custom drawing can use th
 |---|---|
 | Perform an action | [Button](../app/src/lib/components/ui/button/button.svelte). Use the default style for the main action and `outline` or `ghost` for a quieter one. |
 | Choose a value | [Segmented](../app/src/lib/components/ui/segmented/segmented.svelte) for a few short choices, [Select](../app/src/lib/components/ui/select/select.svelte) for a long list. [Tabs](../app/src/lib/components/ui/tabs/tabs.svelte) switches whole panels. |
+| Find a named item | [Combobox](../app/src/lib/components/ui/combobox/index.ts) filters choices as the reader types. [TokenInput](../app/src/lib/components/ui/token-input/index.ts) inserts references into a note. |
+| Change the order | [Reorder](../app/src/lib/components/ui/reorder/index.ts) moves items by touch, mouse or keyboard. [Recompute the result](../assets/cookbook/traces.svx) from the new order. |
 | Set a quantity | [NumberField](../app/src/lib/components/ui/number-field/number-field.svelte) for exact steps or typed values, [Slider](../app/src/lib/components/ui/slider/slider.svelte) for exploring a range |
 | Enable an option | [Switch](../app/src/lib/components/ui/switch/switch.svelte) for an immediate setting, [Checkbox](../app/src/lib/components/ui/checkbox/checkbox.svelte) for independent selections |
 | Press a tool on or off | [Toggle](../app/src/lib/components/ui/toggle/toggle.svelte) for one tool, [ToggleGroup](../app/src/lib/components/ui/toggle-group/toggle-group.svelte) for a related set |

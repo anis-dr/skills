@@ -2,7 +2,7 @@
 	import { type VariantProps, tv } from "tailwind-variants";
 
 	export const toggleVariants = tv({
-		base: "control-focus group/toggle inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-sm font-medium text-ink-2 whitespace-nowrap select-none hover:bg-accent hover:text-foreground aria-pressed:bg-track aria-pressed:text-foreground data-[state=on]:bg-track data-[state=on]:text-foreground transition-colors disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+		base: "control-focus group/toggle inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-sm font-medium text-ink-2 whitespace-nowrap select-none not-data-disabled:hover:bg-accent not-data-disabled:hover:text-foreground data-pressed:bg-track data-pressed:text-foreground motion-safe:transition-colors data-disabled:cursor-not-allowed data-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
 		variants: {
 			variant: {
 				default: "bg-transparent",
@@ -26,26 +26,32 @@
 </script>
 
 <script lang="ts">
-	import { Toggle as TogglePrimitive } from "bits-ui";
-	import { cn } from "#lib/utils.js";
+	import { Toggle } from "@ui-sdk/svelte/toggle";
+	import type { Snippet } from "svelte";
+	import type { HTMLButtonAttributes } from "svelte/elements";
+	import { cn, type WithElementRef, type WithoutChildren } from "#lib/utils.js";
 
 	let {
 		ref = $bindable(null),
 		pressed = $bindable(false),
+		onPressedChange,
+		disabled,
 		class: className,
 		size = "default",
 		variant = "default",
 		...restProps
-	}: TogglePrimitive.RootProps & {
-		variant?: ToggleVariant;
-		size?: ToggleSize;
+	}: WithElementRef<WithoutChildren<HTMLButtonAttributes>, HTMLButtonElement> & ToggleVariants & {
+		pressed?: boolean;
+		onPressedChange?: (pressed: boolean) => void;
+		children?: Snippet<[{ pressed: boolean }]>;
+		value?: string;
 	} = $props();
 </script>
 
-<TogglePrimitive.Root
-	bind:ref
-	bind:pressed
-	data-slot="toggle"
+<Toggle
+	{@attach node => { ref = node; return () => { ref = null; }; }}
+	bind:pressed={() => pressed, next => { pressed = next === true; onPressedChange?.(pressed); }}
+	disabled={!!disabled}
 	class={cn(toggleVariants({ variant, size }), className)}
 	{...restProps}
 />

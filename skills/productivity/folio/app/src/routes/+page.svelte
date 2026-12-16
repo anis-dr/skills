@@ -2,6 +2,10 @@
   import "../app.css";
   import Doc, { metadata } from "$doc";
 
+  if (import.meta.env.FOLIO_PROBE && !import.meta.env.SSR) {
+    void import("../probe");
+  }
+
   const masthead = metadata.folioMasthead;
 </script>
 

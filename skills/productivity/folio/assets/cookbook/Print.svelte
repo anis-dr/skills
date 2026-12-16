@@ -1,8 +1,8 @@
 <script lang="ts">
   import Download from "@lucide/svelte/icons/download";
-  import { Button } from "$ui/button";
+  import { buttonVariants } from "$ui/button";
   import { Segmented } from "$ui/segmented";
-  import { Toolbar } from "$ui/toolbar";
+  import { Toolbar, ToolbarButton } from "$ui/toolbar";
 
   const inks = [
     { value: "cobalt", label: "Cobalt", dark: "#18399d", bright: "#fb5631", paper: "#fff4d6" },
@@ -52,10 +52,10 @@
     </svg>
   </div>
   <div class="tools">
-    <Toolbar>
+    <Toolbar label="Poster tools">
       <Segmented options={inks} bind:value={choice} label="Ink pair"/>
       {#snippet end()}
-        <Button size="sm" onclick={save}><Download/>Save SVG</Button>
+        <ToolbarButton class={buttonVariants({ size: "sm" })} onclick={save}><Download/>Save SVG</ToolbarButton>
       {/snippet}
     </Toolbar>
   </div>
@@ -72,7 +72,7 @@
   @media (prefers-reduced-motion: no-preference) { .proof :is(svg, rect, path, circle, text) { transition: fill var(--dur-medium), stroke var(--dur-medium); } }
   @media (max-width: 440px) {
     .tools { padding-inline: 12px; }
-    .tools :global([data-slot="tabs-trigger"]) { padding-inline: 6px; }
+    .tools :global([data-slot="segmented-control-item"]) { padding-inline: 6px; }
   }
   @media (scripting: none), print { .tools { display: none; } }
 </style>

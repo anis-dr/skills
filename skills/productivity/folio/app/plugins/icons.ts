@@ -102,7 +102,7 @@ export function catalog() {
     if (entry.line) item.tags = tags[entry.slug]?.join(" ");
     return item;
   });
-  packed = gzipSync(JSON.stringify(items)).toString("base64");
+  packed = gzipSync(JSON.stringify(items), { level: 9 }).toString("base64");
   return packed;
 }
 

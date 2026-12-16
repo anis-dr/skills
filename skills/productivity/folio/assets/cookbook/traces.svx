@@ -1,0 +1,83 @@
+---
+date: 2026-12-16
+toc: false
+---
+
+<script lang="ts">
+  import { Reorder } from "$ui/reorder";
+  import { Frame } from "$ui/frame";
+  import { Combobox } from "$ui/combobox";
+  import { Tree } from "$ui/tree";
+  import { TraceWaterfall, type TraceSpans } from "$ui/trace-waterfall";
+  import { TokenInput, type TokenInputValue } from "$ui/token-input";
+
+  const parts = [
+    { value: "photo", label: "Photo", time: 420 },
+    { value: "font", label: "Typeface", time: 180 },
+    { value: "map", label: "Map", time: 90 },
+  ];
+  let order = $state(parts.map(part => part.label));
+  const times = new Map(parts.map(part => [part.label, part.time]));
+  const waitForFirstTwo = $derived(order.slice(0, 2).reduce((sum, name) => sum + times.get(name)!, 0));
+  const options = [{ value: "none", label: "Nothing cached" }, ...parts];
+  let cached = $state<string | null>("none");
+  let selected = $state<string | null>("photo");
+  let expanded = $state(["load"]);
+  let note = $state<TokenInputValue>([]);
+  const downloads = $derived(parts.map(({ value, label, time }) =>
+    ({ value, label, start: 0, duration: cached === value ? 10 : time })));
+  const wait = $derived(Math.max(...downloads.map(d => d.duration)));
+  const trace: TraceSpans = $derived([
+    { label: "Load", value: "load", start: 0, duration: wait, children: downloads },
+    { label: "Print", value: "print", start: wait, duration: 60 },
+  ]);
+  const current = $derived([...trace, ...downloads].find(item => item.value === selected));
+  const references = $derived(note.flatMap(item => typeof item === "string" ? [] : [item.label]));
+</script>
+
+# Which file holds up the print?
+
+A simulated ticket printer starts three downloads together. It needs all three files before it can print. A cached file takes 10 ms to read.
+
+<Frame label="Ticket printer">
+  <Combobox label="Read from cache" {options} bind:value={cached}/>
+  <div class="my-4 flex items-baseline justify-between gap-2 border-b border-line pb-3">
+    <span>Ticket ready</span>
+    <output class="text-xl font-semibold tracking-tight tabular-nums">{wait + 60} ms</output>
+  </div>
+  <TraceWaterfall label="Print trace" items={trace} bind:value={selected} bind:expanded/>
+  {#snippet footer()}
+    <span aria-live="polite">{current ? current.label + " finishes at " + (current.start + current.duration) + " ms." : "Choose a span."}</span>
+  {/snippet}
+</Frame>
+
+Caching the photo saves 240 ms. The typeface now finishes last. Caching the typeface alone saves no time because the printer still waits for the photo.
+
+## Hand off a finding
+
+Choose a step to inspect it in the trace. Type `@` in the note to refer to a file by name. The note stays on this page until you reload.
+
+<Frame label="Print notes">
+  <Tree label="Print steps" items={trace} bind:value={selected} bind:expanded/>
+  <div class="mt-4 border-t border-line pt-4">
+    <TokenInput label="Note" options={parts} bind:value={note}/>
+  </div>
+  {#snippet footer()}
+    <span aria-live="polite">Files mentioned · {references.join(", ") || "None"}</span>
+  {/snippet}
+</Frame>
+
+## What if the files arrive one at a time?
+
+With one connection and an empty cache, all three downloads take 690 ms in total. To show two files as soon as possible, drag the slowest file to the bottom. With a keyboard, use Space to pick up and drop a file and the arrows to move it.
+
+<Frame label="One connection">
+  <Reorder label="Download order" bind:value={order}>
+    {#snippet item(name)}
+      {name}<span class="ms-auto text-muted-foreground tabular-nums">{times.get(name)} ms</span>
+    {/snippet}
+  </Reorder>
+  {#snippet footer()}
+    <output>Two files ready in {waitForFirstTwo} ms</output>
+  {/snippet}
+</Frame>

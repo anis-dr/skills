@@ -1,21 +1,20 @@
 <script lang="ts">
-	import { Select as SelectPrimitive } from "bits-ui";
-	import { cn } from "#lib/utils.js";
+	import { SelectGroupLabel } from "@ui-sdk/svelte/select";
 	import type { ComponentProps } from "svelte";
+	import { cn } from "#lib/utils.js";
+	import { bindRef, type PartProps } from "../popover/parts.js";
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		children,
+		child,
 		...restProps
-	}: ComponentProps<typeof SelectPrimitive.GroupHeading> = $props();
+	}: PartProps<ComponentProps<typeof SelectGroupLabel>> = $props();
 </script>
 
-<SelectPrimitive.GroupHeading
-	bind:ref
-	data-slot="select-group-heading"
-	class={cn("text-muted-foreground px-1.5 py-1 text-xs", className)}
+<SelectGroupLabel
+	{@attach bindRef(node => ref = node)}
+	render={child}
+	class={cn("text-muted-foreground px-2 py-1 text-xs font-medium", className)}
 	{...restProps}
->
-	{@render children?.()}
-</SelectPrimitive.GroupHeading>
+/>

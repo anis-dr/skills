@@ -1,20 +1,21 @@
 <script lang="ts">
-	import { Select as SelectPrimitive } from "bits-ui";
-	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
-	import { cn, type WithoutChildrenOrChild } from "#lib/utils.js";
+	import { SelectScrollUpArrow } from "@ui-sdk/svelte/select";
+	import ChevronUpIcon from "@lucide/svelte/icons/chevron-up";
+	import type { ComponentProps } from "svelte";
+	import { cn, type WithElementRef } from "#lib/utils.js";
+	import { bindRef } from "../popover/parts.js";
 
 	let {
 		ref = $bindable(null),
 		class: className,
 		...restProps
-	}: WithoutChildrenOrChild<SelectPrimitive.ScrollUpButtonProps> = $props();
+	}: WithElementRef<ComponentProps<typeof SelectScrollUpArrow>> = $props();
 </script>
 
-<SelectPrimitive.ScrollUpButton
-	bind:ref
-	data-slot="select-scroll-up-button"
-	class={cn("bg-popover z-10 flex cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-4", className)}
+<SelectScrollUpArrow
+	{@attach bindRef(node => ref = node)}
+	class={cn("absolute inset-x-0 top-0 z-10 flex h-6 cursor-default items-center justify-center bg-popover text-muted-foreground hover:text-foreground", className)}
 	{...restProps}
 >
-	<ChevronUpIcon  />
-</SelectPrimitive.ScrollUpButton>
+	<ChevronUpIcon aria-hidden="true" class="size-4" />
+</SelectScrollUpArrow>
