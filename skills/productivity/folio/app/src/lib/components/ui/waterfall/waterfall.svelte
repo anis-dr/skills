@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "../plot.css";
   import { Frame } from "../frame";
 
   type Span = { id: string; label: string; start: number; duration: number; dependsOn?: string[]; detail?: string };
@@ -17,9 +18,9 @@
   }
 </script>
 
-<div data-slot="waterfall">
+<div data-slot="waterfall" class="folio-plot">
   <Frame label={label}>
-    <div class="meta">{label}<strong>{elapsed} {unit}</strong></div>
+    <div class="meta total">{label}<strong>{elapsed} {unit}</strong></div>
     {#if selected}
       <div class="rows" role="group" aria-label={label}>
         {#each spans as s (s.id)}
@@ -27,6 +28,10 @@
             onclick={() => active = s.id}>
             <span class="label">{s.label}</span>
             <span class="track">
+              {#if selected.dependsOn?.includes(s.id) && finish(s) < selected.start}
+                <span class="gap" style:left={pos(finish(s))} style:width={pos(selected.start - finish(s))}></span>
+              {/if}
+              <span class="origin" style:left={pos(selected.start)}></span>
               <span class="bar" style:left={pos(s.start)} style:width={pos(s.duration)}></span>
             </span>
             <span class="duration">{s.duration} {unit}</span>
@@ -58,9 +63,10 @@
 </div>
 
 <style>
-  [data-slot="waterfall"] { border-radius: var(--radius); font-variant-numeric: tabular-nums; }
   .meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 3px 12px; font-size: var(--text-label); color: var(--ink-2); }
   strong { font-weight: 600; color: var(--ink); }
+  .total { align-items: baseline; }
+  .total strong { font: var(--plot-value); }
   .rows { display: grid; margin-top: 14px; grid-template-columns: fit-content(30%) minmax(0, 1fr) max-content; column-gap: 16px; }
   button {
     display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center;
@@ -71,20 +77,27 @@
     button:hover { background: var(--code-bg); }
   }
   .label { overflow-wrap: anywhere; line-height: 1.25; }
-  .duration { text-align: right; white-space: nowrap; color: var(--muted); }
+  .duration { text-align: right; white-space: nowrap; color: var(--muted); font: var(--plot-axis); }
   .track {
     position: relative; align-self: stretch; display: flex; align-items: center; border-right: 1px solid var(--line);
     background: linear-gradient(to right, var(--line) 1px, transparent 1px) 0 0 / 25% 100%;
   }
   .bar {
-    position: absolute; background: color-mix(in srgb, var(--muted) 50%, var(--paper));
+    position: absolute; background: var(--input);
     min-width: 2px; height: 13px; border-radius: 3px;
   }
-  .input .bar { background: color-mix(in srgb, var(--blue) 50%, var(--paper)); }
+  .origin { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--blue); }
+  .gap { position: absolute; border-top: 1px solid var(--blue); }
+  .input .bar {
+    color: var(--blue); background: var(--plot-hatch), var(--blue-bg);
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
   button[aria-pressed="true"] .bar { background: var(--blue); box-shadow: 0 0 0 3px var(--blue-bg); }
   button[aria-pressed="true"] :is(.duration, .label) { color: var(--blue); }
-  .ticks { grid-column: 2; height: 18px; position: relative; margin-top: 6px; font-size: var(--text-caption); color: var(--muted); }
+  .ticks { grid-column: 2; height: 18px; position: relative; margin-top: 6px; font: var(--plot-axis); color: var(--muted); }
   .ticks span { position: absolute; translate: -50% 0; }
+  .ticks span:first-child { translate: 0; }
+  .ticks span:last-child { translate: -100% 0; }
   .inspections { display: grid; }
   .inspection { display: grid; gap: 4px; align-content: start; grid-area: 1 / 1; visibility: hidden; font-size: var(--text-label); color: var(--ink-2); }
   .shown { visibility: visible; }

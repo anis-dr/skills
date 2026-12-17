@@ -26,7 +26,8 @@ toc: false
   let note = $state<TokenInputValue>([]);
   const downloads = $derived(parts.map(({ value, label, time }) =>
     ({ value, label, start: 0, duration: cached === value ? 10 : time })));
-  const wait = $derived(Math.max(...downloads.map(d => d.duration)));
+  const blocking = $derived(downloads.reduce((a, b) => a.duration >= b.duration ? a : b));
+  const wait = $derived(blocking.duration);
   const trace: TraceSpans = $derived([
     { label: "Load", value: "load", start: 0, duration: wait, children: downloads },
     { label: "Print", value: "print", start: wait, duration: 60 },
@@ -45,7 +46,8 @@ A simulated ticket printer starts three downloads together. It needs all three f
     <span>Ticket ready</span>
     <output class="text-xl font-semibold tracking-tight tabular-nums">{wait + 60} ms</output>
   </div>
-  <TraceWaterfall label="Print trace" items={trace} bind:value={selected} bind:expanded/>
+  <div class="bottleneck"><i></i>{blocking.label} finishes last. Printing starts at {wait} ms.</div>
+  <TraceWaterfall label="Print trace" items={trace} range={[0, 480]} critical={blocking.value} bind:value={selected} bind:expanded/>
   {#snippet footer()}
     <span aria-live="polite">{current ? current.label + " finishes at " + (current.start + current.duration) + " ms." : "Choose a span."}</span>
   {/snippet}
@@ -81,3 +83,11 @@ With one connection and an empty cache, all three downloads take 690 ms in total
     <output>Two files ready in {waitForFirstTwo} ms</output>
   {/snippet}
 </Frame>
+
+<style>
+  .bottleneck { display: flex; gap: 8px; align-items: baseline; font-size: var(--text-label); margin-bottom: 16px; color: var(--ink-2); }
+  .bottleneck i {
+    flex: none; width: 16px; height: 10px; border: 1px solid var(--amber); border-radius: 2px;
+    background: repeating-linear-gradient(-45deg, var(--amber) 0 1px, var(--amber-bg) 1px 4px);
+  }
+</style>

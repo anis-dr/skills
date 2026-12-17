@@ -34,7 +34,7 @@
       {/snippet}
     </Toolbar>
   {/snippet}
-  <BarChart points={samples} label="Queue size by minute" unit="waiting" limit={8} max={Math.max(16, peak)} bind:active={minute}/>
+  <BarChart blocks points={samples} label="Queue size by minute" unit="waiting" limit={8} max={Math.max(16, peak)} bind:active={minute}/>
   {#snippet footer()}
     <div class="calculation">
       {selected.start} carried over + {selected.incoming} new − {selected.done} finished = <strong>{selected.value} waiting</strong>

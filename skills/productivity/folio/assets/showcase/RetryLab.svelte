@@ -1,7 +1,6 @@
 <script lang="ts">
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
-  import PauseIcon from "@lucide/svelte/icons/pause";
-  import PlayIcon from "@lucide/svelte/icons/play";
+  import { Playback } from "$ui/playback";
   import RotateCcwIcon from "@lucide/svelte/icons/rotate-ccw";
   import ShuffleIcon from "@lucide/svelte/icons/shuffle";
   import { Button } from "$ui/button";
@@ -116,8 +115,11 @@
   const comparison = $derived(strategies.map(s => ({ ...s, ...simulate(s.id, clients, base, outage, capacity, seed) })));
   const run = $derived(comparison.find(s => s.id === strategy)!);
   const live = $derived(cursor === T_MAX ? run : count(run.events, cursor));
-  // Only send valid steps to the slider. Snapping the playback clock would trigger a seek.
-  const sliderTime = $derived(Number(cursor.toFixed(1)));
+  const recovery = $derived(run.events.find(event => event.t >= outage));
+  const bucket = $derived(inspected ?? Math.min(BUCKET_COUNT - 1, Math.floor(cursor / BUCKET_DT)));
+  const sample = $derived(live.bins[bucket]);
+  const next = $derived(run.events.find(event => event.t > cursor));
+  const waiting = $derived(clients - live.totals.ok);
   // Keep the same vertical scale when switching schedules.
   const maxLoad = $derived(Math.max(capacity + 2, ...comparison.flatMap(row => row.bins.map(b => b.total))));
   const windows = $derived(Array.from({ length: MAX_RETRIES }, (_, i) => limits(strategy, base, i)));
@@ -142,32 +144,6 @@
     seed = 7;
     finish();
   }
-
-  function togglePlay() {
-    if (cursor === T_MAX) cursor = 0;
-    inspected = null;
-    playing = !playing;
-  }
-
-  $effect(() => {
-    if (!playing) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let frame = 0;
-    let last = performance.now();
-    let elapsed = 0;
-    const tick = (now: number) => {
-      elapsed += Math.max(0, Math.min(100, now - last)) * 0.0025;
-      last = now;
-      if (!reduced || elapsed >= BUCKET_DT) {
-        cursor = Math.min(T_MAX, cursor + (reduced ? BUCKET_DT : elapsed));
-        elapsed = 0;
-      }
-      if (cursor < T_MAX) frame = requestAnimationFrame(tick);
-      else playing = false;
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  });
 
   function seek(seconds: number) {
     playing = false;
@@ -227,12 +203,7 @@
     </Tabs.Root>
 
     <div class="heading">
-      {#if inspected !== null}
-        {@const n = live.bins[inspected].total}
-        <span>{inspected * BUCKET_DT} to {(inspected + 1) * BUCKET_DT}s · {n} {n === 1 ? "request" : "requests"}</span>
-      {:else}
-        <span>Requests per half second</span>
-      {/if}
+      <span>Requests per half second</span>
       <span class="limit">Limit {capacity}</span>
     </div>
     <div class="plot">
@@ -242,30 +213,45 @@
         {#if capacity / maxLoad > 0.1}<span style:bottom="0">0</span>{/if}
       </div>
       <div
-        class="bars" class:complete={cursor === T_MAX} role="img" aria-label="Requests in each half second, stacked by outcome. The dashed line marks capacity."
+        class="bars" class:complete={cursor === T_MAX} role="img" aria-label="Requests in each half second, stacked by outcome. The server comes online at {outage} seconds. The dashed line marks capacity."
         onpointerdown={startDrag} onpointermove={inspect} onpointerup={stopDrag} onpointercancel={stopDrag}
         onpointerleave={e => { if (e.pointerType === "mouse" && pressX === null) inspected = null; }}
       >
         <div class="offline" style:width={timeX(outage)}></div>
+        <div class="online" style:left={timeX(outage)}><span>Online at {outage}s</span></div>
         {#each live.bins as bin, index}
-          <div class="bin" class:hot={index === inspected}>
+          <div class="bin" class:hot={index === bucket && (inspected !== null || cursor < T_MAX)}>
             {#each ["ok", "overload", "outage"] as outcome}
               <div class={outcome} style:height={bin[outcome as Outcome] / maxLoad * 100 + "%"}></div>
             {/each}
           </div>
         {/each}
-        <div class="rule" style:bottom={capacity / maxLoad * 100 + "%"}></div>
+        <div class="rule" style:left={timeX(outage)} style:bottom={capacity / maxLoad * 100 + "%"}></div>
         {#if cursor < T_MAX}<div class="needle" style:left={timeX(cursor)}></div>{/if}
       </div>
       {@render timeAxis()}
     </div>
 
-    <div class="transport">
-      <Button size="sm" class="w-22" onclick={togglePlay}>
-        {#if playing}<PauseIcon />Pause{:else}<PlayIcon />{cursor === T_MAX ? "Replay" : "Play"}{/if}
-      </Button>
-      <Slider type="single" min={0} max={T_MAX} step={0.1} value={sliderTime} onValueChange={seek} aria-label="Time in seconds" />
-      <span>{cursor.toFixed(1)}s</span>
+    <div class="readout">
+      {#if playing && inspected === null && !sample.total && next}
+        <span>{waiting} waiting</span>
+        <span>Next retry in {(Math.ceil((next.t - cursor) * 10) / 10).toFixed(1)}s</span>
+      {:else if inspected !== null || cursor < T_MAX}
+        <span>{bucket * BUCKET_DT}–{(bucket + 1) * BUCKET_DT}s</span>
+        {#if bucket * BUCKET_DT > cursor}
+          <span>Not reached yet</span>
+        {:else if bucket * BUCKET_DT < outage}
+          <span>{sample.outage} offline</span>
+        {:else}
+          <span>{sample.ok} served · {sample.overload} rejected</span>
+        {/if}
+      {:else}
+        <span>{recovery ? "First online retry at " + Number(recovery.t.toFixed(3)) + "s" : "No retry after recovery"}</span>
+        <span>{waiting} waiting</span>
+      {/if}
+    </div>
+    <div class="transport" role="group" aria-label="Simulation playback" onpointerdown={() => inspected = null} onfocusin={() => inspected = null}>
+      <Playback duration={T_MAX} speed={2.5} step={0.1} bind:value={cursor} bind:playing label="Time in seconds"/>
       <Button size="icon-sm" variant="ghost" disabled={isDefault} title="Reset all settings" aria-label="Reset simulation" onclick={reset}>
         <RotateCcwIcon />
       </Button>
@@ -363,11 +349,11 @@
   .stage { padding-bottom: 16px; }
   .transport, .heading, summary, .metrics span, .limit { display: flex; align-items: center; }
   .static { display: none; }
-  .metrics { display: grid; grid-template-columns: 38% 38% 24%; max-width: 390px; margin: 22px 0 24px; }
+  .metrics { display: grid; grid-template-columns: 38% 36% 26%; margin: 22px 0 24px; }
   .metrics span, .heading, .transport, .wait, summary span, p { font-size: var(--text-label); }
   .metrics span { gap: 6px; color: var(--ink-2); }
   .metrics span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
-  .metrics b { display: block; margin-top: 3px; font-size: 1.625rem; font-weight: 600; letter-spacing: -.04em; line-height: 1.15; }
+  .metrics b { font-family: var(--mono); display: block; margin-top: 3px; font-size: 1.625rem; font-weight: 600; letter-spacing: -.04em; line-height: 1.15; }
   .metrics small { margin-inline-start: .2em; color: var(--muted); font-size: 1rem; font-weight: 450; letter-spacing: -.015em; }
   .ok { --tone: var(--blue); }
   .overload { --tone: var(--red); }
@@ -376,7 +362,7 @@
   .limit { gap: 6px; white-space: nowrap; color: var(--muted); }
   .limit::before { content: ""; width: 18px; border-top: 1px dashed var(--ink-2); }
   .plot, .lanes { position: relative; padding-inline: 24px 12px; }
-  .plot { margin-top: 15px; }
+  .plot { margin-top: 36px; }
   .bars {
     height: 144px;
     display: grid;
@@ -392,10 +378,15 @@
   }
   .offline, .rule, .needle { position: absolute; pointer-events: none; }
   .offline { inset: 0 auto 0 0; background: var(--tint); z-index: -1; }
+  .online { position: absolute; top: -6px; bottom: 0; border-left: 1px solid var(--ink-2); pointer-events: none; }
+  .online span { position: absolute; bottom: 100%; left: -1px; white-space: nowrap; font: 500 var(--text-caption)/1.6 var(--mono); }
   .bin { display: flex; flex-direction: column-reverse; padding-inline: clamp(1px, .3cqw, 3px); }
   .bin.hot { background: var(--tint); }
   .bin > div { background: var(--tone); border-radius: 2px; }
-  .rule { width: 100%; border-top: 1px dashed var(--ink-2); opacity: .75; }
+  .bin .overload, .metrics .overload::before {
+    background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--paper) 55%, transparent) 3px 4px), var(--tone);
+  }
+  .rule { right: 0; border-top: 1px dashed var(--ink-2); opacity: .75; }
   .needle { top: -3px; bottom: 0; width: 1px; background: var(--ink); }
   .needle::before { content: ""; position: absolute; left: -2px; width: 5px; height: 5px; border-radius: 50%; background: inherit; }
   .axis, .scale { position: relative; font-size: var(--text-caption); color: var(--muted); }
@@ -403,8 +394,13 @@
   .scale span { position: absolute; transform: translateY(50%); }
   .axis { height: 25px; }
   .axis span { position: absolute; top: 6px; transform: translateX(-50%); }
-  .transport { gap: 18px; margin-top: 14px; }
-  .transport > span { flex: 0 0 5ch; text-align: right; white-space: nowrap; }
+  .readout {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px; color: var(--ink-2);
+    font: 500 var(--text-caption)/1.5 var(--mono); min-height: 1.5em; margin-block: 6px 12px;
+  }
+  .readout > :last-child { white-space: nowrap; }
+  .transport { gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .transport :global([data-slot="playback"]) { flex: 1; min-width: 0; }
   .waits, details { border-top: 1px solid var(--line); }
   .waits { background: var(--code-bg); }
   .waits strong { color: var(--ink); font-size: var(--text-small); }
@@ -444,7 +440,8 @@
     .metrics b { font-size: 1.45rem; }
     .metrics span, .heading, .wait { font-size: var(--text-caption); }
     .bars { height: 124px; }
-    .transport { gap: 14px; }
+    .readout { min-height: 3em; }
+    .transport, .transport :global([data-slot="playback"]) { gap: 8px; }
     .wait { gap: 8px; }
     .waits p { min-height: 2.8em; }
     .controls { grid-template-columns: 1fr; gap: 8px; }

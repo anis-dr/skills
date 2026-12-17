@@ -1,0 +1,58 @@
+.runtime {
+  --wire: color-mix(in srgb, var(--ink) 55%, var(--paper));
+  --etch: color-mix(in srgb, var(--ink) 17%, var(--paper));
+  --plate: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  --copper: light-dark(#b14013, #ff8548);
+  --signal: light-dark(#0062ae, #51b0ff);
+  --hatch: repeating-linear-gradient(-45deg, currentColor 0 1px, transparent 1px 4px);
+  font-variant-numeric: tabular-nums;
+}
+.runtime .board, .runtime .result {
+  position: relative;
+  font: 500 clamp(11px, 1.85cqi, 14px)/1.25 var(--mono);
+  text-align: center;
+}
+.runtime .result { margin-top: 14px; color: var(--ink-2); }
+.runtime .result b { color: var(--signal); }
+.runtime .result .fault { color: var(--copper); }
+.runtime .chip {
+  position: relative;
+  border: 1px solid var(--ink-2);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--etch);
+}
+.runtime .chip::before, .runtime .chip::after {
+  content: "";
+  position: absolute;
+  inset-inline: 8%;
+  height: 5px;
+  background: repeating-linear-gradient(90deg, var(--wire) 0 1.5px, transparent 1.5px 8px);
+}
+.runtime .chip::before { bottom: 100%; }
+.runtime .chip::after { top: 100%; }
+.runtime .etched {
+  display: flex; align-items: center; gap: 6px;
+  border: 1px solid var(--wire); background: var(--paper);
+}
+.runtime .etched::before, .runtime .etched::after {
+  content: ""; height: 65%; width: 9%; margin-inline: 3px; opacity: .6;
+  background: var(--hatch);
+}
+.runtime .etched::after {
+  margin-left: auto;
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px);
+}
+.runtime .energized {
+  color: var(--tone, var(--signal)); border-color: currentColor;
+  background: color-mix(in srgb, currentColor 15%, var(--paper));
+  box-shadow: 0 0 10px color-mix(in srgb, currentColor 12%, transparent);
+}
+.runtime .engraving {
+  display: flex; justify-content: space-between; align-items: center;
+  text-transform: uppercase; font-size: .92em; letter-spacing: .035em; color: var(--ink-2);
+}
+@container (max-width: 470px) {
+  .runtime .etched { justify-content: center; }
+  .runtime .etched::after, .runtime .etched::before { display: none; }
+  .runtime .engraving { font-size: 10px; letter-spacing: 0; }
+}

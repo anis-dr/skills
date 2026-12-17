@@ -15,8 +15,12 @@
 
   let playing = $state(false);
   let step = $state(0);
-  const selected = $derived(active ?? route[0]);
+  let progress = $state(0);
+  let reduced = $state(false);
   const last = $derived(route.length - 1);
+  const tracing = $derived(!reduced && (playing || progress > 0) && step < last
+    ? edgeId(route[step], route[step + 1]) : undefined);
+  const selected = $derived(active ?? route[0]);
   const hop = $derived(step > 0 && selected === route[step] ? edgeId(route[step - 1], selected) : undefined);
   const caption = $derived(hop && details[hop] ? hop : selected);
   const selectable = $derived(Object.fromEntries(Object.keys(details)
@@ -39,31 +43,46 @@
 
   function inspect(id: string) {
     playing = false;
+    progress = 0;
     step = 0;
     active = id;
   }
   function advance() {
+    progress = 0;
     step = step >= last ? 0 : step + 1;
     active = route[step];
     if (step === last) playing = false;
   }
   function toggle() {
     if (playing) { playing = false; return; }
-    if (step === last) step = 0;
+    if (step === last || selected !== route[step]) inspect(route[0]);
+    reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     playing = true;
-    advance();
+    if (reduced) advance();
   }
+
   $effect(() => {
     if (!playing) return;
-    const position = step;
-    const timer = setTimeout(() => { if (position === step) advance(); }, interval);
-    return () => clearTimeout(timer);
+    if (reduced) {
+      const timer = setInterval(advance, interval);
+      return () => clearInterval(timer);
+    }
+    let previous = performance.now();
+    let frame: number;
+    function tick(now: number) {
+      progress += Math.max(0, now - previous) / Math.max(1, interval);
+      previous = now;
+      if (progress >= 1) advance();
+      if (playing) frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   });
 </script>
 
 <svelte:document onvisibilitychange={() => { if (document.hidden) playing = false; }}/>
 
-<div data-slot="architecture-diagram">
+<div data-slot="architecture-diagram" style:--travel={Math.max(0, (progress - .15) / .85)}>
   <Frame {label} inset={false}>
     {#snippet header()}
       <div class="top">
@@ -79,7 +98,7 @@
       </div>
     {/snippet}
     <D2Diagram {diagram} {label} {values} {selectable} onselect={inspect}
-      active={[selected]} highlight={hop ? [route[step - 1], hop] : path}/>
+      {tracing} active={[selected]} highlight={tracing ? [tracing] : hop ? [route[step - 1], hop] : path}/>
     {#snippet footer()}
       <div class="descriptions" aria-live="polite">
         {#each Object.entries(details) as [id, detail]}

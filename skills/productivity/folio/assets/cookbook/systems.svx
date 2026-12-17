@@ -11,7 +11,7 @@ toc: false
 
 # Who gets the last seat?
 
-Nia and Sol open the seat map. There’s one seat left on the train. They both tap Book at the same time.
+Nia and Sol open the seat map. There’s one seat left on the train. They both tap Book at the same time. We slowed the trip to the server and back so you can follow each request.
 
 <SystemsRace policy="blind"/>
 

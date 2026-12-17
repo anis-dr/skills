@@ -33,14 +33,14 @@ Start with a [D2 drawing](diagrams.md). Show what causes the branch directly on 
 For a fixed walkthrough use [read steps](diagrams.md#key-and-read-steps). For route selection or playback, import the drawing into [ArchitectureDiagram](../app/src/lib/components/ui/architecture-diagram/architecture-diagram.svelte) from `$ui/architecture-diagram`. See [ExportPath.svelte](../assets/cookbook/ExportPath.svelte).
 
 - Pass `diagram`, an ordered `route` of D2 node IDs and a `details` object. Give each selectable node a sentence under its ID. A key like `"api -> file"` overrides the destination sentence while stepping through that edge. Each pair of consecutive IDs must have a directed arrow.
-- The selected path lights up before playback. Inspecting a node pauses the trace. Use `bind:active` for the selected ID, `interval` for milliseconds per hop and `values` for live second lines. Put the route choice in the `controls` snippet. Changing the route restarts the trace at its first node.
+- The selected path lights up before playback. Trace follows the compiled arrow and selects each node when the stroke reaches it. Pause holds the stroke mid-hop. Next hop moves straight to the destination, and reduced motion steps between nodes. Inspecting a node stops the trace. Use `bind:active` for the selected ID, `interval` for milliseconds per hop and `values` for live second lines. Put the route choice in the `controls` snippet. Changing the route restarts the trace at its first node.
 - When migrating a previous trace, move the labels and edges into D2. Remove `row` and `col`. Keep the explanations in `details`. Draw one stable layout for the alternatives.
 
 ## Account for elapsed time
 
 [Waterfall](../app/src/lib/components/ui/waterfall/waterfall.svelte) from `$ui/waterfall` takes `spans` with unique `id`, `label`, nonnegative `start` and `duration`, plus optional `detail` and `dependsOn` IDs. Measure all starts from the same origin. The total is the latest finish. Two simultaneous downloads overlap even when their durations differ.
 
-Set `label` and `unit` (defaults to ms). For comparable plots, give them a common `max` covering the longest run. Bind `active` to an ID to connect the selected row to other evidence. The lighter bars mark direct prerequisites. Supply those from the trace. Timing alone cannot establish a dependency.
+Set `label` and `unit` (defaults to ms). For comparable plots, give them a common `max` covering the longest run. Bind `active` to an ID to connect the selected row to other evidence. The dashed line marks the selected start. Hatched bars show direct prerequisites. A thin line connects an early finish to the selected start. Supply dependencies from the trace. Timing alone cannot establish a dependency.
 
 ## Explore a state machine
 

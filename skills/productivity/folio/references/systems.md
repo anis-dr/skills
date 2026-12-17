@@ -8,7 +8,7 @@ Use a simulation when the reader can change a decision, timing or failure and se
 
 [The booking model](../assets/cookbook/SystemsBooking.ts) turns an ordered list of actions into snapshots. Both phones see a free seat before either booking reaches the server. Nia’s request arrives first in both runs. The second run checks availability and updates the seat in one indivisible operation.
 
-[The article](../assets/cookbook/systems.svx) renders [the race](../assets/cookbook/SystemsRace.svelte) twice, once per write rule. Each race owns its playback state and renders one [passenger screen](../assets/cookbook/SystemsTicket.svelte) per buyer. Bind each screen to what that passenger knows. If Sol replaces Nia on the passenger list, Nia’s phone still shows her ticket. Reading both screens from the server’s current owner would hide the bug.
+[The article](../assets/cookbook/systems.svx) renders [the race](../assets/cookbook/SystemsRace.svelte) twice, once per write rule. Each race owns its playback state and renders one [passenger screen](../assets/cookbook/SystemsTicket.svelte) per buyer. Bind each screen to what that passenger knows. Update the passenger list when the request arrives and the phone when the reply gets back. In between, the server has a name on file while the phone still says “Booking…”. If Sol replaces Nia on the passenger list, Nia’s phone still shows her ticket. Reading both screens from the server’s current owner would hide the bug.
 
 Keep the main action near both screens, including at phone width. Use the same labels and layout in both runs. Give each follow-up question its own visible section so the reader can compare its outcome with the earlier one.
 
