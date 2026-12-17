@@ -40,7 +40,7 @@ For a fixed walkthrough use [read steps](diagrams.md#key-and-read-steps). For ro
 
 [Waterfall](../app/src/lib/components/ui/waterfall/waterfall.svelte) from `$ui/waterfall` takes `spans` with unique `id`, `label`, nonnegative `start` and `duration`, plus optional `detail` and `dependsOn` IDs. Measure all starts from the same origin. The total is the latest finish. Two simultaneous downloads overlap even when their durations differ.
 
-Set `label` and `unit` (defaults to ms). For comparable plots, give them a common `max` covering the longest run. Bind `active` to an ID to connect the selected row to other evidence. The lighter bars mark direct prerequisites. Supply those from the trace. Timing alone cannot establish a dependency.
+Set `label` and `unit` (defaults to ms). For comparable plots, give them a common `max` covering the longest run. Bind `active` to an ID to connect the selected row to other evidence. The dashed line marks the selected start. Hatched bars show direct prerequisites. A thin line connects an early finish to the selected start. Supply dependencies from the trace. Timing alone cannot establish a dependency.
 
 ## Explore a state machine
 

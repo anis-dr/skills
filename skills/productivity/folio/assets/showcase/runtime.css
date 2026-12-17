@@ -1,0 +1,36 @@
+.runtime {
+  --wire: color-mix(in srgb, var(--ink) 47%, var(--paper));
+  --etch: color-mix(in srgb, var(--ink) 14%, var(--paper));
+  --hatch: repeating-linear-gradient(-45deg, currentColor 0 1px, transparent 1px 4px);
+  font-variant-numeric: tabular-nums;
+}
+.runtime .board {
+  position: relative;
+  background: radial-gradient(circle, var(--etch) .72px, transparent .9px) center / 10px 10px;
+  font: 400 var(--text-caption)/1.4 var(--mono);
+  text-align: center;
+}
+.runtime .chip {
+  position: relative;
+  border: 1px solid var(--ink-2);
+  border-radius: 5px;
+  background: var(--paper);
+  box-shadow: 0 2px 0 var(--etch);
+}
+.runtime .chip::before, .runtime .chip::after {
+  content: "";
+  position: absolute;
+  inset-inline: 8%;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, var(--wire) 0 1.5px, transparent 1.5px 7px);
+}
+.runtime .chip::before { bottom: 100%; }
+.runtime .chip::after { top: 100%; }
+.runtime .result {
+  font: 500 var(--text-label)/1.4 var(--mono);
+  text-align: center;
+  margin-top: 14px;
+  color: var(--ink-2);
+}
+.runtime .result b { color: var(--blue); }
+.runtime .result .fault { color: var(--red); }

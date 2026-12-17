@@ -1,0 +1,57 @@
+---
+date: 2026-12-17
+toc: false
+---
+
+<script lang="ts">
+  import "./runtime.css";
+  import RuntimeOps from "./RuntimeOps.svelte";
+  import RuntimeBuild from "./RuntimeBuild.svelte";
+  import RuntimeHeap from "./RuntimeHeap.svelte";
+  import RuntimeTasks from "./RuntimeTasks.svelte";
+  import RuntimeRace from "./RuntimeRace.svelte";
+</script>
+
+# What happens when you add one?
+
+To add one to `user.age`, the computer has to find the field and decide what `+` means. How much of that can it do before the program runs?
+
+<RuntimeOps />
+
+Python can look up the attribute and choose an addition method at runtime. For a struct with an integer field, Go and Rust can settle both questions at compile time. A step can cover many instructions, so the counts alone can’t predict which program will finish first.
+
+## How long does the build take?
+
+Stop at 1m 04s. Go has produced an executable, including its scheduler and garbage collector. Rust still has almost two minutes left on the clock.
+
+<RuntimeBuild />
+
+[Laravel measured 100 cold builds per framework](https://laravel.com/blog/laravel-rust-benchmark) on Laravel Cloud in Canada Central. The clocks stop at the median build times. Only the totals were measured. The presses illustrate elapsed time.
+
+## When can you reuse a block?
+
+Eight blocks stay live. Every other sample, a request needs one more. In Rust, dropping its owner frees the temporary block. In Go, the striped blocks are unreachable and waiting for collection.
+
+<RuntimeHeap />
+
+In this simulation the collector reclaims those blocks every 16 samples. At each spike, p99 reaches 16 ms. That means 99% of requests finished in 16 ms or less. [Go runs most collection work concurrently](https://go.dev/doc/gc-guide#Latency), so the effect on latency depends on the workload.
+
+## How far do eight threads go?
+
+Give a process room for eight OS threads. With one thread per task, the ninth task has to wait. A scheduler can share four threads among all 64 goroutines.
+
+<RuntimeTasks />
+
+We chose the eight-thread cap for this example. Each admitted task counts [2 MiB for a Rust thread stack](https://doc.rust-lang.org/std/thread/index.html#stack-size) or [2 KiB for a goroutine stack](https://go.dev/src/runtime/stack.go). The totals exclude the scheduler’s worker threads. Actual stack sizes vary and a goroutine’s stack can grow.
+
+## Two birthdays, one missing year
+
+Two workers each add one to the same age. Pause at step two. Without a lock, both workers have read 20 and each will write 21. Switch to a mutex and follow the second read.
+
+<RuntimeRace />
+
+Rust rejects [overlapping mutable borrows](https://doc.rust-lang.org/error_codes/E0499.html) before the program runs. The Go side shows one possible [data race](https://go.dev/doc/articles/race_detector). With a lock around each whole increment, B reads the 21 that A just wrote and saves 22.
+
+::: footer
+Adapted from the five comparisons in [Ahmed Darwich’s Go vs Rust](https://planetscale.com/blog/go-vs-rust). Laravel measured the build times. The other examples are simulations.
+:::

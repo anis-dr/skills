@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { basename, resolve } from "node:path";
 import studio, { probe as probeStudio } from "../assets/cookbook/studio.check.mjs";
 import traces, { probe as probeTrace } from "../assets/cookbook/traces.check.mjs";
+import runtime, { checkAutoplay, probe as probeRuntime } from "../assets/showcase/runtime.check.mjs";
 import { checkControls } from "./tests/controls.mjs";
 import { checkProbe } from "./probe.mjs";
 import { chromium } from "playwright-core";
@@ -224,6 +225,24 @@ ${diagram}
 }
 
 async function data(p) {
+  const chart = slot(p, "line-chart");
+  const inspect = chart.getByRole("slider");
+  const reading = () => inspect.getAttribute("aria-valuetext");
+  assert.equal(await reading(), "08:30, Wed 124, Tue 86");
+  await inspect.press("Home");
+  assert.equal(await reading(), "06:00, Wed 28, Tue 26");
+  await activate(chart.getByRole("button", { name: /38 more riders/ }));
+  await activate(chart.getByRole("button", { name: /Tue 86/ }));
+  assert.equal(await reading(), "08:30, Wed 124");
+  await activate(chart.getByRole("radio", { name: "Rush" }));
+  await inspect.press("End");
+  assert.equal(await reading(), "09:30, Wed 52");
+  const histogram = slot(p, "distribution");
+  await activate(button(histogram, "p50"));
+  assert(await histogram.getByText("45 riders", { exact: true }).isVisible());
+  await activate(histogram.getByRole("button", { name: /124 riders/ }));
+  assert.match(await text(histogram), /124 riders · 1 of 84 samples/);
+
   const scenario = slot(p, "scenario-calculator");
   const metrics = () => scenario.locator(".metric strong.value").allTextContents();
   assert.deepEqual(await metrics(), ["34", "26"]);
@@ -411,7 +430,7 @@ async function storytelling(p) {
 }
 
 const interactions = {
-  data, explanations, publish, storytelling, studio, traces,
+  data, explanations, publish, runtime, storytelling, studio, traces,
   async icons(p) {
     const sets = p.getByRole("combobox", { name: "Icon set" });
     for (const name of ["Lucide", "All sets"]) {
@@ -460,7 +479,13 @@ const interactions = {
     assert(await ink("Pine").isChecked());
     const input = p.getByLabel("Seconds since dispatch");
     await input.fill("4");
-    assert.equal(await input.inputValue(), "4");
+    const batch = slot(p, "compare");
+    assert.match(await text(batch), /Printed\s+1 \/ 5/);
+    assert.match(await text(batch), /Printed\s+3 \/ 5/);
+    await input.press("End");
+    assert.equal(await batch.getByText("5 / 5", { exact: true }).count(), 2);
+    const queue = slot(p, "bar-chart");
+    assert.match(await text(queue), /5 over limit/);
     await activate(button(p, "Increase Workers"));
     const events = slot(p, "timeline");
     await activate(events.getByRole("button", { name: /Export requested/ }));
@@ -502,9 +527,10 @@ const interactions = {
 async function check(browser, file, width, colorScheme, javaScriptEnabled) {
   const url = pathToFileURL(resolve(root, file.replace(/\.(md|svx)$/i, ".html"))).href;
   const name = basename(file).replace(/\.(md|svx)$/i, "");
+  const autoplay = !documentMode && name === "runtime" && width === 520;
   const p = await browser.newPage({
     viewport: { width, height: 844 }, colorScheme, javaScriptEnabled, offline: true,
-    hasTouch: width < 600, isMobile: width < 600, reducedMotion: "reduce",
+    hasTouch: width < 600, isMobile: width < 600, reducedMotion: autoplay ? "no-preference" : "reduce",
   });
   p.setDefaultTimeout(3500);
   const failures = [];
@@ -556,7 +582,8 @@ async function check(browser, file, width, colorScheme, javaScriptEnabled) {
     });
     assert.equal(layout.width, width);
     assert.deepEqual(layout.issues, []);
-    if (javaScriptEnabled && (documentMode || width !== 520)) {
+    if (autoplay) await checkAutoplay(p);
+    else if (javaScriptEnabled && (documentMode || width !== 520)) {
       const exercise = documentMode ? custom?.default : interactions[name];
       await exercise?.(p);
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Page overflows after interaction");
@@ -581,6 +608,7 @@ try {
       if (/\.svx$/i.test(sources[0])) await checkProbe(browser, sources[0], custom?.probe);
     } else {
       await checkProbe(browser, resolve(root, "app/tests/controls.svx"), checkControls);
+      await checkProbe(browser, resolve(root, "assets/showcase/runtime.svx"), probeRuntime);
       await checkProbe(browser, resolve(root, "assets/cookbook/traces.svx"), probeTrace);
       await checkProbe(browser, resolve(root, "assets/cookbook/studio.svx"), probeStudio);
       // Embedded radio buttons use toolbar navigation. Closed settings hide their sliders.
@@ -592,7 +620,7 @@ try {
     const results = await Promise.allSettled(documentMode
       ? [375, 390, 520, 1280].flatMap(width => ["light", "dark"].map(theme => check(browser, file, width, theme, true)))
       : [
-        ...(/\/(?:explanations|publish)\.svx$/.test(file) ? [check(browser, file, 320, "dark", true)] : []),
+        ...(/\/(?:explanations|publish|runtime)\.svx$/.test(file) ? [check(browser, file, 320, "dark", true)] : []),
         check(browser, file, 375, "dark", true),
         check(browser, file, 390, "light", true),
         check(browser, file, 520, "dark", true),

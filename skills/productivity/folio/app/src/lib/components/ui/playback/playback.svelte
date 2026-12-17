@@ -1,25 +1,56 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import Play from "@lucide/svelte/icons/play";
   import Pause from "@lucide/svelte/icons/pause";
   import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
   import { Button } from "../button";
 
-  let { duration, value = $bindable(0), playing = $bindable(false), speed = 1, step = .01,
+  let { duration, value = $bindable(0), playing = $bindable(false), speed = 1, step = .01, autoplay = false,
     label = "Playback position", format = (time: number) => time.toFixed(1) + "s" }: {
     duration: number;
     value?: number;
     playing?: boolean;
     speed?: number;
+    autoplay?: boolean;
     step?: number;
     label?: string;
     format?: (time: number) => string;
   } = $props();
 
   const end = $derived(value >= duration);
-  const fraction = $derived(duration > 0 ? Math.min(1, Math.max(0, value / duration)) : 0);
+  // Keep whole steps aligned with completed work when the reader pauses mid-step.
+  const position = $derived(Number.isInteger(step) ? Math.floor(value / step) * step : value);
+  const fraction = $derived(duration > 0 ? Math.min(1, Math.max(0, position / duration)) : 0);
   const action = $derived(playing ? "Pause" : end ? "Replay" : "Play");
 
+  let controls: HTMLDivElement;
+  let touched = false;
+
+  onMount(() => {
+    if (!autoplay || !window.IntersectionObserver) return;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let pending = !motion.matches;
+    const observe = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) playing = false;
+      else if (pending && entry.intersectionRatio >= .9 && !document.hidden) {
+        pending = false;
+        if (!motion.matches && !touched && duration > 0) {
+          value = 0;
+          playing = true;
+        }
+      }
+    }, { threshold: [0, .9] });
+    const stop = () => { if (motion.matches) playing = false; };
+    motion.addEventListener("change", stop);
+    observe.observe(controls);
+    return () => {
+      observe.disconnect();
+      motion.removeEventListener("change", stop);
+    };
+  });
+
   function toggle() {
+    touched = true;
     if (end) value = 0;
     playing = !playing;
   }
@@ -44,15 +75,15 @@
 </script>
 
 <svelte:document onvisibilitychange={() => { if (document.hidden) playing = false; }}/>
-<div data-slot="playback">
+<div data-slot="playback" bind:this={controls}>
   <Button size="sm" class="w-22" onclick={toggle} disabled={duration <= 0}>
     {#if playing}<Pause/>{:else if end}<RotateCcw/>{:else}<Play/>{/if}
     {action}
   </Button>
-  <input type="range" min="0" max={duration} {step} {value} style:--fill={100 * fraction + "%"}
+  <input type="range" min="0" max={duration} {step} value={position} style:--fill={100 * fraction + "%"}
     aria-label={label} aria-valuetext={format(value)}
-    onpointerdown={() => playing = false}
-    oninput={e => { playing = false; value = e.currentTarget.valueAsNumber; }}/>
+    onpointerdown={() => { touched = true; playing = false; }}
+    oninput={e => { touched = true; playing = false; value = e.currentTarget.valueAsNumber; }}/>
   <span class="clock"><span aria-hidden="true">{format(duration)}</span><span>{format(value)}</span></span>
 </div>
 

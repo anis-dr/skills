@@ -1,0 +1,11 @@
+.folio-plot {
+  --plot-grid: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 25%;
+  --plot-dots: radial-gradient(circle, color-mix(in srgb, var(--ink) 10%, transparent) .65px, transparent .85px) center / 10px 10px;
+  --plot-hatch: repeating-linear-gradient(-45deg, currentColor 0 1px, transparent 1px 4px);
+  --plot-axis: 400 var(--text-caption)/1.4 var(--mono);
+  --plot-value: 500 var(--text-lead)/1.3 var(--mono);
+  font: 400 var(--text-label)/1.45 var(--sans);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}

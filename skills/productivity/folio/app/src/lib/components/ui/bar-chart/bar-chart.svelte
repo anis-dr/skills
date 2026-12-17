@@ -1,12 +1,14 @@
 <script lang="ts">
+  import "../plot.css";
   type Sample = { label: string; value: number; annotation?: string };
 
-  let { points, label, unit = "", limit, max = 0, active = $bindable(0), onchange }: {
+  let { points, label, unit = "", limit, max = 0, blocks = false, active = $bindable(0), onchange }: {
     points: readonly Sample[];
     label: string;
     unit?: string;
     limit?: number;
     max?: number;
+    blocks?: boolean;
     active?: number;
     onchange?: (index: number) => void;
   } = $props();
@@ -28,11 +30,11 @@
   }
 </script>
 
-<div data-slot="bar-chart">
+<div data-slot="bar-chart" class="folio-plot">
   <div class="readout">
     {#if selected}
-      <span>{selected.label} <strong>{selected.value} {unit}</strong></span>
-      {#if selected.annotation}<span class="note">{selected.annotation}</span>{/if}
+      <span class="sample">{selected.label} <strong>{selected.value}</strong> {unit}</span>
+      {#if selected.annotation}<span class="note" class:over={limit !== undefined && selected.value > limit}>{selected.annotation}</span>{/if}
     {:else}
       <span>No samples</span>
     {/if}
@@ -46,7 +48,8 @@
         {/if}
         <span>0</span>
       </div>
-      <div class="field" role="group" aria-label={label}
+      <div class="field" class:blocks={blocks && points.every(p => Number.isInteger(p.value)) && Number.isInteger(limit ?? 0)}
+        style:--ceiling={ceiling} role="group" aria-label={label}
         onpointermove={move} onpointerdown={e => {
           if (!e.isPrimary || e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -74,36 +77,46 @@
 </div>
 
 <style>
-  [data-slot="bar-chart"] { font: 400 var(--text-label)/1.4 var(--sans); font-variant-numeric: tabular-nums; color: var(--muted); }
-  .readout, .ticks { display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; }
-  .readout { flex-wrap: wrap; margin-bottom: 22px; }
-  strong { color: var(--ink); font-weight: 600; margin-inline-start: 6px; }
+  .readout, .ticks, .sample { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 8px; }
+  .readout { flex-wrap: wrap; margin-bottom: 22px; color: var(--ink-2); }
+  .sample { font: var(--plot-axis); }
+  strong { color: var(--ink); font: var(--plot-value); margin-left: 4px; }
   .note { color: var(--ink-2); }
+  .over { color: var(--red); }
   .scale { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px; padding-bottom: 30px; }
-  .axis, .ticks { font-size: var(--text-caption); }
+  .axis, .ticks { color: var(--muted); font: var(--plot-axis); }
   .axis { position: relative; display: flex; flex-direction: column; justify-content: space-between; text-align: right; min-width: 2ch; }
   .axis :first-child { transform: translateY(-50%); }
   .tick { position: absolute; right: 0; color: var(--red); }
   .tick, .axis :last-child { transform: translateY(50%); }
   .field {
     display: flex; position: relative; height: var(--chart-height, 160px); touch-action: pan-y; user-select: none;
-    background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 25%; border-bottom: 1px solid var(--line);
+    background: var(--plot-grid), var(--plot-dots); border-bottom: 1px solid var(--line);
   }
   button {
     display: flex; align-items: center; justify-content: end; flex-direction: column; cursor: crosshair;
     flex: 1; min-width: 0; border-radius: 4px 4px 0 0;
   }
-  button span { width: min(70%, 44px); background: var(--chart-color, var(--blue)); opacity: .64; }
-  button span:first-child { border-radius: 3px 3px 0 0; }
-  button .extra { background: var(--red); }
-  button[aria-pressed="true"] { background: var(--tint); }
-  button[aria-pressed="true"] span { opacity: 1; }
+  button span {
+    width: min(80%, 46px); color: var(--chart-color, var(--blue));
+    background: color-mix(in srgb, currentColor 62%, var(--paper));
+  }
+  button span:first-child { border-radius: 2px 2px 0 0; }
+  .blocks button span {
+    --block: calc((var(--chart-height, 160px) - 1px) / var(--ceiling));
+    --solid: calc(var(--block) - min(1px, var(--block) * .2));
+    mask: repeating-linear-gradient(to top, black 0 var(--solid), transparent var(--solid) var(--block));
+  }
+  button[aria-pressed="true"] { background: var(--tint); box-shadow: 0 2px var(--ink); }
+  button[aria-pressed="true"] .bar { background: currentColor; }
+  button .extra { color: var(--red); background: var(--plot-hatch), var(--red-bg); }
+  button[aria-pressed="true"] .extra { background: var(--plot-hatch), color-mix(in srgb, var(--red) 24%, var(--paper)); }
   .rule { position: absolute; width: 100%; border-top: 1px dashed var(--red); pointer-events: none; }
-  .ticks { position: absolute; top: calc(100% + 8px); width: 100%; }
+  .ticks { position: absolute; pointer-events: none; top: calc(100% + 8px); width: 100%; }
   .key { display: flex; align-items: center; gap: 6px; color: var(--red); }
   .key::before { content: ""; width: 16px; border-top: 1px dashed; }
   @media (prefers-reduced-motion: no-preference) {
-    button span { transition: height var(--dur-medium) var(--ease-out), opacity var(--dur-micro); }
+    button span { transition: height var(--dur-medium) var(--ease-out); }
     .rule { transition: bottom var(--dur-medium) var(--ease-out); }
   }
 </style>

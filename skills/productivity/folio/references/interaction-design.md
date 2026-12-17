@@ -10,6 +10,17 @@ Try the action as a sentence. "After two failed attempts, Retry disappears." If 
 - **Replay a sequence.** Use [Playback](../app/src/lib/components/ui/playback/playback.svelte) from `$ui/playback` for the button, scrubber and readout. In the [chat](../assets/showcase/SendTimeline.svelte), `format` names the delivery state. Use elapsed time when speed or delay matters. Start on a useful frame and let readers restore the example the prose describes.
 - **Compare two implementations.** When keeping the first result in sight matters, render the same experiment twice with independent controls. Keep the people, input and timing fixed. The [seat booking](../assets/cookbook/systems.html) shows the outcome of each attempt on both passengers’ screens.
 
+## Compare two runs
+
+Pick the instant that answers the question. In the [runtime examples](../assets/showcase/runtime.html) the Go build has finished at 64 seconds. The Rust build still has 117 seconds left. A pair of independently looping animations would lose that comparison.
+
+- Draw the same object at the same scale in each pane. In the [compiler presses](../assets/showcase/RuntimeBuild.svelte) both clocks start together. Each stops when its own binary is ready. Leave the first result in place while the other run finishes.
+- Give marks a unit. In the [heap](../assets/showcase/RuntimeHeap.svelte), one cell holds one block. A striped cell holds unreachable data until the next collection. The latency trace shares the same sample index. A texture earns its place when it distinguishes two states even in grayscale.
+- Make the outcome legible at rest. Pair a short label with a steady readout and put the drawing between that row and the controls. Keep text in HTML when the drawing scales. At phone width keep the two views together if the labels fit. Otherwise stack them above the same scrubber.
+- Derive every state from the cursor. Rewind the [two writers](../assets/showcase/RuntimeRace.svelte) to step two. Both read 20. Change the locking rule, then find the step where the second worker reads 21. The values must hold whether the reader plays, skips or goes backwards.
+
+Use [Compare and Playback](interactions.md#set-the-edges) for the shared layout and controls. Keep the subject, equations and artwork in the document. The [source page](../assets/showcase/runtime.svx) imports five independent drawings and a [local stylesheet](../assets/showcase/runtime.css). A press suits a compiler. The [print shop](../assets/cookbook/Dispatch.svelte) shows finished sheets beside the count instead.
+
 ## Keep the interaction steady
 
 Position the action and result so a reader can see both on a phone. Keep the selected state visible as values change. Use tabular digits and reserve space for the longest label or result. In a [passenger screen](../assets/cookbook/SystemsTicket.svelte), the status changes in place. In the [booking race](../assets/cookbook/SystemsRace.svelte), the button stays under the reader's thumb.

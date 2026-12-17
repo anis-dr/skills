@@ -19,50 +19,77 @@
   const serial = schedule(1);
   const parallel = schedule(2);
   const clock = (seconds: number) => (Math.floor(seconds * 10) / 10).toFixed(1) + "s";
+  const elapsed = (tasks: typeof serial) => clock(Math.min(time, Math.max(...tasks.map(task => task.end))));
 </script>
 
-{#snippet chart(tasks: ReturnType<typeof schedule>)}
-  {@const finish = Math.max(...tasks.map(t => t.end))}
+{#snippet chart(tasks: typeof serial)}
+  {@const printed = tasks.filter(task => time >= task.end)}
   <div class="chart">
-    {#if time < finish}<div class="cursor" style:left={time / duration * 100 + "%"}></div>{/if}
     {#each tasks as task}
-      <div class="job" class:alternate={task.lane === 1} style:left={100 * task.start / duration + "%"}
-        style:width={100 * task.seconds / duration + "%"} style:top={task.lane * 34 + 8 + "px"}>
-        <div class="fill" style:width={Math.min(100, Math.max(0, (time - task.start) / task.seconds * 100)) + "%"}></div>
+      {@const progress = Math.min(1, Math.max(0, (time - task.start) / task.seconds))}
+      <div class="job" class:alternate={task.lane === 1} class:done={progress === 1}
+        style:left={100 * task.start / duration + "%"} style:width={100 * task.seconds / duration + "%"}
+        style:top={task.lane * 36 + 10 + "px"}>
+        <div class="fill" style:transform={"scaleX(" + progress + ")"}></div>
         <span>{task.name}</span>
       </div>
     {/each}
+    <div class="cursor" style:left={time / duration * 100 + "%"}></div>
   </div>
   <div class="ticks"><span>0s</span><span>4s</span><span>8s</span><span>12s</span></div>
-  <div class="result">
-    {#if time >= finish}Finished in {finish}s{:else}{tasks.filter(t => time >= t.end).length} of {jobs.length} finished{/if}
+  <div class="output">
+    <span>Printed <strong>{printed.length} / {jobs.length}</strong></span>
+    <div class="sheets">
+      {#each tasks as task}
+        <span role="img" class:printed={printed.includes(task)} aria-label={task.name + (printed.includes(task) ? " printed" : " pending")}>
+          {task.name}
+        </span>
+      {/each}
+    </div>
   </div>
 {/snippet}
 
-<Frame inset={false}>
-  <Compare labels={["One worker", "Two workers"]}>
+<Frame inset={false} label="Print time by worker count">
+  <Compare labels={["One worker", "Two workers"]} readouts={[elapsed(serial), elapsed(parallel)]}>
     {#snippet first()}{@render chart(serial)}{/snippet}
     {#snippet second()}{@render chart(parallel)}{/snippet}
   </Compare>
   {#snippet footer()}
-    <Playback {duration} speed={2} bind:value={time} format={clock} label="Seconds since dispatch"/>
+    <Playback autoplay {duration} speed={2} bind:value={time} format={clock} label="Seconds since dispatch"/>
   {/snippet}
 </Frame>
 
 <style>
   .chart {
-    position: relative; height: 80px;
-    background: linear-gradient(to right, var(--line) 1px, transparent 1px) 0 0 / 33.33333% 100%;
+    position: relative; height: 84px;
+    background: linear-gradient(to right, var(--line) 1px, transparent 1px) 0 0 / 33.33333% 100%,
+      radial-gradient(circle, var(--line) .7px, transparent .9px) center / 10px 10px;
     border-right: 1px solid var(--line);
   }
   .job {
-    position: absolute; padding-inline: 1px; height: 28px; isolation: isolate; display: grid; place-items: center;
-    border-inline: 1px solid var(--paper); background: var(--grey-bg); border-radius: 5px; overflow: hidden;
-    font-size: var(--text-label); font-weight: 600; color: var(--ink-2);
+    --tone: var(--blue);
+    position: absolute; height: 28px; isolation: isolate; display: grid; place-items: center;
+    border-inline: 1px solid var(--paper); background: var(--grey-bg); border-radius: 3px; overflow: hidden;
+    font: 600 var(--text-label)/1 var(--mono); color: var(--ink-2);
   }
-  .fill { position: absolute; inset: 0 auto 0 0; z-index: -1; background: color-mix(in srgb, var(--blue) 30%, var(--paper)); }
-  .alternate .fill { background: color-mix(in srgb, var(--amber) 35%, var(--paper)); }
-  .cursor { position: absolute; width: 1px; inset-block: 0; background: var(--ink); opacity: .45; }
-  .ticks { display: flex; justify-content: space-between; font-size: var(--text-caption); color: var(--muted); }
-  .result { margin-top: 12px; font-size: var(--text-label); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .alternate { --tone: var(--amber); }
+  .fill { position: absolute; inset: 0; z-index: -1; transform-origin: left;
+    background: repeating-linear-gradient(-45deg, var(--tone) 0 1px, transparent 1px 4px); opacity: .5; }
+  .done { color: var(--on-accent); }
+  .done .fill { opacity: 1; background: var(--tone); }
+  .cursor { position: absolute; width: 1px; inset-block: 0; background: var(--ink); }
+  .cursor::before { content: ""; position: absolute; top: 0; left: -3px; border: 4px solid transparent; border-top-color: var(--ink); }
+  .ticks, .output { display: flex; align-items: center; justify-content: space-between; }
+  .ticks { margin-top: 4px; font: 400 var(--text-caption)/1.4 var(--mono); color: var(--muted); }
+  .output { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; font-size: var(--text-label); color: var(--ink-2); }
+  .output strong { margin-left: 4px; font: 500 var(--text-label)/1 var(--mono); color: var(--ink); }
+  .sheets { display: flex; gap: 5px; }
+  .sheets span {
+    width: 23px; height: 29px; display: grid; align-items: end; justify-items: center; padding-bottom: 2px;
+    font: 500 var(--text-caption)/1.1 var(--mono); border: 1px dashed var(--input); border-radius: 2px; color: var(--muted);
+  }
+  .sheets .printed {
+    color: var(--ink); border: 1px solid var(--ink-2); box-shadow: 0 2px var(--line);
+    background: repeating-linear-gradient(var(--muted) 0 1px, transparent 1px 3px) center 4px / 60% 5px no-repeat;
+  }
 </style>
