@@ -6,9 +6,10 @@ Try the action as a sentence. "After two failed attempts, Retry disappears." If 
 
 - **Change one assumption.** Use one control and derive every affected view from that value. Give comparisons common units, scales and clocks. Keep final totals distinct from progress during playback.
 - **Inspect a record.** Keep the target under the reader's finger. Reserve room for details, anchor column widths across pages and keep the pager in place on the last page. Selected fills should cover the intended region evenly.
-- **Follow a path.** Use the [D2 drawing](diagrams.md#interactive-diagrams). Highlight the current connection and destination together. Leave the whole route visible. Reserve motion for the thing being transferred, such as a value moving from memory to a worker. Use a statechart when actions have preconditions, a waterfall for elapsed time and a diagram for topology.
-- **Replay a sequence.** Use [Playback](../app/src/lib/components/ui/playback/playback.svelte) from `$ui/playback` for the button, scrubber and readout. In the [chat](../assets/showcase/SendTimeline.svelte), `format` names the delivery state. Use elapsed time when speed or delay matters. Start on a useful frame and let readers restore the example the prose describes.
+- **Follow a path.** Use the [D2 drawing](diagrams.md#interactive-diagrams). Trace the actual connector, including bends and label gaps. Select the destination on arrival. Keep the other branches visible. Reserve motion for the thing being transferred, such as a value moving from memory to a worker. Use a statechart when actions have preconditions, a waterfall for elapsed time and a diagram for topology.
+- **Replay a sequence.** Use [Playback](../app/src/lib/components/ui/playback/playback.svelte) from `$ui/playback` for the button, scrubber and readout. In the [chat](../assets/showcase/SendTimeline.svelte), `format` names the delivery state. Theo receives the message before Mina sees the second check. Scrubbing back between those events must restore both facts. Use elapsed time when speed or delay matters. Start on a useful frame and let readers restore the example the prose describes.
 - **Compare two implementations.** When keeping the first result in sight matters, render the same experiment twice with independent controls. Keep the people, input and timing fixed. The [seat booking](../assets/cookbook/systems.html) shows the outcome of each attempt on both passengers’ screens.
+- **Narrow a search.** In [binary search](../assets/cookbook/Search.svelte), a pointer marks the value being tested. A bracket shows which values survive the test. Leave the numbers in place so readers can follow what was eliminated.
 
 ## Compare two runs
 
@@ -30,7 +31,7 @@ Respond to a tap immediately. Use motion to show what moved or which item change
 
 ## Watch a complete run
 
-Play through the first arrival, the result and the reset at normal speed. If you have a motion reference, record both and compare their playback on the same time scale. Cover the controls. Can you still follow what moved, which side finished first and why the totals differ? Watch for long idle stretches, early reveals and jumps between steps. A finished side can hold while the other continues.
+Play through the first arrival, the result and the reset at normal speed. If you have a motion reference, record both and compare their playback on the same time scale. Cover the controls. Can you still follow what moved, which side finished first and why the totals differ? Watch for long idle stretches, early reveals and jumps between steps. A finished side can hold while the other continues. If waiting is the point, show what ends the wait. The [retry simulation](../assets/showcase/RetryLab.svelte) counts down to the next attempt while the server sits idle.
 
 Use one loop for a repeating comparison. Hold the result long enough to read it. Check that leaving the viewport pauses work, returning resumes it and a deliberate pause or seek stays put. With reduced motion, open on a useful result.
 

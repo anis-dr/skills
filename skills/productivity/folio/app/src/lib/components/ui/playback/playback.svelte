@@ -6,7 +6,7 @@
   import { Button } from "../button";
 
   let { duration, value = $bindable(0), playing = $bindable(false), speed = 1, step = .01, autoplay = false, loop = false,
-    label = "Playback position", format = (time: number) => time.toFixed(1) + "s" }: {
+    startLabel = "Play", label = "Playback position", format = (time: number) => time.toFixed(1) + "s" }: {
     duration: number;
     value?: number;
     playing?: boolean;
@@ -14,6 +14,7 @@
     autoplay?: boolean;
     loop?: boolean;
     step?: number;
+    startLabel?: string;
     label?: string;
     format?: (time: number) => string;
   } = $props();
@@ -22,7 +23,7 @@
   // Keep whole steps aligned with completed work when the reader pauses mid-step.
   const position = $derived(!loop && Number.isInteger(step) ? Math.floor(value / step) * step : value);
   const fraction = $derived(duration > 0 ? Math.min(1, Math.max(0, position / duration)) : 0);
-  const action = $derived(playing ? "Pause" : end ? "Replay" : "Play");
+  const action = $derived(playing ? "Pause" : end ? "Replay" : value === 0 ? startLabel : "Play");
 
   let controls: HTMLDivElement;
   let touched = false;

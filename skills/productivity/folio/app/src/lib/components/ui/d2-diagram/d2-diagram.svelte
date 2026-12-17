@@ -1,13 +1,14 @@
 <script lang="ts">
   import type { Diagram, Values } from "./index";
 
-  let { diagram, label, active = [], highlight = [], values = {}, selectable = {}, onselect }: {
+  let { diagram, label, active = [], highlight = [], values = {}, selectable = {}, tracing, onselect }: {
     diagram: Diagram;
     label: string;
     active?: readonly string[];
     highlight?: readonly string[];
     values?: Values;
     selectable?: Record<string, string>;
+    tracing?: string;
     onselect?: (id: string) => void;
   } = $props();
 
@@ -25,9 +26,11 @@
   }
 
   // Fail the initial build on a misspelled reference. Later interactions use the same lookup.
-  if (import.meta.env.SSR) {
+  function validateTargets() {
     for (const id of [...active, ...highlight, ...Object.keys(values), ...Object.keys(selectable)]) tokens(id);
+    if (tracing) tokens(tracing);
   }
+  if (import.meta.env.SSR) validateTargets();
 
   // Index only the groups in this drawing. Keep the SVG geometry intact for every update.
   let groups = $state.raw(new Map<string, SVGGElement>());
@@ -53,6 +56,25 @@
       group.toggleAttribute("data-lit", lit.has(token));
       group.toggleAttribute("data-muted", !!lit.size && !lit.has(token) && !current.has(token));
     }
+  });
+
+  // Follow the compiled path, including its transform and the mask behind its label.
+  $effect(() => {
+    if (!tracing) return;
+    const strokes: SVGPathElement[] = [];
+    for (const token of tokens(tracing)) {
+      const line = groups.get(token)?.querySelector<SVGPathElement>(":scope > path.connection");
+      if (!line) continue;
+      const stroke = line.cloneNode() as SVGPathElement;
+      for (const attr of ["id", "class", "style", "marker-start", "marker-end"]) stroke.removeAttribute(attr);
+      stroke.setAttribute("data-trace", "");
+      stroke.setAttribute("aria-hidden", "true");
+      stroke.setAttribute("pathLength", "1");
+      if (line.hasAttribute("marker-start") && !line.hasAttribute("marker-end")) stroke.style.setProperty("--direction", "-1");
+      line.after(stroke);
+      strokes.push(stroke);
+    }
+    return () => strokes.forEach(stroke => stroke.remove());
   });
 
   $effect(() => {
@@ -131,6 +153,10 @@
   figure.diagram :global([data-lit] > .connection ~ text) { fill: var(--blue); }
   figure.diagram :global(:is([data-current], [data-lit]) > path.connection) {
     stroke: var(--blue); stroke-width: 3.5 !important;
+  }
+  figure.diagram :global([data-trace]) {
+    stroke: var(--amber); stroke-width: 5; fill: none; pointer-events: none;
+    stroke-dasharray: 1 1; stroke-dashoffset: calc(var(--direction, 1) * (1 - var(--travel, 0)));
   }
   @supports (fill: context-stroke) {
     figure.diagram :global(marker .connection[fill="#0d32b2" i]) { fill: context-stroke; }

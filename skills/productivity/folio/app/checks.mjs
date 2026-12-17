@@ -237,6 +237,14 @@ async function data(p) {
   await activate(chart.getByRole("radio", { name: "Rush" }));
   await inspect.press("End");
   assert.equal(await reading(), "09:30, Wed 52");
+  assert.equal(await text(chart.locator(".reference-key")), "80 seats");
+  const heat = slot(p, "heatmap");
+  const breakdown = () => p.locator(".boarding b").allTextContents();
+  assert.equal(await text(heat.locator(".col.lit")), "8:30");
+  assert.deepEqual(await breakdown(), ["0", "124", "80", "44"]);
+  await activate(button(heat, "Wed, 9:00 · 74 riders"));
+  assert.equal(await text(heat.locator(".col.lit")), "9:00");
+  assert.deepEqual(await breakdown(), ["44", "74", "80", "38"]);
   const histogram = slot(p, "distribution");
   await activate(button(histogram, "p50"));
   assert(await histogram.getByText("45 riders", { exact: true }).isVisible());
@@ -324,6 +332,27 @@ async function explanations(p) {
   assert.deepEqual(await current(diagram), ["file"]);
   assert.deepEqual(await geometry(diagram), frame, "Request path moved");
   assert.equal(await diagram.locator("svg circle, animateMotion").count(), 0);
+
+  if (p.viewportSize().width === 390) {
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+    await activate(button(diagram, "Replay"));
+    const overlay = diagram.locator('[data-part="api -> file"] [data-trace]');
+    await p.waitForFunction(el => parseFloat(el.style.getPropertyValue("--travel")) > .1, await diagram.elementHandle());
+    await activate(button(diagram, "Pause"));
+    const stroke = () => overlay.evaluate(path => {
+      if (path.getAttribute("d") !== path.previousElementSibling.getAttribute("d")) throw Error("Trace left the connector");
+      return getComputedStyle(path).strokeDashoffset;
+    });
+    const paused = await stroke();
+    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    assert.equal(await stroke(), paused);
+    assert.deepEqual(await current(diagram), ["api"]);
+    await activate(button(diagram, "Trace"));
+    await button(diagram, "Replay").waitFor();
+    assert.equal(await overlay.count(), 0);
+    assert.deepEqual(await current(diagram), ["file"]);
+    await p.emulateMedia({ reducedMotion: "reduce" });
+  }
 
   const machine = slot(p, "state-machine");
   await center(machine);
@@ -415,9 +444,6 @@ async function storytelling(p) {
   await dialog.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   assert(await button(gallery, "Enlarge image").evaluate(el => el === document.activeElement));
-  await p.emulateMedia({ media: "print" });
-  await checkStackedGallery(p);
-  await p.emulateMedia({ media: "screen" });
   const device = slot(p, "device-preview");
   await center(device);
   const picker = device.locator(".picker");
@@ -427,6 +453,11 @@ async function storytelling(p) {
   await activate(button(device, "Browser"));
   assert(await button(device, "Saved").isVisible());
   assert.deepEqual(await geometry(picker), initial, "Device picker moved");
+
+  // Switching to print stacks the gallery above the picker and changes the scroll anchor.
+  await p.emulateMedia({ media: "print" });
+  await checkStackedGallery(p);
+  await p.emulateMedia({ media: "screen" });
 }
 
 const interactions = {
@@ -469,7 +500,52 @@ const interactions = {
     assert.equal(await line(), secant);
     assert.deepEqual(await geometry(slider), initial, "The plot moved while inspecting it");
   },
+  async send(p) {
+    const frame = p.locator('[data-send="timeline"]');
+    const slider = frame.getByRole("slider", { name: "Message delivery" });
+    const height = (await geometry(frame))[3];
+    assert.equal(await slider.inputValue(), "6", "Reduced motion should open on the receipt");
+    for (const [time, status, endpoints] of [[.65, "Sending", 1], [1.95, "Sending", 2], [3.3, "Sent", 2],
+      [4.5, "Sent", 3], [5.5, "Sent", 3], [6, "Delivered", 3], [0, "Sending", 1]]) {
+      await slider.fill(String(time));
+      assert.equal(await frame.locator(".receipt").getAttribute("aria-label"), status);
+      assert.equal(await frame.locator(".send-note [aria-hidden=false]").count(), 1);
+      assert.equal(await frame.locator(".network g.lit").count(), endpoints);
+      assert.equal(await frame.locator(".packet").count(), time === 6 ? 0 : 1);
+      assert.equal((await geometry(frame))[3], height, "Chat moved during delivery");
+    }
+  },
+  async systems(p) {
+    for (const policy of ["blind", "checked"]) {
+      const live = p.locator('[data-booking=' + policy + '] .live');
+      const clock = live.getByRole("slider");
+      const height = (await geometry(live))[3];
+      const checked = policy === "checked";
+      for (const [time, owner, issued] of [[1, "Free", 0], [1.25, "Nia", 0], [2.5, "Nia", 1],
+        [3.25, checked ? "Nia" : "Sol", 1], [4.5, checked ? "Nia" : "Sol", checked ? 1 : 2], [0, "Free", 0]]) {
+        await clock.fill(String(time));
+        assert.equal(await text(live.locator(".owner strong")), owner);
+        assert.equal(await live.locator(".issued").count(), issued);
+        assert.equal(await live.locator(".taken").count(), checked && time === 4.5 ? 1 : 0);
+        assert.equal((await geometry(live))[3], height, "Booking controls moved");
+      }
+    }
+  },
   async cookbook(p) {
+    const search = p.getByRole("group", { name: "Binary search" });
+    const height = (await geometry(search))[3];
+    for (const [probe, left] of [[32, 5], [58, 2], [42, 1], [32, 5]]) {
+      await activate(search.getByRole("button", { name: "Try " + probe }));
+      assert.equal(await text(search.locator(".probe")), String(probe));
+      assert.equal(await search.locator(".array span:not(.out)").count(), left);
+      assert(await search.locator(".array").evaluate(el => {
+        const bracket = el.querySelector(".bracket").getBoundingClientRect();
+        const cells = [...el.querySelectorAll("span")].filter(cell => !cell.classList.contains("out"));
+        const start = cells[0].getBoundingClientRect(), end = cells.at(-1).getBoundingClientRect();
+        return Math.abs(bracket.left - start.left) <= 4 && Math.abs(bracket.right - end.right) <= 4;
+      }), "Bracket missed the remaining search interval");
+      assert.equal((await geometry(search))[3], height);
+    }
     const tools = p.getByRole("toolbar", { name: "Poster tools" });
     const ink = name => tools.getByRole("radio", { name });
     await ink("Cobalt").press("ArrowRight");
@@ -494,6 +570,16 @@ const interactions = {
     assert.equal(await events.getByRole("button", { name: /Job accepted/ }).getAttribute("aria-pressed"), "true");
   },
   async recovery(p) {
+    const sim = p.locator(".simulation");
+    const readout = sim.locator(".readout");
+    const time = sim.getByRole("slider", { name: "Time in seconds" });
+    assert.match(await text(readout), /First online retry at 3s\s*2 waiting/);
+    assert.equal(await sim.locator(".rule").evaluate(el => el.style.left), "12.5%");
+    await time.fill("2.5");
+    assert.match(await text(readout), /0 served · 0 rejected/);
+    await time.fill("3.1");
+    assert.match(await text(readout), /6 served · 14 rejected/);
+    await time.fill("16");
     assert.equal(await text(p.locator(".metrics b").nth(1)), "24");
     await activate(p.getByRole("tab", { name: "Full jitter" }));
     assert.equal(await text(p.locator(".metrics b").nth(2)), "60");
@@ -620,7 +706,7 @@ try {
     const results = await Promise.allSettled(documentMode
       ? [375, 390, 520, 1280].flatMap(width => ["light", "dark"].map(theme => check(browser, file, width, theme, true)))
       : [
-        ...(/\/(?:explanations|publish|runtime)\.svx$/.test(file) ? [check(browser, file, 320, "dark", true)] : []),
+        ...(/\/(?:explanations|publish|runtime|cookbook|data|recovery|send|systems|traces)\.svx$/.test(file) ? [check(browser, file, 320, "dark", true)] : []),
         check(browser, file, 375, "dark", true),
         check(browser, file, 390, "light", true),
         check(browser, file, 520, "dark", true),

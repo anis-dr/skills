@@ -28,6 +28,12 @@ export default async function check(page) {
 
 The [complete test](../assets/cookbook/traces.check.mjs) also checks shared selection, mentions and a canceled move. The [postcard test](../assets/cookbook/studio.check.mjs) checks preview proportions and reads the exported PNG. With no checks file, the builder cannot tell whether a calculation is correct. Inspect the design, copy and intermediate states as well.
 
+## Verify motion and geometry
+
+[Watch the recording](interaction-design.md#watch-a-complete-run) at phone and desktop widths. Pause just before and just after an arrival, then scrub backward. Check the receiving state and the position of the moving object together. Rotate the viewport midway and make sure paths still meet their ports.
+
+Test the physical measurement behind the claim. The [printer check](../assets/cookbook/traces.check.mjs) measures the rendered print bar before and after caching the photo. Both times, 60 ms occupies one eighth of the ruler. A test of the total alone would miss an axis that rescaled itself.
+
 ## Exercise components through UI SDK
 
 For `.svx`, the verifier also builds a temporary copy with UI SDK's agent and testing helpers. It inspects mounted controls and runs keyboard and accessibility checks on supported, visible patterns. A page can have zero matching patterns. The verifier removes the temporary copy. The reader's HTML has no agent bridge.

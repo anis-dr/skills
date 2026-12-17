@@ -28,7 +28,8 @@
     display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px;
     font: 500 var(--text-label)/1.4 var(--sans); color: var(--ink-2);
   }
-  .switch { max-width: 100%; }
+  /* WebKit can retain the indicator’s old scroll extent after a rotation. */
+  .switch { max-width: 100%; overflow: clip; overflow-clip-margin: 5px; }
   strong { display: none; }
   @media (scripting: none), print {
     .switch { display: none; }
