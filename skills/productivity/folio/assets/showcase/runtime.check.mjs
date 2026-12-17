@@ -1,5 +1,26 @@
 import assert from "node:assert/strict";
 
+// Check the rendered coordinates, including the SVG's scale and the CSS transforms.
+async function checkWires(frame) {
+  const errors = await frame.locator(".board").evaluateAll(boards => boards.flatMap(board => {
+    const wires = board.querySelectorAll("svg path:not([stroke-dashoffset])");
+    const blocks = [...board.querySelectorAll(".etched")];
+    const gap = (path, end, x, y) => {
+      const point = path.getPointAtLength(end ? path.getTotalLength() : 0).matrixTransform(path.getScreenCTM());
+      return Math.hypot(point.x - x, point.y - y);
+    };
+    const offsets = blocks.flatMap((block, i) => {
+      const { left, right, top, height } = block.getBoundingClientRect();
+      const middle = top + height / 2;
+      return [gap(wires[i], true, left, middle), gap(wires[i + 1], false, right, middle)];
+    });
+    const counter = board.querySelector(".counter").getBoundingClientRect();
+    return [...offsets, gap(wires[blocks.length], true, counter.left + counter.width / 2, counter.top)];
+  }));
+  assert.equal(errors.length, 14, "Expected both edges of six instructions and two counters");
+  assert(Math.max(...errors) < 1, "CPU wire misses its midpoint by " + Math.max(...errors) + "px");
+}
+
 export async function probe(p, agent) {
   assert((await agent.snapshot()).some(item => item.label === "Write policy"));
   await p.getByRole("radio", { name: "No lock" }).press("ArrowRight");
@@ -40,6 +61,7 @@ export default async function runtime(p) {
     assert.equal(await at(start), from);
   }
   await travel(cycles, add.locator("[stroke-dashoffset]"), "0.1", "0.3", "stroke-dashoffset");
+  await checkWires(add);
 
   const clock = slide("Build time");
   await clock.fill("0");
@@ -90,6 +112,7 @@ export async function checkAutoplay(p) {
   const center = frame => frame.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
   const button = (frame, name) => frame.getByRole("button", { name, exact: true });
   await first.getByText("1 op", { exact: true }).waitFor();
+  await checkWires(first);
   await center(second);
   await button(second, "Pause").waitFor();
   await button(first, "Play").waitFor();

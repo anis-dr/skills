@@ -5,6 +5,10 @@
 
   const interpreted = ["Find age", "Check type", "Unbox", "Add 1", "Box 21"];
   const native = ["Add 1"];
+  const width = 300;
+  const height = 258;
+  const inset = 48;
+  const pitch = 36;
   const duration = 18;
   let time = $state(duration);
 
@@ -12,13 +16,14 @@
 
   // The last leg carries the completed value out to the counter.
   function route(y: number, last: boolean) {
-    return last ? `M252 ${y} H274 V228 H150 V258`
-      : `M252 ${y} h16 v18 H32 v18 h16`;
+    const out = `M${width - inset} ${y}`;
+    return last ? `${out} H274 V228 H${width / 2} V${height}`
+      : `${out} h16 v${pitch / 2} H${inset - 16} v${pitch / 2} H${inset}`;
   }
 </script>
 
 {#snippet wire(d: string, progress: number)}
-  <path {d} fill="none" stroke="var(--wire)" vector-effect="non-scaling-stroke"/>
+  <path {d} fill="none" stroke="var(--wire)" stroke-linecap="square" vector-effect="non-scaling-stroke"/>
   {#if progress >= 0 && progress < 1}
     <path {d} pathLength="1" fill="none" stroke="currentColor" stroke-width="4"
       stroke-dasharray=".065 1" stroke-dashoffset={.065 - progress * 1.065}/>
@@ -31,19 +36,21 @@
   {@const start = code === native ? 132 : 60}
   {@const cursor = (phase - .10) / (code === native ? .39 : .165)}
   <div class="board" style:--tone={code === native ? "var(--signal)" : "var(--copper)"}>
-    <div class="chip die">
-      <div class="engraving"><b>CPU</b><span>{code === native ? "Native" : "Interpreter"}</span></div>
-      <svg viewBox="0 0 300 258" preserveAspectRatio="none" aria-hidden="true">
-        {@render wire(`M0 ${start} H48`, phase / .10)}
+    <div class="circuit" style:--inset={inset / width * 100 + "%"}>
+      <div class="chip die">
+        <div class="engraving"><b>CPU</b><span>{code === native ? "Native" : "Interpreter"}</span></div>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
+        {@render wire(`M0 ${start} H${inset}`, phase / .10)}
         {#each code as _, i}
           {@const last = i === code.length - 1}
           {@const exit = code === native ? .49 : .10 + .165 * (i + .65)}
-          {@render wire(route(start + 36 * i, last), (phase - exit) / (last ? 1 - exit : .165 * .35))}
+          {@render wire(route(start + pitch * i, last), (phase - exit) / (last ? 1 - exit : .165 * .35))}
         {/each}
       </svg>
       {#each code as instruction, i}
         {@const active = cursor >= i && cursor < i + (code === native ? 1 : .65)}
-        <div class="etched" class:energized={active} style:top={(start + i * 36) / 2.58 + "%"}>
+        <div class="etched" class:energized={active} style:top={(start + i * pitch) / height * 100 + "%"}>
           {instruction}
         </div>
       {/each}
@@ -69,11 +76,13 @@
 
 <style>
   .board { padding: 6px 5% 0; }
+  /* Both the SVG and the instructions use the full distance to the counter. */
+  .circuit { position: relative; padding-bottom: clamp(17px, 2.56cqi, 20px); }
   .die { height: clamp(213px, 32cqi, 256px); }
   .engraving { position: absolute; inset: 4% 6% auto; }
   .engraving b { color: var(--ink); }
-  svg { position: absolute; inset: 0; width: 100%; height: 108%; color: var(--tone); }
-  .etched { position: absolute; inset-inline: 16%; height: 10.4%; transform: translateY(-50%); }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--tone); }
+  .etched { position: absolute; inset-inline: var(--inset); height: 9.6%; transform: translateY(-50%); }
   .board::before, .board::after {
     position: absolute; content: ""; top: 12%; bottom: 21%; width: 5px;
     background: repeating-linear-gradient(var(--wire) 0 1.5px, transparent 1.5px 8px);
@@ -82,7 +91,6 @@
   .board::after { left: 95%; }
   .counter {
     display: flex; gap: 2px; padding: 3px; height: 16px; border: 1px solid var(--wire);
-    margin-top: clamp(17px, 2.56cqi, 20px);
   }
   i { flex: 1; background: var(--etch); }
   .lit { background: var(--tone); }
