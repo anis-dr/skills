@@ -3,68 +3,95 @@
   import { Compare } from "$ui/compare";
   import { Playback } from "$ui/playback";
 
-  const interpreted = ["Find age", "Pick +", "Unpack", "Add 1", "Box 21"];
-  const native = ["Load age", "Add 1"];
-  const duration = interpreted.length;
+  const interpreted = ["Find age", "Check type", "Unbox", "Add 1", "Box 21"];
+  const native = ["Add 1"];
+  const duration = 18;
   let time = $state(duration);
-  const count = (ops: string[]) => Math.min(Math.floor(time), ops.length);
+
+  const count = (cycles: number) => Math.floor(cycles) + (Math.floor(cycles) === 1 ? " op" : " ops");
+
+  // The last leg carries the completed value out to the counter.
+  function route(y: number, last: boolean) {
+    return last ? `M252 ${y} H274 V228 H150 V258`
+      : `M252 ${y} h16 v18 H32 v18 h16`;
+  }
 </script>
 
-{#snippet processor(ops: string[])}
-  {@const done = count(ops) === ops.length}
-  <div class="board">
-    <div class="chip cpu">
-      <div class="operand">age = 20</div>
-      <div class="steps">
-        {#each ops as op, i}
-          <div class="op" class:active={time > i && time < i + 1} class:complete={i < count(ops)}>
-            <span>{i + 1}</span>{op}
-            <i style:--fraction={Math.min(1, Math.max(0, time - i))}></i>
-          </div>
+{#snippet wire(d: string, progress: number)}
+  <path {d} fill="none" stroke="var(--wire)" vector-effect="non-scaling-stroke"/>
+  {#if progress >= 0 && progress < 1}
+    <path {d} pathLength="1" fill="none" stroke="currentColor" stroke-width="4"
+      stroke-dasharray=".065 1" stroke-dashoffset={.065 - progress * 1.065}/>
+  {/if}
+{/snippet}
+
+{#snippet cpu(code: string[], period: number)}
+  {@const done = Math.floor(time / period)}
+  {@const phase = time === duration ? -1 : time / period - done}
+  {@const start = code === native ? 132 : 60}
+  {@const cursor = (phase - .10) / (code === native ? .39 : .165)}
+  <div class="board" style:--tone={code === native ? "var(--signal)" : "var(--copper)"}>
+    <div class="chip die">
+      <div class="engraving"><b>CPU</b><span>{code === native ? "Native" : "Interpreter"}</span></div>
+      <svg viewBox="0 0 300 258" preserveAspectRatio="none" aria-hidden="true">
+        {@render wire(`M0 ${start} H48`, phase / .10)}
+        {#each code as _, i}
+          {@const last = i === code.length - 1}
+          {@const exit = code === native ? .49 : .10 + .165 * (i + .65)}
+          {@render wire(route(start + 36 * i, last), (phase - exit) / (last ? 1 - exit : .165 * .35))}
         {/each}
-      </div>
+      </svg>
+      {#each code as instruction, i}
+        {@const active = cursor >= i && cursor < i + (code === native ? 1 : .65)}
+        <div class="etched" class:energized={active} style:top={(start + i * 36) / 2.58 + "%"}>
+          {instruction}
+        </div>
+      {/each}
     </div>
-    <div class="port" class:done>{done ? "21" : "…"}</div>
+    <div class="counter" aria-hidden="true">
+      {#each Array(duration) as _, i}
+        <i class:lit={i < done}></i>
+      {/each}
+    </div>
   </div>
 {/snippet}
 
-<Frame label="Adding one to an integer field" inset={false} class="runtime">
-  <Compare compact labels={["Python", "Go and Rust"]}
-    readouts={[count(interpreted) + " / " + interpreted.length, count(native) + " / " + native.length]}>
-    {#snippet first()}{@render processor(interpreted)}{/snippet}
-    {#snippet second()}{@render processor(native)}{/snippet}
+<Frame class="runtime" inset={false} label="Adding one to an integer field">
+  <Compare compact labels={["Python", "Go and Rust"]} readouts={[count(time / 6), count(time)]}>
+    {#snippet first()}{@render cpu(interpreted, 6)}{/snippet}
+    {#snippet second()}{@render cpu(native, 1)}{/snippet}
   </Compare>
   {#snippet footer()}
-    <Playback autoplay {duration} bind:value={time} step={1} label="Addition steps" format={t => "Step " + Math.floor(t)}/>
+    <Playback autoplay loop {duration} speed={1.12} bind:value={time} step={1} label="Addition cycles"
+      format={t => "Cycle " + Math.floor(t)}/>
   {/snippet}
 </Frame>
 
 <style>
-  .board { padding-top: 6px; }
-  .cpu {
-    margin: 0 auto; width: min(84%, 252px); padding: 9px clamp(6px, 2cqi, 18px) 12px;
-    background: var(--code-bg); outline: 1px solid var(--etch); outline-offset: -4px;
+  .board { padding: 6px 5% 0; }
+  .die { height: clamp(213px, 32cqi, 256px); }
+  .engraving { position: absolute; inset: 4% 6% auto; }
+  .engraving b { color: var(--ink); }
+  svg { position: absolute; inset: 0; width: 100%; height: 108%; color: var(--tone); }
+  .etched { position: absolute; inset-inline: 16%; height: 10.4%; transform: translateY(-50%); }
+  .board::before, .board::after {
+    position: absolute; content: ""; top: 12%; bottom: 21%; width: 5px;
+    background: repeating-linear-gradient(var(--wire) 0 1.5px, transparent 1.5px 8px);
   }
-  .operand { color: var(--ink-2); margin-bottom: 8px; }
-  .steps { background: linear-gradient(var(--wire) 0 0) center / 1px 100% no-repeat; display: grid; align-content: center; justify-items: center; gap: 6px; height: 154px; }
-  .op {
-    position: relative; display: flex; align-items: center; width: 100%; height: 26px;
-    background: var(--paper); border: 1px solid var(--wire); border-radius: 3px;
-    gap: 9px; color: var(--muted); text-align: left;
+  .board::before { right: 95%; }
+  .board::after { left: 95%; }
+  .counter {
+    display: flex; gap: 2px; padding: 3px; height: 16px; border: 1px solid var(--wire);
+    margin-top: clamp(17px, 2.56cqi, 20px);
   }
-  .op span { border-right: 1px solid var(--line); width: 25px; text-align: center; }
-  .op i { margin-left: auto; margin-right: 6px; width: 16%; height: 12px; background: var(--hatch); transform: scaleX(var(--fraction)); transform-origin: left; }
-  .complete { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 55%, var(--paper)); background: var(--blue-bg); }
-  .active { color: var(--amber); background: var(--amber-bg); border-color: currentColor; box-shadow: 0 0 0 2px var(--amber-bg); font-weight: 600; }
-  .port { position: relative; width: 58px; margin: 18px auto 0; color: var(--muted); font-size: var(--text-body); border: 1px solid; border-radius: 3px; background: var(--paper); }
-  .port::before { content: ""; position: absolute; bottom: 100%; left: 50%; height: 18px; border-left: 1px solid; }
-  .done { background: var(--blue); color: var(--on-accent); border-color: var(--blue); }
-  .done::before { color: var(--blue); }
-  @container (max-width: 320px) { .op i { display: none; } }
-  @container (max-width: 470px) {
-    .cpu { width: 96%; }
-    .op { gap: 5px; }
-    .op span { width: 18px; }
-    .op i { width: 9%; margin-right: 3px; }
+  i { flex: 1; background: var(--etch); }
+  .lit { background: var(--tone); }
+  @container (max-width: 400px) {
+    .board { padding-inline: 4px; }
+    .board::before { right: calc(100% - 4px); }
+    .board::after { left: calc(100% - 4px); }
+    .counter { gap: 1px; }
+    .engraving { justify-content: center; }
+    .engraving b { display: none; }
   }
 </style>

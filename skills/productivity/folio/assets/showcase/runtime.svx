@@ -14,11 +14,11 @@ toc: false
 
 # What happens when you add one?
 
-To add one to `user.age`, the computer has to find the field and decide what `+` means. How much of that can it do before the program runs?
+Each circuit evaluates `user.age + 1` for a 20-year-old. Watch the counter below each CPU. One lit cell means one completed addition.
 
 <RuntimeOps />
 
-Python can look up the attribute and choose an addition method at runtime. For a struct with an integer field, Go and Rust can settle both questions at compile time. A step can cover many instructions, so the counts alone can’t predict which program will finish first.
+Python can look up the attribute and choose an addition method at runtime. For a struct with an integer field, Go and Rust can settle both questions at compile time. We chose the timing to make the extra work visible. The counts illustrate the model and say nothing about real throughput.
 
 ## How long does the build take?
 
@@ -26,7 +26,7 @@ Stop at 1m 04s. Go has produced an executable, including its scheduler and garba
 
 <RuntimeBuild />
 
-[Laravel measured 100 cold builds per framework](https://laravel.com/blog/laravel-rust-benchmark) on Laravel Cloud in Canada Central. The clocks stop at the median build times. Only the totals were measured. The presses illustrate elapsed time.
+[Laravel measured 100 cold builds per framework](https://laravel.com/blog/laravel-rust-benchmark) on Laravel Cloud in Canada Central. The clocks stop at the median build times. Only the totals were measured. The stages inside each press are illustrative.
 
 ## When can you reuse a block?
 
@@ -38,7 +38,7 @@ In this simulation the collector reclaims those blocks every 16 samples. At each
 
 ## How far do eight threads go?
 
-Give a process room for eight OS threads. With one thread per task, the ninth task has to wait. A scheduler can share four threads among all 64 goroutines.
+The first eight tasks arrive one at a time. Then they arrive in bursts. With eight OS threads and one thread per task, the ninth task has to wait. A scheduler can share four threads among all 64 goroutines.
 
 <RuntimeTasks />
 

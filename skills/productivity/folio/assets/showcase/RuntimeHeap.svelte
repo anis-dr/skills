@@ -4,78 +4,100 @@
   import { Playback } from "$ui/playback";
 
   const duration = 48;
+  const windowSize = 18;
   let time = $state(duration);
   const sample = $derived(Math.floor(time));
-  // Eight long-lived blocks. A temporary block lives for one sample out of two.
-  const temporary = $derived(sample % 2);
-  const live = $derived(8 + temporary);
+  const live = $derived(8 + sample % 2);
   const waiting = $derived(Math.floor(sample % 16 / 2));
-  const collecting = (i: number) => i > 0 && i % 16 === 0;
+  const sweep = $derived(Math.max(0, 1 - (Math.ceil(time / 16) * 16 - time) / 2));
+  const collecting = $derived(time > 0 && (sweep > 0 || time % 16 < .5));
 
-  function latency(i: number, gc: boolean) {
-    return (gc && collecting(i) ? 16 : 3 + (i * 7 % 11) / 5);
+  function latency(t: number, gc: boolean) {
+    const base = 2.2 + .24 * Math.sin(7 * t) + .18 * Math.sin(19 * t) + .12 * Math.cos(t * 23);
+    const distance = t - 16 * Math.round(t / 16);
+    return gc && t > 8 ? base + (16 - base) * Math.exp(-3.8 * distance ** 2) : base;
   }
-  const trace = (gc: boolean) => Array.from({ length: duration + 1 }, (_, i) =>
-    i + "," + (20 - latency(i, gc))).join(" ");
+
+  // Both traces move past the same right edge. The pre-roll is a quiet baseline.
+  function trace(gc: boolean) {
+    return Array.from({ length: (windowSize + duration) * 12 + 1 }, (_, i) => {
+      const t = i / 12 - windowSize;
+      return (t * 16).toFixed(2) + "," + (80 - latency(t, gc) * 4.5).toFixed(2);
+    }).join(" ");
+  }
+  const traces = [trace(false), trace(true)];
 </script>
 
 {#snippet heap(gc: boolean)}
   {@const deferred = gc ? waiting : 0}
-  <div class="memory">
-    <div class="chip bank" aria-hidden="true">
+  {@const value = latency(time, gc)}
+  <div class="board">
+    <div class="engraving">
+      <span>RAM</span>
+      {#if gc && collecting}<b>GC sweep</b>{:else if gc}<span>{deferred} pending</span>{:else}<span>Free on drop</span>{/if}
+    </div>
+    <div class="bank" aria-hidden="true">
       {#each Array(16) as _, i}
-        <i class:live={i < live} class:waiting={i >= live && i < live + deferred}></i>
+        {@const active = i === 8 + deferred && live === 9}
+        <i class:live={i < 8 || active} class:waiting={i >= 8 && i < 8 + deferred}
+          style:transform={active ? "scaleY(" + Math.min(1, (time - sample) * 3) + ")" : ""}></i>
       {/each}
-    </div>
-    <div class="status">
-      {#if gc && collecting(sample)}<b>GC sweep</b>
-      {:else if gc}{deferred} pending
-      {:else}{live} live{/if}
-    </div>
-    <div class="latency">p99 <strong>{latency(sample, gc)} ms</strong></div>
-    <div class="trace" aria-hidden="true">
-      <svg viewBox="0 0 48 20" preserveAspectRatio="none">
-        <polyline points={trace(gc)} stroke="var(--wire)" opacity=".55"/>
-        <polyline points={trace(gc)} stroke="var(--blue)" style:clip-path={"inset(0 " + (1 - time / duration) * 100 + "% 0 0)"}/>
-      </svg>
-      {#if gc}
-        {#each [16, 32, 48] as cycle}
-          {#if sample >= cycle}<i class="spike" style:left={cycle / duration * 100 + "%"}></i>{/if}
-        {/each}
+      {#if gc && sweep > 0 && time > 0}
+        <div class="sweep" style:left={50 + sweep * 50 + "%"}></div>
       {/if}
-      <div class="cursor" style:left={time / duration * 100 + "%"}></div>
     </div>
-    <div class="axis"><span>0</span><span>24</span><span>48</span></div>
+    <div class="engraving">
+      <span>p99</span><strong class:spiking={value > 4}>{Number(value.toFixed(1))} ms</strong>
+    </div>
+    <div class="scope" aria-hidden="true">
+      <svg viewBox="0 0 288 80" preserveAspectRatio="none">
+        <g transform={"translate(" + ((windowSize - time) * 16) + " 0)"}>
+          <polyline points={traces[Number(gc)]} />
+          {#if gc}
+            <polyline class="peaks" points={traces[1]} />
+          {/if}
+        </g>
+      </svg>
+      <i class:spiking={value > 4} style:bottom={value * 4.5 / .8 + "%"}></i>
+    </div>
   </div>
 {/snippet}
 
 <Frame class="runtime" inset={false} label="Simulated heap occupancy and request latency">
-  <Compare compact labels={["Rust", "Go"]}
-    readouts={[live + " blocks", (live + waiting) + " blocks"]}>
+  <Compare compact labels={["Rust", "Go"]} readouts={[live + " blocks", live + waiting + " blocks"]}>
     {#snippet first()}{@render heap(false)}{/snippet}
     {#snippet second()}{@render heap(true)}{/snippet}
   </Compare>
   {#snippet footer()}
-    <Playback autoplay {duration} speed={5} step={1} bind:value={time} label="Heap sample" format={t => "Sample " + Math.floor(t)}/>
+    <Playback autoplay loop {duration} speed={3.6} step={1} bind:value={time} label="Heap sample" format={t => "Sample " + Math.floor(t)}/>
   {/snippet}
 </Frame>
 
 <style>
-  .memory { padding: 6px 3px 0; font: 400 var(--text-caption)/1.4 var(--mono); }
-  .bank { display: grid; grid-template-columns: repeat(8, 1fr); padding: 5px; gap: 3px; }
-  .bank i { height: 19px; background: var(--grey-bg); border: 1px solid var(--line); border-radius: 2px; }
-  .bank .live { background: var(--blue); border-color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue-bg); }
-  .bank .waiting { color: var(--amber); background: var(--hatch), var(--amber-bg); border-color: currentColor; }
-  .status { margin: 10px 0 18px; color: var(--ink-2); }
-  .status b { color: var(--amber); }
-  .latency, .axis { display: flex; align-items: baseline; justify-content: space-between; }
-  .trace { position: relative; height: 76px; margin: 6px 0;
+  .board { padding: 0 3px; }
+  .bank {
+    position: relative; display: flex; height: 31px; gap: 2px; padding: 4px;
+    border: 1px solid var(--ink-2); margin: 6px 0 20px;
+  }
+  .bank i { flex: 1; background: var(--plate); border: 1px solid var(--etch); transform-origin: bottom; }
+  .bank .live { background: color-mix(in srgb, var(--signal) 54%, var(--paper)); border-color: var(--signal); }
+  .bank .waiting { color: var(--wire); background: var(--hatch); border-color: var(--wire); }
+  .sweep { position: absolute; inset-block: -2px; width: 2px; transform: translateX(-100%); background: var(--copper); box-shadow: 0 0 6px var(--copper); }
+  b, .spiking { color: var(--copper); }
+  strong { color: var(--signal); text-transform: none; }
+  .scope {
+    position: relative; height: clamp(65px, 11cqi, 94px); margin: 6px 0 0;
     background: linear-gradient(to right, var(--line) 1px, transparent 1px) 0 0 / calc(100% / 6) 100%,
-      linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 50%;
-    border-bottom: 1px solid var(--line); }
-  svg { width: 100%; height: 100%; overflow: visible; }
-  polyline { fill: none; vector-effect: non-scaling-stroke; stroke-width: 1.7px; stroke-linejoin: round; }
-  .cursor { position: absolute; inset-block: 0; border-left: 1px dashed var(--ink-2); }
-  .spike { position: absolute; top: 20%; width: 8px; height: 8px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--amber); z-index: 1; }
-  .axis { color: var(--muted); }
+      linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 33.3333%;
+    border-bottom: 1px solid var(--wire); border-right: 1px solid var(--line);
+  }
+  svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+  polyline { fill: none; stroke: var(--signal); stroke-width: 1.6px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .peaks { stroke: var(--copper); clip-path: inset(0 0 13% 0); }
+  .scope i { position: absolute; right: -3px; transform: translateY(50%); width: 6px; height: 6px; border-radius: 50%; background: var(--signal); }
+  .scope i.spiking { background: var(--copper); }
+  @container (max-width: 400px) {
+    .bank { gap: 1px; padding: 2px; height: 24px; }
+    .board { padding: 0; }
+  }
 </style>

@@ -43,7 +43,7 @@ Use a D2 fence for a still or guided reading. For a [live diagram](references/di
 
 ## When a reader can try something
 
-For a technical visualization, draw the part that does the work. In the [five runtime comparisons](assets/showcase/runtime.svx), a reader can stop both builds at 64 seconds or rewind two writes to see why both workers read 20. Use [one clock and aligned views](references/interaction-design.md#compare-two-runs) when the difference depends on timing.
+For a technical visualization, draw the part that does the work. In the [five runtime comparisons](assets/showcase/runtime.svx), a reader can stop both builds at 64 seconds or rewind two writes to see why both workers read 20. Use [one clock and aligned views](references/interaction-design.md#compare-two-runs) when the difference depends on timing. [Watch a complete run](references/interaction-design.md#watch-a-complete-run) before handing it over.
 
 Show what changes after one action. Give each choice one control, keep the result nearby and leave essential experiments visible. Put optional details in a [shared accordion](references/interactions.md#optional-notes). A single note needs no outer dividers.
 

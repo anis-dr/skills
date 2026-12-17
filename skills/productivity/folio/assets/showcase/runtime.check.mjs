@@ -20,12 +20,31 @@ export default async function runtime(p) {
   assert.equal(await p.getByRole("button", { name: "Replay" }).count(), 5, "Reduced motion should open on the five results");
   const heights = () => p.locator('[data-slot="frame"]').evaluateAll(nodes => nodes.map(el => el.offsetHeight));
   const initial = await heights();
-  await slide("Addition steps").fill("2");
-  assert.equal(await results(add, "21"), 1);
-  await slide("Addition steps").press("End");
-  assert.equal(await results(add, "21"), 2);
+  const cycles = slide("Addition cycles");
+  await cycles.fill("6");
+  assert.equal(await results(add, "1 op"), 1);
+  assert.equal(await results(add, "6 ops"), 1);
+  await cycles.press("End");
+  assert.equal(await results(add, "3 ops"), 1);
+  assert.equal(await results(add, "18 ops"), 1);
+
+  // Seek twice inside a single event and back. The mechanism must move even
+  // while the committed value stays the same.
+  async function travel(clock, movingPart, start, end, attribute = "style") {
+    const at = async position => {
+      await clock.fill(position);
+      return movingPart.first().getAttribute(attribute);
+    };
+    const from = await at(start);
+    assert.notEqual(await at(end), from);
+    assert.equal(await at(start), from);
+  }
+  await travel(cycles, add.locator("[stroke-dashoffset]"), "0.1", "0.3", "stroke-dashoffset");
 
   const clock = slide("Build time");
+  await clock.fill("0");
+  assert.equal(await results(build, "App code"), 0);
+  await travel(clock, build.locator(".head"), "49.1", "49.8");
   await clock.fill("63");
   assert.equal(await results(build, "Binary ready"), 0);
   await clock.press("ArrowRight");
@@ -34,27 +53,31 @@ export default async function runtime(p) {
   assert.equal(await results(build, "Binary ready"), 2);
   assert.equal(await results(build, "1m 04s"), 1);
 
+  await travel(slide("Heap sample"), heap.locator("svg g"), "14.2", "14.7", "transform");
   await slide("Heap sample").fill("15");
-  assert.equal(await results(heap, "7 pending"), 1);
+  assert.equal(await results(heap, "GC sweep"), 1);
   await slide("Heap sample").press("ArrowRight");
   assert.equal(await results(heap, "8 blocks"), 2);
   assert.equal(await results(heap, "16 ms"), 1);
-  await slide("Tasks requested").fill("9");
+  const arrivals = slide("Task arrivals");
+  await travel(arrivals, tasks.locator(".bus i"), "1.1", "1.4");
+  await arrivals.fill("8.13");
   assert.equal(await results(tasks, "1 blocked"), 1);
   assert.equal(await results(tasks, "18 KiB"), 1);
-  await slide("Tasks requested").press("End");
+  await arrivals.press("End");
   assert.equal(await results(tasks, "56 blocked"), 1);
 
   const steps = slide("Increment steps");
   await tap(race.getByRole("button", { name: "Replay" }));
   await tap(race.getByRole("button", { name: "Pause" }));
+  await travel(steps, race.locator(".packet"), "0.25", "0.75");
   await steps.fill("2");
   assert.equal(await results(race, "Read 20"), 2);
   assert.equal(await results(race, "E0499"), 1);
   await steps.press("End");
-  assert.match(await race.innerText(), /Age 21/);
+  assert.match(await race.innerText(), /Age\s+21/);
   await tap(race.getByRole("radio", { name: "Mutex" }));
-  assert.match(await race.innerText(), /Age 22/);
+  assert.match(await race.innerText(), /Age\s+22/);
   await steps.fill("4");
   assert.equal(await results(race, "Read 21"), 1);
   assert.deepEqual(await heights(), initial, "Changing a result moved the next figure");
@@ -64,10 +87,27 @@ export async function checkAutoplay(p) {
   const first = p.getByRole("group", { name: "Adding one to an integer field" });
   const second = p.getByRole("group", { name: "Cold builds on Laravel Cloud" });
   await first.getByRole("button", { name: "Pause" }).waitFor();
-  await first.getByText("1 / 2", { exact: true }).waitFor();
-  await second.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
-  await second.getByRole("button", { name: "Pause" }).waitFor();
-  await first.getByRole("button", { name: "Play" }).waitFor();
+  const center = frame => frame.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const button = (frame, name) => frame.getByRole("button", { name, exact: true });
+  await first.getByText("1 op", { exact: true }).waitFor();
+  await center(second);
+  await button(second, "Pause").waitFor();
+  await button(first, "Play").waitFor();
+  await center(first);
+  await button(first, "Pause").waitFor();
+  await button(first, "Pause").click();
+  const time = await first.getByRole("slider").inputValue();
+  await center(second);
+  await button(second, "Pause").waitFor();
+  const clock = await second.getByRole("slider").elementHandle();
+  await p.waitForFunction(el => el.valueAsNumber === 181, clock, { timeout: 13000 });
+  await p.waitForFunction(el => el.valueAsNumber < 30, clock, { timeout: 4000 });
+  await center(first);
+  await button(second, "Play").waitFor();
+  assert.equal(await first.getByRole("slider").inputValue(), time);
+  assert(await button(first, "Play").isVisible());
+  await center(second);
+  await button(second, "Pause").waitFor();
   await p.emulateMedia({ reducedMotion: "reduce" });
-  await second.getByRole("button", { name: "Play" }).waitFor();
+  await button(second, "Play").waitFor();
 }

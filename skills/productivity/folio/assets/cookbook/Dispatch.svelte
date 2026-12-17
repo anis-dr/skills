@@ -19,7 +19,7 @@
   const serial = schedule(1);
   const parallel = schedule(2);
   const clock = (seconds: number) => (Math.floor(seconds * 10) / 10).toFixed(1) + "s";
-  const elapsed = (tasks: typeof serial) => clock(Math.min(time, Math.max(...tasks.map(task => task.end))));
+  const elapsed = (tasks: typeof serial) => Math.min(time, Math.max(...tasks.map(task => task.end)));
 </script>
 
 {#snippet chart(tasks: typeof serial)}
@@ -34,15 +34,17 @@
         <span>{task.name}</span>
       </div>
     {/each}
-    <div class="cursor" style:left={time / duration * 100 + "%"}></div>
+    <div class="cursor" style:left={elapsed(tasks) / duration * 100 + "%"}></div>
   </div>
   <div class="ticks"><span>0s</span><span>4s</span><span>8s</span><span>12s</span></div>
   <div class="output">
     <span>Printed <strong>{printed.length} / {jobs.length}</strong></span>
     <div class="sheets">
       {#each tasks as task}
-        <span role="img" class:printed={printed.includes(task)} aria-label={task.name + (printed.includes(task) ? " printed" : " pending")}>
-          {task.name}
+        {@const feed = Math.max(0, Math.min(1, (time - task.start) / task.seconds))}
+        <span class="slot" role="img" aria-label={task.name + (feed === 1 ? " printed" : feed > 0 ? " printing" : " pending")}>
+          <span class="sheet" class:printed={feed === 1} class:alternate={task.lane === 1}
+            style:transform={"translateY(" + (feed - 1) * 100 + "%)"}>{task.name}</span>
         </span>
       {/each}
     </div>
@@ -50,12 +52,12 @@
 {/snippet}
 
 <Frame inset={false} label="Print time by worker count">
-  <Compare labels={["One worker", "Two workers"]} readouts={[elapsed(serial), elapsed(parallel)]}>
+  <Compare labels={["One worker", "Two workers"]} readouts={[clock(elapsed(serial)), clock(elapsed(parallel))]}>
     {#snippet first()}{@render chart(serial)}{/snippet}
     {#snippet second()}{@render chart(parallel)}{/snippet}
   </Compare>
   {#snippet footer()}
-    <Playback autoplay {duration} speed={2} bind:value={time} format={clock} label="Seconds since dispatch"/>
+    <Playback autoplay loop {duration} speed={1.5} bind:value={time} format={clock} label="Seconds since dispatch"/>
   {/snippet}
 </Frame>
 
@@ -84,12 +86,11 @@
   .output { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; font-size: var(--text-label); color: var(--ink-2); }
   .output strong { margin-left: 4px; font: 500 var(--text-label)/1 var(--mono); color: var(--ink); }
   .sheets { display: flex; gap: 5px; }
-  .sheets span {
+  .slot { height: 31px; overflow: hidden; border-top: 2px solid var(--ink-2); background: var(--grey-bg); }
+  .sheet {
     width: 23px; height: 29px; display: grid; align-items: end; justify-items: center; padding-bottom: 2px;
-    font: 500 var(--text-caption)/1.1 var(--mono); border: 1px dashed var(--input); border-radius: 2px; color: var(--muted);
+    font: 500 var(--text-caption)/1.1 var(--mono); border: 1px solid var(--tone, var(--blue)); color: var(--ink);
+    background: var(--paper) repeating-linear-gradient(var(--muted) 0 1px, transparent 1px 3px) center 4px / 60% 5px no-repeat;
   }
-  .sheets .printed {
-    color: var(--ink); border: 1px solid var(--ink-2); box-shadow: 0 2px var(--line);
-    background: repeating-linear-gradient(var(--muted) 0 1px, transparent 1px 3px) center 4px / 60% 5px no-repeat;
-  }
+  .printed { border-color: var(--ink-2); }
 </style>
