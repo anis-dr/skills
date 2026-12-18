@@ -1,6 +1,12 @@
 import { expect, test } from "bun:test";
 import { main } from "./cli.ts";
-import { GhGitHubReader, parseStack, WatcherQueryError } from "./github.ts";
+import {
+  GhGitHubReader,
+  parseStack,
+  WatcherQueryError,
+  parseFastCheck,
+  mapRollupNode,
+} from "./github.ts";
 import {
   classifyPr,
   readSnapshot,
@@ -40,6 +46,8 @@ test("ambiguous or invalid stack data cannot become a single-PR watch", () => {
 class Reader extends GhGitHubReader {
   facts: Partial<T.PullRequestFacts> = {};
   pending = false;
+  check?: T.Check;
+  rollups: T.CommitRollup[] = [{ oid: "abc", state: "SUCCESS" }];
   lookups = 0;
   override async stack(context: T.PrContext) {
     this.lookups++;
@@ -69,7 +77,7 @@ class Reader extends GhGitHubReader {
     return {
       kind: "checks",
       checks: [
-        {
+        this.check ?? {
           name: "tests",
           description: "",
           workflow: "",
@@ -81,7 +89,7 @@ class Reader extends GhGitHubReader {
     };
   }
   override async commitRollups(): Promise<T.CommitRollup[]> {
-    return [{ oid: "abc", state: "SUCCESS" }];
+    return this.rollups;
   }
 }
 
@@ -113,8 +121,11 @@ test("only implicit stack watches consult membership, explicit queues stay froze
   expect(reader.lookups).toBe(2);
 });
 
-async function snapshot(facts: Partial<T.PullRequestFacts>, pending = false) {
-  const reader = new Reader();
+async function snapshot(
+  facts: Partial<T.PullRequestFacts>,
+  pending = false,
+  reader = new Reader()
+) {
   reader.facts = facts;
   reader.pending = pending;
   return readSnapshot({
@@ -151,4 +162,28 @@ test("pending checks can clear a block, and draft checks stay opt-in", async () 
   expect(classifyPr(pending).kind).toBe("waiting");
   const draft = await snapshot({ isDraft: true, mergeStateStatus: "DRAFT" });
   expect(classifyPr(draft, true).kind).toBe("ready");
+});
+
+test("pending owner approval is a review gate on both GitHub read paths", async () => {
+  const name = "Code Review Gate";
+  for (const check of [
+    parseFastCheck({ name, state: "ACTION_REQUIRED", bucket: "fail" }),
+    mapRollupNode({ __typename: "CheckRun", name, status: "IN_PROGRESS" }),
+  ]) {
+    if (!check) throw new Error("missing review gate");
+    const reader = new Reader();
+    reader.check = check;
+    const row = await snapshot({}, false, reader);
+    expect(classifyPr(row)).toMatchObject({
+      kind: "blocker",
+      blocker: { kind: "merge-gate", reason: "review-required" },
+    });
+    expect(renderStatusTable([row])).toContain("review required");
+  }
+});
+
+test("a push during a snapshot invalidates checks for the previous head", async () => {
+  const reader = new Reader();
+  reader.rollups.push({ oid: "new-head", state: "PENDING" });
+  await expect(snapshot({}, false, reader)).rejects.toThrow(WatcherQueryError);
 });

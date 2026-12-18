@@ -1,4 +1,4 @@
-import { conflictBlocker, gateReason } from "./policy.ts";
+import { conflictBlocker, gateReason, reviewGate } from "./policy.ts";
 import type * as T from "./types.ts";
 export const renderJson = (verdict: T.WatcherVerdict): string =>
   `${JSON.stringify(verdict)}\n`;
@@ -23,6 +23,8 @@ function ciCell(row: T.PrSnapshot): string {
 function reviewCell(row: T.PrSnapshot): string {
   if (row.kind !== "open") return "\u2014";
   const open = row.threads.length;
+  const gate = reviewGate(row);
+  if (gate && !open) return `⚠️ ${gate.replaceAll("-", " ")}`;
   return row.reviewAutomationRunning
     ? open
       ? `🤖 running, ${open} open`
