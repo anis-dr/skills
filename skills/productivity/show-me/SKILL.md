@@ -5,6 +5,8 @@ description: Help the user understand the current topic visually with concise di
 
 Call the Skill tool with "diagram-rules" first and apply it to every view below. Help the user understand the current topic of conversation visually. Skip the preamble and keep prose brief. Pick the smallest view that makes the key point clear.
 
+Keep the format the user or calling skill chose. If another skill only needs a figure for a PDF, plan or message, choose a view that fits there and leave delivery to that skill. When the format is open, prefer an inline answer if the reader can see the point at a glance.
+
 - Show logic or an algorithm as pseudocode:
 
 ```pseudo
@@ -114,14 +116,20 @@ function expandSkill(command: string): string {
 }
 ```
 
-- For a visual UI, layout, state comparison, or concept too dense for Mermaid, write one focused HTML file — a diagram, an infographic, or a short slide deck, whichever fits the point. Match the product's colors, type, spacing, and components; use real labels and data; support desktop and mobile. Then open it for the user:
+### When HTML helps
 
-```
-Bash(open path/to/show-me-{description}.html)
-```
+Choose interactive HTML when changing an input or inspecting an intermediate state reveals why the result changes. A sequence diagram can show the order of two writes. To see why one update disappears, let the reader rewind to the two reads, turn on a lock and replay.
 
-### guidance
+Use a still when seeing both states together is enough. HTML also works for a UI layout, an infographic, a short slide deck or a comparison that would crowd an inline view. For product views, match the product's colors, type, spacing and components. Use real labels and data.
+
+For a standalone HTML answer, call the Skill tool with "folio" to build and verify one focused visual. Pass along the question, what the reader should see or try, and any requested output path. Keep all requested comparisons in the same file.
+
+If "folio" isn't installed, write one self-contained HTML file at the requested path. If the user and caller left the location open, call the Skill tool with "scratchpad" and use `.scratchpad/<task>/`. Check the result on desktop and mobile, including the main interaction.
+
+Open the finished HTML for the user and give them its path.
+
+### Placement
 
 Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries needed to answer the user's current question or the options to resolve the current discussion point.
 
-You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
+Add a second view only if it answers a question the first leaves open.

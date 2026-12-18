@@ -135,7 +135,7 @@ Before you change code you don't know, or when the shape of new code is the hard
 
 ## Writing
 
-- **`/show-me`** explains the current topic visually with the smallest view that makes the point: pseudocode, call trees, file trees, Mermaid, diffs, or a focused HTML file. Model-invoked: `/to-plan`, `/technical-pdf`, `/folio` and `/improve-codebase-architecture` use it for every visual.
+- **`/show-me`** picks the smallest visual that answers the question. It can show a tree, pseudocode, Mermaid or a diff inline. When the reader needs to try an input, replay a sequence or inspect a layout, it calls `/folio` for a focused HTML file. `/to-plan`, `/technical-pdf` and `/improve-codebase-architecture` use it to choose visuals.
 - **`/technical-writing`** is the layered standard for docs, RFCs, READMEs, PR descriptions and commit messages. Model-invoked: `/folio` loads it optionally for formal docs and runbooks.
 - **`/simplified-technical-english`** writes procedures, instructions and warnings in ASD-STE100 controlled English, with an approved word list and a check script (0xpili's skill). Model-invoked: `/technical-writing` and `/technical-pdf` use it for steps and warnings.
 - **`/humanizer`** rewrites text a person will read so it sounds like the writer, ranking 26 AI patterns by strength; the writing skills run it as their final pass. **`/unslop`** is the lighter pass for text an agent reads (skills, plans, logs).
