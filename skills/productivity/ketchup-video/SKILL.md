@@ -1,12 +1,16 @@
 ---
 name: ketchup-video
-description: "Catch the user up like /ketchup, with a short subtitled video of slides for what happened and the waiting calls as text under it. Use for /ketchup-video."
+description: "Show what changed since your last message in a short subtitled video and list pending decisions below it."
 disable-model-invocation: true
 ---
 
 # Ketchup video
 
-Follow [`/ketchup`](../ketchup/SKILL.md), but show what happened in a short subtitled video instead of its summary and visuals. Its window starts at the last message the user wrote before `/ketchup-video`, not before any earlier `/ketchup`. Writing and rendering the video, outside the repo, is the one exception to its read-only rule. The reply is ketchup's opening sentence, the embedded video, one line naming any work left that you can do yourself, and the action items. When the video shows a call's options, call each option by the name the video gives it. If the render fails, say so in one line and give only the calls.
+Start at the last message the user wrote before `/ketchup-video`. Ignore notifications and agent reports when finding that boundary. Include results from agents since then. Check the current state of the work, PRs and checks mentioned in that window. Keep the task read-only except for making and checking the video outside the repo.
+
+Open with one sentence saying what needs the user's attention or that nothing does. If nothing changed and nothing needs a decision, stop there. Otherwise embed the video, name any work you can still do in one line, then list the decisions. If rendering fails, say so in one line and give only the decisions.
+
+Include every outstanding choice, approval or access request only the user can resolve, even if it predates the recap. Link the relevant work, recommend an option and give the evidence and risk in plain words. Use the same option names as the video. Flag missing evidence and omit the list when nothing needs a decision.
 
 ## Slides
 

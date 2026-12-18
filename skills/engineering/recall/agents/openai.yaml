@@ -1,4 +1,5 @@
 interface:
   display_name: "Recall"
+  short_description: "Rebuild context across recent conversations and shared records"
 policy:
   allow_implicit_invocation: false

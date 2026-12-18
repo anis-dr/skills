@@ -1,0 +1,3 @@
+interface:
+  display_name: "Catch Up"
+  short_description: "Get a read-only briefing on one thread and what to do next"

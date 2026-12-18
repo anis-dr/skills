@@ -261,6 +261,11 @@
   },
   {
     "source": "https://github.com/cursor/plugins",
+    "path": "pstack/skills/ketchup",
+    "reason": "Our catch-up skill covers thread briefings and recaps since the last message"
+  },
+  {
+    "source": "https://github.com/cursor/plugins",
     "path": "pstack/skills/make-bot-ui",
     "reason": "Grok Bot specific"
   },
