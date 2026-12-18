@@ -10,23 +10,15 @@ export function assessGitHubMerge(args: {
   readonly mergeStateStatus: T.MergeStateStatus;
   readonly headRollupState: T.RollupState;
 }): T.GitHubMergeAssessment {
-  if (args.mergeStateStatus === "BLOCKED") {
-    if (args.headRollupState === "ERROR" || args.headRollupState === "FAILURE")
-      return {
-        kind: "refused",
-        mergeStateStatus: args.mergeStateStatus,
-        headRollupState: args.headRollupState,
-      };
+  if (args.headRollupState === "ERROR" || args.headRollupState === "FAILURE")
     return {
-      kind: "allowed",
-      basis: "rollup",
+      kind: "refused",
       mergeStateStatus: args.mergeStateStatus,
       headRollupState: args.headRollupState,
     };
-  }
   return {
     kind: "allowed",
-    basis: "merge-state",
+    basis: args.mergeStateStatus === "BLOCKED" ? "rollup" : "merge-state",
     mergeStateStatus: args.mergeStateStatus,
     headRollupState: args.headRollupState,
   };
@@ -694,12 +686,10 @@ export function evaluateQueue(
     if (merged === null) throw new Error("empty queue cannot complete");
     return { kind: "complete", state, merged };
   }
-  const rows = nonEmpty(active);
-  if (rows === null) throw new Error("active queue cannot be empty");
-  const decision = selectTierMajorStackDecision(rows, options.allowDraft);
-  if (decision.kind === "blocker")
-    return { kind: "blocker", state, blocker: decision.blocker };
-  const frontier = rows[0].context;
+  // A sweep reports every layer, but only the lowest unmerged one drives
+  // the queue. After a merge, refresh the new frontier before acting on it.
+  const row = active[0];
+  const frontier = row.context;
   if (state.frontier !== null && state.frontier.number !== frontier.number)
     return {
       kind: "advance",
@@ -708,6 +698,9 @@ export function evaluateQueue(
       frontier,
       remaining: active.length,
     };
+  const decision = classifyPr(row, options.allowDraft);
+  if (decision.kind === "blocker")
+    return { kind: "blocker", state, blocker: decision.blocker };
   if (deadlinePassed(state.startedAt, options, now))
     return {
       kind: "timeout",
@@ -715,13 +708,10 @@ export function evaluateQueue(
       frontier,
       unmergedCount: active.length,
     };
-  const row = rows[0];
-  const pending =
-    row.kind === "open" && row.ci.kind === "ci-pending" ? row.ci.pending : null;
   const reason =
-    pending === null
-      ? ({ kind: "merge-queue", unmergedCount: active.length } as const)
-      : ({ kind: "pending-checks", pending } as const);
+    decision.kind === "waiting"
+      ? ({ kind: "pending-checks", pending: decision.pending } as const)
+      : ({ kind: "merge-queue", unmergedCount: active.length } as const);
   const key =
     reason.kind === "pending-checks"
       ? `pending:${frontier.number}:${reason.pending.length}`

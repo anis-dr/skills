@@ -7,7 +7,10 @@ function ciCell(row: T.PrSnapshot): string {
   const was = row.ci.hadPreviousPassingCi ? ", was ✅" : "";
   switch (row.ci.kind) {
     case "ci-clean":
-      return "✅";
+      return row.ci.github.headRollupState === "PENDING" ||
+        row.ci.github.headRollupState === "EXPECTED"
+        ? "⏳ awaiting GitHub rollup"
+        : "✅";
     case "ci-pending":
       return `⏳ ${row.ci.pending.length} pending${was}`;
     case "ci-failing":
@@ -37,6 +40,8 @@ function mergeCell(row: T.PrSnapshot): string {
   if (row.kind === "merged") return "✅ merged";
   if (row.kind === "closed") return "❌ closed";
   if (conflictBlocker(row)) return "⚠️ conflict";
+  if (row.kind === "open" && row.ci.kind === "ci-github-rejected")
+    return "⚠️ failing checks";
   const reason = gateReason(row, false);
   return reason === null ? "✅" : `⚠️ ${reason.replaceAll("-", " ")}`;
 }

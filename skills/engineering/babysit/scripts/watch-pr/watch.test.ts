@@ -10,6 +10,7 @@ import {
 import {
   classifyPr,
   readSnapshot,
+  runQueued,
   selectTierMajorStackDecision,
 } from "./policy.ts";
 import { renderStatusTable } from "./render.ts";
@@ -186,4 +187,65 @@ test("a push during a snapshot invalidates checks for the previous head", async 
   const reader = new Reader();
   reader.rollups.push({ oid: "new-head", state: "PENDING" });
   await expect(snapshot({}, false, reader)).rejects.toThrow(WatcherQueryError);
+});
+
+test("a failed head rollup overrides CLEAN and successful individual checks", async () => {
+  const reader = new Reader();
+  reader.rollups = [{ oid: "abc", state: "FAILURE" }];
+  const row = await snapshot({}, false, reader);
+  expect(classifyPr(row)).toMatchObject({
+    kind: "blocker",
+    blocker: { kind: "failing-checks" },
+  });
+  expect(renderStatusTable([row])).toContain("GitHub reports failing checks");
+});
+
+test("queued mode defers an upper gate and rereads it after the bottom merges", async () => {
+  const upper = { ...seed, number: parsePrNumber(7) };
+  const reads: number[] = [];
+  const reader = new Reader();
+  const original = reader.pullRequest.bind(reader);
+  reader.pullRequest = async (context) => {
+    const first = !reads.includes(context.number);
+    reads.push(context.number);
+    reader.pending = context === seed && first;
+    reader.facts =
+      context === upper
+        ? { reviewDecision: "REVIEW_REQUIRED" }
+        : first
+          ? {}
+          : { state: "MERGED" };
+    return original(context);
+  };
+  const events: string[] = [];
+  let now = 0;
+  const result = await runQueued({
+    contexts: [seed, upper],
+    dependencies: {
+      reader,
+      clock: {
+        now: () => now,
+        observedAt: () => "",
+        sleep: async (seconds) => {
+          now += seconds;
+        },
+      },
+      emit: (event) => {
+        events.push(event.kind);
+      },
+    },
+    options: {
+      interval: 1,
+      sweepInterval: 60,
+      maxQueryErrors: 1,
+      timeout: 10,
+      allowDraft: false,
+    },
+  });
+  expect(events).toEqual(["QUEUE", "STATUS", "WAITING", "ADVANCE"]);
+  expect(reads).toEqual([8, 7, 8, 7]);
+  expect(result).toMatchObject({
+    kind: "BLOCKER",
+    blocker: { reason: "review-required", pr: upper },
+  });
 });
