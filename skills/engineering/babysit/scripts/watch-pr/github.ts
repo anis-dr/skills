@@ -486,39 +486,13 @@ export class GhGitHubReader implements T.GitHubReader {
       context
     );
   }
-  async openPullRequests(
-    repository: T.Repository
-  ): Promise<readonly T.OpenPullRequest[]> {
+  async stack(context: T.PrContext): Promise<T.NonEmpty<T.PrContext>> {
     const value = await runJson([
       "gh",
-      "pr",
-      "list",
-      "--repo",
-      `${repository.owner}/${repository.repo}`,
-      "--state",
-      "open",
-      "--limit",
-      "300",
-      "--json",
-      "number,headRefName,baseRefName,isCrossRepository",
+      "api",
+      `repos/${context.owner}/${context.repo}/stacks?pull_request=${context.number}`,
     ]);
-    return list(value, "open PRs").map((item, index) => {
-      const object = record(item, `open PRs[${index}]`);
-      if (typeof object.isCrossRepository !== "boolean")
-        missing(`open PRs[${index}].isCrossRepository`, object.isCrossRepository);
-      return {
-        isCrossRepository: object.isCrossRepository,
-        number: parsePrNumber(object.number, `open PRs[${index}].number`),
-        headRefName: string(
-          object.headRefName,
-          `open PRs[${index}].headRefName`
-        ),
-        baseRefName: string(
-          object.baseRefName,
-          `open PRs[${index}].baseRefName`
-        ),
-      };
-    });
+    return parseStack(context, value);
   }
   async checksFastPath(context: T.PrContext): Promise<T.ChecksFastPath> {
     const result = await run([
@@ -669,58 +643,30 @@ export async function resolveContext(args: {
     number: args.pr ?? inferred.number,
   };
 }
-export function orderStack(
+// GitHub returns the registered members in review order. Branch names can
+// also match unregistered branches and unrelated heads from forks.
+export function parseStack(
   context: T.PrContext,
-  open: readonly T.OpenPullRequest[]
+  value: unknown
 ): T.NonEmpty<T.PrContext> {
-  const byNumber = new Map(open.map((pr) => [pr.number, pr]));
-  // A base ref belongs to this repository. A fork head with the same name
-  // cannot be its parent, even when that name is the default branch.
-  const byHead = new Map(
-    open.filter((pr) => !pr.isCrossRepository).map((pr) => [pr.headRefName, pr])
-  );
-  const children = new Map<string, T.OpenPullRequest[]>();
-  for (const pr of open)
-    children.set(pr.baseRefName, [...(children.get(pr.baseRefName) ?? []), pr]);
-  for (const values of children.values())
-    values.sort((a, b) => a.number - b.number);
-  const start = byNumber.get(context.number);
-  if (start === undefined) return [context];
-  const down: T.OpenPullRequest[] = [];
-  let current = start;
-  while (byHead.has(current.baseRefName)) {
-    const parent = byHead.get(current.baseRefName);
-    if (parent === undefined) break;
-    down.push(parent);
-    current = parent;
-  }
-  const seen = new Set<T.PrNumber>([
-    ...down.map((pr) => pr.number),
-    start.number,
-  ]);
-  const up: T.OpenPullRequest[] = [];
-  const visit = (parent: T.OpenPullRequest): void => {
-    if (parent.isCrossRepository) return;
-    for (const child of children.get(parent.headRefName) ?? []) {
-      if (seen.has(child.number)) continue;
-      seen.add(child.number);
-      up.push(child);
-      visit(child);
-    }
-  };
-  visit(start);
-  return (
-    nonEmpty(
-      [...down.reverse(), start, ...up].map((pr) => ({
-        ...context,
-        number: pr.number,
-      }))
-    ) ?? [context]
-  );
-}
-export async function discoverStack(
-  reader: T.GitHubReader,
-  context: T.PrContext
-): Promise<T.NonEmpty<T.PrContext>> {
-  return orderStack(context, await reader.openPullRequests(context));
+  const stacks = list(value, "stacks");
+  if (stacks.length === 0) return [context];
+  if (stacks.length !== 1) missing("stack count", stacks.length);
+  const members = list(at(stacks[0], ["pull_requests"]), "stack.pull_requests");
+  const seen = new Set<number>();
+  const rows = members.map((member, index) => {
+    const number = at(member, ["number"]);
+    if (
+      typeof number !== "number" ||
+      !Number.isSafeInteger(number) ||
+      number <= 0 ||
+      seen.has(number)
+    )
+      missing(`stack.pull_requests[${index}].number`, number);
+    seen.add(number);
+    return { ...context, number: parsePrNumber(number) };
+  });
+  if (!seen.has(context.number))
+    missing("stack membership for PR", context.number);
+  return nonEmpty(rows) ?? missing("stack.pull_requests");
 }

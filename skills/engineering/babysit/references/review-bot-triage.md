@@ -4,14 +4,14 @@ Use this rubric for every thread from a review bot (Bugbot, Copilot review, Code
 
 ## Pass count
 
-A pass is one review round by one bot. The watcher reports `bugbotReviewPasses` on each unresolved thread, but it only recognizes Bugbot and Cursor's automated security review, and it shows a bot as running only while a pending check's name mentions Bugbot, security review or review automation. For any other bot, count its submitted reviews on the PR with `gh api "repos/<owner>/<repo>/pulls/<pr>/reviews" --paginate`, keeping entries whose `user.login` is that bot, and read whether it is still running from its check or status. From a bot's third pass on, lean toward dismissing documented patterns below, still escalating anything in [Ask by default](#ask-by-default).
+A pass is one review round by one bot. The bundled watcher reports `bugbotReviewPasses` on each unresolved thread, but it only recognizes Bugbot and Cursor's automated security review, and it shows a bot as running only while a pending check's name mentions Bugbot, security review or review automation. When that count is unavailable, use the host's review history or count the bot's submitted reviews on the PR with `gh api "repos/<owner>/<repo>/pulls/<pr>/reviews" --paginate`, keeping entries whose `user.login` is that bot, and read whether it is still running from its check or status. From a bot's third pass on, lean toward dismissing documented patterns below, still escalating anything in [Ask by default](#ask-by-default).
 
 ## Decision rubric
 
-Classify each bot thread before acting:
+Read the latest conversation and inspect the current head, including commits after the review. Group duplicate findings by cause. A classification records your judgment. It grants no permission to post, resolve or dismiss a GitHub review. Call the Skill tool with "pr" in comment mode for any reply or resolution.
 
-- `fix`: The comment identifies a plausible correctness, security, privacy, data loss, auth, billing, migration, idempotency, race, or shipped-behavior issue. Fix it in the lowest owning PR, then reply with the commit SHA and resolve the thread.
-- `dismiss`: The comment matches a documented low-risk noisy pattern, and the current code and context prove the concern needs no code change. Reply with a short reason and resolve the thread.
+- `fix`: The comment identifies a plausible correctness, security, privacy, data loss, auth, billing, migration, idempotency, race, or shipped-behavior issue. For an authorized fix, record the regression test and pushed commit in the lowest owning PR.
+- `dismiss`: The comment matches a documented low-risk noisy pattern, and the current code and context prove the concern needs no code change. Record the concrete disproof.
 - `ask`: The comment is novel, high-severity, security-, privacy- or data-related, or ambiguous. Ask the user instead of guessing.
 
 When in doubt, ask. Skipping a noisy code-quality comment is cheap; skipping a real data or security bug is not.
@@ -89,7 +89,7 @@ Historical data showed humans sometimes dismiss security and data-flow comments.
 
 ## Candidate learnings from recent babysits
 
-Append new candidate learnings here during or after babysitting when they look team-useful but not yet mature. Promote recurring candidates into the section above once several PRs confirm the pattern.
+Propose new patterns to the user after the run. Edit this rubric only when asked. Promote recurring candidates into the section above once several PRs confirm the pattern.
 
 ### Manual reimplementations of native browser behavior
 

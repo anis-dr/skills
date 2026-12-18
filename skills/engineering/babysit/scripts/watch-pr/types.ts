@@ -50,12 +50,6 @@ export interface PullRequestFacts {
   readonly mergedAt: string | null;
   readonly isDraft: boolean;
 }
-export interface OpenPullRequest {
-  readonly number: PrNumber;
-  readonly isCrossRepository: boolean;
-  readonly headRefName: string;
-  readonly baseRefName: string;
-}
 export interface ReviewComment {
   readonly authorLogin: string | null;
   readonly body: string;
@@ -166,7 +160,7 @@ export interface ReadyPr {
     readonly ci: CiClean;
     readonly gate: {
       readonly state: "OPEN";
-      readonly reviewDecision: Exclude<ReviewDecision, "CHANGES_REQUESTED">;
+      readonly reviewDecision: "APPROVED" | null;
       readonly draft: "not-draft" | "draft-allowed";
     };
   };
@@ -179,7 +173,11 @@ export interface MergedPr {
 export type MergeGateReason =
   | "closed-without-merge"
   | "draft-pr"
-  | "changes-requested";
+  | "changes-requested"
+  | "review-required"
+  | "behind"
+  | "blocked"
+  | "unconfirmed";
 export type MergeBlocker =
   | {
       readonly kind: "merge-conflicts";
@@ -393,7 +391,7 @@ export interface GitHubReader {
   originRepo(): Promise<Repository | null>;
   currentPr(pr: PrNumber | null): Promise<PrContext>;
   pullRequest(context: PrContext): Promise<PullRequestFacts>;
-  openPullRequests(repository: Repository): Promise<readonly OpenPullRequest[]>;
+  stack(context: PrContext): Promise<NonEmpty<PrContext>>;
   checksFastPath(context: PrContext): Promise<ChecksFastPath>;
   checkRollupPage(
     context: PrContext,

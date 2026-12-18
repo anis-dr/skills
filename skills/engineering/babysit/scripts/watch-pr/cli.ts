@@ -8,7 +8,6 @@ import {
 import {
   GhGitHubReader,
   WatcherQueryError,
-  discoverStack,
   resolveContext,
 } from "./github.ts";
 import {
@@ -85,7 +84,7 @@ export function parseArgs(
 ): CliOptions {
   const program = new Command("watch-pr")
     .description(
-      "Watch one pull request, a connected stack, or an immutable queued stack.\nJSON (NDJSON while polling) is the default; --pretty renders human text."
+      "Watch one pull request, a registered GitHub stack, or an immutable queued stack.\nJSON (NDJSON while polling) is the default; --pretty renders human text."
     )
     .configureOutput({ writeOut: io.stdout, writeErr: io.stderr })
     .exitOverride()
@@ -93,7 +92,10 @@ export function parseArgs(
     .option("--repo <repo>", "GitHub repository name")
     .option("--pr <number>", "pull request number", prNumber)
     .addOption(
-      new Option("--stack", "watch the connected open stack")
+      new Option(
+        "--stack",
+        "watch the registered GitHub stack, or this PR alone if unstacked"
+      )
         .default(false)
         .conflicts("queuedStack")
     )
@@ -196,7 +198,7 @@ export async function main(
       nonEmpty(options.stackPrs.map((number) => ({ ...seed, number }))) ??
       (options.mode === "single"
         ? [seed]
-        : await discoverStack(runtime.reader, seed));
+        : await runtime.reader.stack(seed));
   } catch (error) {
     if (!(error instanceof WatcherQueryError)) throw error;
     const verdict = statusQueryVerdict(

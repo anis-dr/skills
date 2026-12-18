@@ -1,6 +1,6 @@
 ---
 name: pr
-description: "Use when writing a PR body, opening or updating pull requests, or attaching GitHub PR artifacts with Folio. Also use for creating, adopting, submitting, syncing or verifying stacked PRs with gh stack, and when GitHub reports a stacked PR as CONFLICTING or DIRTY despite a clean local merge."
+description: "Use when writing a PR title, body, comment or review reply, opening or updating pull requests, or attaching GitHub PR artifacts with Folio. Also use for creating, adopting, submitting, syncing or verifying stacked PRs with gh stack, and when GitHub reports a stacked PR as CONFLICTING or DIRTY despite a clean local merge."
 metadata:
   credits:
     skill: show-me
@@ -11,25 +11,37 @@ metadata:
 
 ## Scope the request
 
+- **Comment or reply.** Follow [PR comments](references/comments.md) and stop there. Leave the PR description and branch alone.
 - **Body only.** Write the Markdown, run the final text pass and return it. Leave pushes, uploads and PR changes to the caller.
 - **Targeted edit.** Read the latest body and change only the requested text, even on a stacked PR. Leave other layers and stack membership alone.
 - **Artifact only.** Follow [PR artifacts](references/artifacts.md) for the specified PR and return the verified URL. Leave the body and stack alone.
+
+## Check what will ship
+
+Before publishing, confirm the repository, head owner and branch, intended base, local edits and upstream commits. Look for an existing PR for that exact head, including recently closed or merged work. Read its current description, reviews and draft state. Reuse a matching open PR. If it already landed, compare the remaining work with the updated base before opening anything.
+
+Review the whole diff from the merge base to the proposed head, including generated files, tests and anything about to be committed. Check for unrelated changes and private data. Recheck the remote diff after pushing. Stop if the target or scope differs from what the user requested.
 
 Keep a self-contained change in one PR. Reuse its branch and PR for follow-ups. Independent changes can ship separately.
 
 For a requested stack or dependent PRs, follow [GitHub stacked PRs](references/stacks.md). Write each layer's body against its immediate base. Describe what the layer adds and link the prerequisite when it helps review. If GitHub reports a conflict despite a clean local merge, [check the stack trunk](references/phantom-conflict.md).
 
-## Write the body
+## Title and body
+
+Read the repository's PR instructions and template. Match the style of recent merged titles, using the commit log if needed. Name the outcome in the language maintainers use. For example, `fix(export): keep filters when downloading CSV` tells a reviewer which behavior to check. Keep an existing title unless the request includes changing it.
+
+Use the repository template when present. Otherwise use this structure.
 
 ```markdown
 ## Summary
 
-<diagram, diff-sketch, or tree>
+<What went wrong or was missing, and how this change fixes it.>
+
+<Optional visual if it makes the change easier to review.>
 
 ## Evidence
 
-- **Before:** <screenshot/output/failing test run>
-  **After:** <screenshot/output/passing test run>
+<Observed results, including before and after when available.>
 
 ## Merge Danger
 
@@ -44,11 +56,11 @@ For a requested stack or dependent PRs, follow [GitHub stacked PRs](references/s
 
 ## Sections
 
-Skip all preambles and keep prose brief. Use the user's domain language from `GLOSSARY.md`.
+Skip all preambles and keep prose brief. Use the project's terms from `GLOSSARY.md` when present.
 
 ### Summary
 
-Pick the smallest view that makes the key point clear.
+Open with the problem and its resolution in one or two sentences. Mention a constraint or trade-off if it explains the approach. Skip the visual when those sentences are enough. Otherwise pick the smallest view that answers the reviewer's question.
 
 - Show logic or an algorithm as pseudocode:
 
@@ -161,13 +173,11 @@ function expandSkill(command: string): string {
 
 #### Guidance
 
-Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries needed to answer the user's current question or the options to resolve the current discussion point.
-
-You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
+Place each visual next to the claim it supports. Omit details the reviewer can already see in the diff.
 
 ### Evidence
 
-Show what changed with a real before and after. Name the test that failed and now passes when you have both runs. Keep the result in the body even when you have more evidence to share.
+Report what you actually ran, what you observed and any gaps. Claim a failing test now passes only when you saw both runs. Name the regression test that ships with the fix. Label one-off scripts, manual checks and local reproductions separately. Keep disposable probes out of the commit and summarize the result inline.
 
 Use a short test result, console excerpt or inline screenshot when it answers the review question. For a visual change, capture matching views. Keep the files out of git. With push access, `gh` 2.99+ can upload images and video alongside a body on GitHub.com.
 
@@ -192,6 +202,6 @@ The blast radius is the potential impact or scope of the changes introduced by t
 
 ## Final pass
 
-Call the Skill tool with "humanizer" on the text you wrote, keeping this skill's structure and voice.
+Call the Skill tool with "humanizer" on the text you wrote. Preserve the structure, exact identifiers and measured results. Preview the Markdown. Check the title, body, quotes, links, logs and every attachment for private names, machine paths, credentials and customer data. Redact or recapture unsafe material before any upload. Leave attribution optional unless the repository requires it.
 
-When publishing, create a standalone PR or update the intended PRs in place, including those the stack workflow opened. Preserve reviewer notes, links and the intended draft status. Once you have the PR URL, publish any planned artifact and link the verified result under Evidence. Return the PR and artifact URLs in review order.
+Use the host’s PR tools when available. For capabilities the host lacks, use the GitHub CLI examples above. When publishing, create a standalone PR or update the intended PRs in place, including those the stack workflow opened. Preserve reviewer notes, links and the intended draft status. Once you have the PR URL, publish any planned artifact and link the verified result under Evidence. Read back the saved title, body, head, base, media and draft status. Return the PR and artifact URLs in review order.

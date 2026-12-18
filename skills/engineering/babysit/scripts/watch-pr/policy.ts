@@ -138,7 +138,7 @@ export async function readSnapshot(args: {
     ),
   };
 }
-const conflictBlocker = (row: T.PrSnapshot): T.MergeBlocker | null =>
+export const conflictBlocker = (row: T.PrSnapshot): T.MergeBlocker | null =>
   row.kind === "open" &&
   (row.facts.mergeable === "CONFLICTING" ||
     row.facts.mergeStateStatus === "DIRTY" ||
@@ -157,16 +157,23 @@ const ciBlocker = (row: T.PrSnapshot): T.MergeBlocker | null =>
   (row.ci.kind === "ci-failing" || row.ci.kind === "ci-github-rejected")
     ? { kind: "failing-checks", pr: row.context, ci: row.ci }
     : null;
-function gateReason(
+export function gateReason(
   row: T.PrSnapshot,
   allowDraft: boolean
 ): T.MergeGateReason | null {
   if (row.kind === "merged") return null;
   if (row.kind === "closed") return "closed-without-merge";
-  if (row.facts.isDraft && !allowDraft) return "draft-pr";
-  return row.facts.reviewDecision === "CHANGES_REQUESTED"
-    ? "changes-requested"
-    : null;
+  const { isDraft, reviewDecision, mergeable, mergeStateStatus } = row.facts;
+  if (isDraft && !allowDraft) return "draft-pr";
+  if (reviewDecision === "CHANGES_REQUESTED") return "changes-requested";
+  if (reviewDecision === "REVIEW_REQUIRED") return "review-required";
+  if (mergeStateStatus === "BEHIND") return "behind";
+  if (mergeStateStatus === "BLOCKED") return "blocked";
+  if (mergeable !== "MERGEABLE" || row.facts.headRefOid === null)
+    return "unconfirmed";
+  if (mergeStateStatus === "CLEAN") return null;
+  if (allowDraft && isDraft && mergeStateStatus === "DRAFT") return null;
+  return "unconfirmed";
 }
 function gateBlocker(
   row: T.PrSnapshot,
@@ -174,7 +181,7 @@ function gateBlocker(
 ): T.MergeBlocker | null {
   const reason = gateReason(row, allowDraft);
   return reason === null ||
-    (reason === "draft-pr" &&
+    (reason !== "changes-requested" &&
       row.kind === "open" &&
       row.ci.kind === "ci-pending")
     ? null
@@ -199,7 +206,7 @@ function readyContribution(
   )
     return null;
   const reviewDecision = row.facts.reviewDecision;
-  if (reviewDecision === "CHANGES_REQUESTED") return null;
+  if (reviewDecision !== null && reviewDecision !== "APPROVED") return null;
   return {
     kind: "ready-pr",
     context: row.context,
