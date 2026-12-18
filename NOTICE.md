@@ -6,6 +6,7 @@ This repo redistributes skills from the sources below, each under the MIT Licens
 | --- | --- |
 | [mattpocock/skills](https://github.com/mattpocock/skills) | Copyright (c) 2026 Matt Pocock |
 | [cursor/plugins `pstack/`](https://github.com/cursor/plugins/tree/main/pstack) | Copyright (c) 2026 Lauren Tan |
+| Ideas for `catch-up` | [t3dotgg/tstack's catch-up](https://github.com/t3dotgg/tstack/blob/b4260d887cf22bd26617cdf86847138577d46414/skills/catch-up/SKILL.md) inspired the check for work that still matters. [Lauren Tan's ketchup](https://github.com/cursor/plugins/blob/ae5650febf4320793844c12c4adaa937f417f8da/pstack/skills/ketchup/SKILL.md) inspired the last-message recap. We wrote the instructions here. |
 | [cursor/plugins `cursor-team-kit/`](https://github.com/cursor/plugins/tree/main/cursor-team-kit) | Copyright (c) 2026 Cursor |
 | [Effect-TS/skills](https://github.com/Effect-TS/skills) | Copyright (c) 2023 Effectful Technologies Inc |
 | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | Copyright (c) Vercel, Inc. (MIT per the repository README) |

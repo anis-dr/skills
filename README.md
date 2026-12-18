@@ -51,7 +51,7 @@ Add `-g` to install into your user folder instead of the current project. Not su
 - [maintain-formal-verification-skill](skills/engineering/maintain-formal-verification-skill/SKILL.md): Bring a project's formal verification back in line with the code after the code changes: find the commits that touched verified code, update the model, harness, or properties to describe the code as it is now, rerun, and say whether each failure is drift in the verification or a bug in the code.
 - [maintain-verification-skill](skills/engineering/maintain-verification-skill/SKILL.md): Periodic pass that keeps a project's verification skill and feature map honest: parallel source readers per feature, one live session driving every feature, at most one PR of proven corrections.
 - [no-comments](skills/engineering/no-comments/SKILL.md): Spawn Comment Sicko, fix accepted findings, and offer encodings for claimed constraints.
-- [recall](skills/engineering/recall/SKILL.md): Reconstruct your recent working context from your own chat history, live state, and the shared record (user reports, prior fixes, incidents), then hand back a tight current-state brief.
+- [recall](skills/engineering/recall/SKILL.md): Rebuild context across recent conversations and shared records
 - [reflect](skills/engineering/reflect/SKILL.md): Mine the active transcript for durable learnings and route each to a concrete edit on an existing skill.
 - [retro](skills/engineering/retro/SKILL.md): Conduct a retrospective on a coding session.
 - [setup-matt-pocock-skills](skills/engineering/setup-matt-pocock-skills/SKILL.md): Configure a repo for the skills
@@ -137,8 +137,7 @@ Add `-g` to install into your user folder instead of the current project. Not su
 - [grill-me](skills/productivity/grill-me/SKILL.md): Sharpen a plan through interview
 - [handoff](skills/productivity/handoff/SKILL.md): Compact a conversation into a handoff
 - [i-have-adhd](skills/productivity/i-have-adhd/SKILL.md): Action-first output for ADHD readers
-- [ketchup](skills/productivity/ketchup/SKILL.md): Catch the user up on what changed in this chat since their last message, in plain words and small visuals.
-- [ketchup-video](skills/productivity/ketchup-video/SKILL.md): Catch the user up like /ketchup, with a short subtitled video of slides for what happened and the waiting calls as text under it.
+- [ketchup-video](skills/productivity/ketchup-video/SKILL.md): Recap changes since your last message in a subtitled video
 - [teach](skills/productivity/teach/SKILL.md): Learn a concept in a guided workspace
 - [to-questionnaire](skills/productivity/to-questionnaire/SKILL.md): Front-load questions into a doc for someone to answer
 - [wait-what](skills/productivity/wait-what/SKILL.md): Re-pitch that: simpler, with the context I'm missing
@@ -146,6 +145,7 @@ Add `-g` to install into your user folder instead of the current project. Not su
 **Model-invoked**
 
 - [be-ambitious](skills/productivity/be-ambitious/SKILL.md): Turn a task or prompt into a deeper version of itself, not a bigger one.
+- [catch-up](skills/productivity/catch-up/SKILL.md): Get a read-only briefing on one thread and what to do next
 - [checkbox-picker](skills/productivity/checkbox-picker/SKILL.md): Bulk keep/delete choices in a local picker
 - [diagram-rules](skills/productivity/diagram-rules/SKILL.md): Judgement for any diagram, before the tool
 - [explain-this](skills/productivity/explain-this/SKILL.md): Explain any digital artifact — a paper, PDF, article, code diff, or codebase — so the person actually understands it, not just skims it.

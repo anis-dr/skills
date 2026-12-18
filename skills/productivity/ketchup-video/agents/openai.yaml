@@ -1,4 +1,5 @@
 interface:
   display_name: "Ketchup Video"
+  short_description: "Recap changes since your last message in a subtitled video"
 policy:
   allow_implicit_invocation: false

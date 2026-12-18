@@ -121,14 +121,14 @@ Before you change code you don't know, or when the shape of new code is the hard
 ## Long runs and memory
 
 - **`/autonomous-run`** drives a long task to a checkable exit predicate without stopping: the smallest evidence-backed change per iteration, reverts for what did not help, a checkpoint row each time.
-- **`/pause-resume`** pauses work at a safe boundary with a `wip:` commit and a resume note, or picks up one prior session from its transcript, branch or note without redoing it.
-- **`/recall`** rebuilds your recent working context from past chats, live state and the shared record, then hands back a brief. Use it before resuming work after a break.
-- **`/ketchup`** catches you up on everything in the chat since your last message, in plain words, with an executive summary and enough context for each action item. User-invoked.
-- **`/ketchup-video`** catches you up like `/ketchup`, with a short subtitled video of slides for what happened and the waiting calls as text under it. User-invoked.
+- **`/catch-up`** answers "catch up" or "catch me up" for one current or earlier thread. It checks whether the work still matters and recommends a next step without taking it. Add "since my last message" for a quick recap.
+- **`/recall`** rebuilds context across conversations and shared records, for example what you worked on last week. User-invoked.
+- **`/pause-resume`** acts on an explicit request to pause or continue work. It saves a `wip:` commit and a resume note, or picks up one prior session from its transcript, branch or note.
+- **`/ketchup-video`** shows changes since your last message in a short subtitled video and lists pending decisions below it. User-invoked.
 - **`/swarm`** fans a task out to N parallel workers in the background (slices, a race on identical briefs, or both), drains them and returns one report. User-invoked.
 - **`/software-factory`** (beta, Matt Pocock's skill) gives shared language for designing a software factory: the tasks it runs and the services it plugs into. User-invoked.
 - **`/show-me-your-work`** keeps a decision log for long or unattended runs, so a reviewer can trust the result.
-- **`/transcripts`** knows where each harness stores session transcripts. Model-invoked: `/recall`, `/show-me-your-work` and `/automate-me` use it.
+- **`/transcripts`** knows where each harness stores session transcripts. Model-invoked: `/catch-up`, `/recall`, `/show-me-your-work` and `/automate-me` use it.
 - **`/automate-me`** turns your working conventions, mined from past chats, into a personal `-mode` skill.
 - **`/afk`** (Jakub Krehel's skill) spends the hours you are away improving one project: it gathers evidence, lists at least fifteen ideas, builds the strongest few as single commits on a local `afk/<date>` branch, tries to reject each one, and leaves a report. It pushes nothing unless you asked. User-invoked: run it yourself.
 - **`/upskill`** (Jakub Krehel's skill) reads every prompt you typed to coding agents on one project, plus its commits, pull requests and CI runs, counts where your time went, and proposes the checks, hooks, scripts and skills that would have saved the most. It builds the ones you pick. User-invoked: run it yourself.
