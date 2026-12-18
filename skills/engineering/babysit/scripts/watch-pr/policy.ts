@@ -1,4 +1,5 @@
 import {
+  ChecksUnavailable,
   WatcherQueryError,
   resolveChecks,
   resolveReviewThreads,
@@ -9,23 +10,15 @@ export function assessGitHubMerge(args: {
   readonly mergeStateStatus: T.MergeStateStatus;
   readonly headRollupState: T.RollupState;
 }): T.GitHubMergeAssessment {
-  if (args.mergeStateStatus === "BLOCKED") {
-    if (args.headRollupState === "ERROR" || args.headRollupState === "FAILURE")
-      return {
-        kind: "refused",
-        mergeStateStatus: args.mergeStateStatus,
-        headRollupState: args.headRollupState,
-      };
+  if (args.headRollupState === "ERROR" || args.headRollupState === "FAILURE")
     return {
-      kind: "allowed",
-      basis: "rollup",
+      kind: "refused",
       mergeStateStatus: args.mergeStateStatus,
       headRollupState: args.headRollupState,
     };
-  }
   return {
     kind: "allowed",
-    basis: "merge-state",
+    basis: args.mergeStateStatus === "BLOCKED" ? "rollup" : "merge-state",
     mergeStateStatus: args.mergeStateStatus,
     headRollupState: args.headRollupState,
   };
@@ -35,18 +28,20 @@ async function mergeAssessment(
   facts: T.PullRequestFacts
 ) {
   const commits = await reader.commitRollups(facts.context);
-  const headRollupState =
-    facts.headRefOid === null
-      ? null
-      : (commits.find((commit) => commit.oid === facts.headRefOid)?.state ??
-        null);
+  // The PR, threads and checks are separate reads. A new push can leave the
+  // previous (green) head in the history returned by the final query.
+  const head = commits.at(-1);
+  if (!facts.headRefOid || head?.oid !== facts.headRefOid)
+    throw new ChecksUnavailable(
+      `could not confirm the current head of PR #${facts.context.number}`
+    );
   return {
     hadPreviousPassingCi: commits.some(
       (commit) => commit.oid !== facts.headRefOid && commit.state === "SUCCESS"
     ),
     github: assessGitHubMerge({
       mergeStateStatus: facts.mergeStateStatus,
-      headRollupState,
+      headRollupState: head.state,
     }),
   };
 }
@@ -138,7 +133,7 @@ export async function readSnapshot(args: {
     ),
   };
 }
-const conflictBlocker = (row: T.PrSnapshot): T.MergeBlocker | null =>
+export const conflictBlocker = (row: T.PrSnapshot): T.MergeBlocker | null =>
   row.kind === "open" &&
   (row.facts.mergeable === "CONFLICTING" ||
     row.facts.mergeStateStatus === "DIRTY" ||
@@ -157,16 +152,37 @@ const ciBlocker = (row: T.PrSnapshot): T.MergeBlocker | null =>
   (row.ci.kind === "ci-failing" || row.ci.kind === "ci-github-rejected")
     ? { kind: "failing-checks", pr: row.context, ci: row.ci }
     : null;
-function gateReason(
+export function reviewGate(row: T.PrSnapshot) {
+  if (row.kind !== "open") return null;
+  if (row.facts.reviewDecision === "CHANGES_REQUESTED")
+    return "changes-requested";
+  if (
+    row.facts.reviewDecision === "REVIEW_REQUIRED" ||
+    row.ci.all.some((check) => check.kind === "code-review-gate")
+  )
+    return "review-required";
+  return null;
+}
+export function gateReason(
   row: T.PrSnapshot,
   allowDraft: boolean
 ): T.MergeGateReason | null {
   if (row.kind === "merged") return null;
   if (row.kind === "closed") return "closed-without-merge";
-  if (row.facts.isDraft && !allowDraft) return "draft-pr";
-  return row.facts.reviewDecision === "CHANGES_REQUESTED"
-    ? "changes-requested"
-    : null;
+  const { isDraft, mergeable, mergeStateStatus } = row.facts;
+  if (isDraft && !allowDraft) return "draft-pr";
+  const review = reviewGate(row);
+  if (review) return review;
+  if (mergeStateStatus === "BEHIND") return "behind";
+  if (mergeStateStatus === "BLOCKED") return "blocked";
+  if (mergeable !== "MERGEABLE") return "unconfirmed";
+  if (row.kind === "open" && row.ci.kind === "ci-clean") {
+    const rollup = row.ci.github.headRollupState;
+    if (rollup !== null && rollup !== "SUCCESS") return "unconfirmed";
+  }
+  if (mergeStateStatus === "CLEAN") return null;
+  if (allowDraft && isDraft && mergeStateStatus === "DRAFT") return null;
+  return "unconfirmed";
 }
 function gateBlocker(
   row: T.PrSnapshot,
@@ -174,7 +190,7 @@ function gateBlocker(
 ): T.MergeBlocker | null {
   const reason = gateReason(row, allowDraft);
   return reason === null ||
-    (reason === "draft-pr" &&
+    (reason !== "changes-requested" &&
       row.kind === "open" &&
       row.ci.kind === "ci-pending")
     ? null
@@ -199,7 +215,7 @@ function readyContribution(
   )
     return null;
   const reviewDecision = row.facts.reviewDecision;
-  if (reviewDecision === "CHANGES_REQUESTED") return null;
+  if (reviewDecision !== null && reviewDecision !== "APPROVED") return null;
   return {
     kind: "ready-pr",
     context: row.context,
@@ -670,12 +686,10 @@ export function evaluateQueue(
     if (merged === null) throw new Error("empty queue cannot complete");
     return { kind: "complete", state, merged };
   }
-  const rows = nonEmpty(active);
-  if (rows === null) throw new Error("active queue cannot be empty");
-  const decision = selectTierMajorStackDecision(rows, options.allowDraft);
-  if (decision.kind === "blocker")
-    return { kind: "blocker", state, blocker: decision.blocker };
-  const frontier = rows[0].context;
+  // A sweep reports every layer, but only the lowest unmerged one drives
+  // the queue. After a merge, refresh the new frontier before acting on it.
+  const row = active[0];
+  const frontier = row.context;
   if (state.frontier !== null && state.frontier.number !== frontier.number)
     return {
       kind: "advance",
@@ -684,6 +698,9 @@ export function evaluateQueue(
       frontier,
       remaining: active.length,
     };
+  const decision = classifyPr(row, options.allowDraft);
+  if (decision.kind === "blocker")
+    return { kind: "blocker", state, blocker: decision.blocker };
   if (deadlinePassed(state.startedAt, options, now))
     return {
       kind: "timeout",
@@ -691,13 +708,10 @@ export function evaluateQueue(
       frontier,
       unmergedCount: active.length,
     };
-  const row = rows[0];
-  const pending =
-    row.kind === "open" && row.ci.kind === "ci-pending" ? row.ci.pending : null;
   const reason =
-    pending === null
-      ? ({ kind: "merge-queue", unmergedCount: active.length } as const)
-      : ({ kind: "pending-checks", pending } as const);
+    decision.kind === "waiting"
+      ? ({ kind: "pending-checks", pending: decision.pending } as const)
+      : ({ kind: "merge-queue", unmergedCount: active.length } as const);
   const key =
     reason.kind === "pending-checks"
       ? `pending:${frontier.number}:${reason.pending.length}`

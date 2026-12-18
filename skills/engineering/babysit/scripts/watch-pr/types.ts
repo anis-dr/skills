@@ -50,12 +50,6 @@ export interface PullRequestFacts {
   readonly mergedAt: string | null;
   readonly isDraft: boolean;
 }
-export interface OpenPullRequest {
-  readonly number: PrNumber;
-  readonly isCrossRepository: boolean;
-  readonly headRefName: string;
-  readonly baseRefName: string;
-}
 export interface ReviewComment {
   readonly authorLogin: string | null;
   readonly body: string;
@@ -97,22 +91,15 @@ export interface CommitRollup {
 }
 export interface GitHubMergeRefusal {
   readonly kind: "refused";
-  readonly mergeStateStatus: "BLOCKED";
+  readonly mergeStateStatus: MergeStateStatus;
   readonly headRollupState: "ERROR" | "FAILURE";
 }
-export type GitHubMergeAllowed =
-  | {
-      readonly kind: "allowed";
-      readonly basis: "merge-state";
-      readonly mergeStateStatus: Exclude<MergeStateStatus, "BLOCKED">;
-      readonly headRollupState: RollupState;
-    }
-  | {
-      readonly kind: "allowed";
-      readonly basis: "rollup";
-      readonly mergeStateStatus: "BLOCKED";
-      readonly headRollupState: Exclude<RollupState, "ERROR" | "FAILURE">;
-    };
+export interface GitHubMergeAllowed {
+  readonly kind: "allowed";
+  readonly basis: "merge-state" | "rollup";
+  readonly mergeStateStatus: MergeStateStatus;
+  readonly headRollupState: Exclude<RollupState, "ERROR" | "FAILURE">;
+}
 export type GitHubMergeAssessment = GitHubMergeAllowed | GitHubMergeRefusal;
 interface CiBase {
   readonly source: CheckRead["source"];
@@ -166,7 +153,7 @@ export interface ReadyPr {
     readonly ci: CiClean;
     readonly gate: {
       readonly state: "OPEN";
-      readonly reviewDecision: Exclude<ReviewDecision, "CHANGES_REQUESTED">;
+      readonly reviewDecision: "APPROVED" | null;
       readonly draft: "not-draft" | "draft-allowed";
     };
   };
@@ -179,7 +166,11 @@ export interface MergedPr {
 export type MergeGateReason =
   | "closed-without-merge"
   | "draft-pr"
-  | "changes-requested";
+  | "changes-requested"
+  | "review-required"
+  | "behind"
+  | "blocked"
+  | "unconfirmed";
 export type MergeBlocker =
   | {
       readonly kind: "merge-conflicts";
@@ -235,11 +226,8 @@ export type QueryFailure =
  * `pending` is that PR's checks only. Pooling every row's pending under the
  * bottom PR's number misattributed upstack waits to the frontier.
  *
- * This decision serves single and `--stack` mode. Queued mode deliberately
- * reports its own merge frontier instead: when that PR is blocker-free it
- * emits a merge-queue wait that ignores upstack pending, because upstack
- * checks do not block the frontier's merge. That is the Python watcher's
- * contract, not an attribution bug.
+ * Queued mode reports all layers on a sweep but waits or stops only on the
+ * lowest unmerged PR. Upper layers can still change before their turn.
  */
 export interface WaitingDecision {
   readonly kind: "waiting";
@@ -393,7 +381,7 @@ export interface GitHubReader {
   originRepo(): Promise<Repository | null>;
   currentPr(pr: PrNumber | null): Promise<PrContext>;
   pullRequest(context: PrContext): Promise<PullRequestFacts>;
-  openPullRequests(repository: Repository): Promise<readonly OpenPullRequest[]>;
+  stack(context: PrContext): Promise<NonEmpty<PrContext>>;
   checksFastPath(context: PrContext): Promise<ChecksFastPath>;
   checkRollupPage(
     context: PrContext,

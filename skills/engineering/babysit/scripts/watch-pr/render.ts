@@ -1,3 +1,4 @@
+import { conflictBlocker, gateReason, reviewGate } from "./policy.ts";
 import type * as T from "./types.ts";
 export const renderJson = (verdict: T.WatcherVerdict): string =>
   `${JSON.stringify(verdict)}\n`;
@@ -6,7 +7,10 @@ function ciCell(row: T.PrSnapshot): string {
   const was = row.ci.hadPreviousPassingCi ? ", was ✅" : "";
   switch (row.ci.kind) {
     case "ci-clean":
-      return "✅";
+      return row.ci.github.headRollupState === "PENDING" ||
+        row.ci.github.headRollupState === "EXPECTED"
+        ? "⏳ awaiting GitHub rollup"
+        : "✅";
     case "ci-pending":
       return `⏳ ${row.ci.pending.length} pending${was}`;
     case "ci-failing":
@@ -22,6 +26,8 @@ function ciCell(row: T.PrSnapshot): string {
 function reviewCell(row: T.PrSnapshot): string {
   if (row.kind !== "open") return "\u2014";
   const open = row.threads.length;
+  const gate = reviewGate(row);
+  if (gate && !open) return `⚠️ ${gate.replaceAll("-", " ")}`;
   return row.reviewAutomationRunning
     ? open
       ? `🤖 running, ${open} open`
@@ -33,14 +39,11 @@ function reviewCell(row: T.PrSnapshot): string {
 function mergeCell(row: T.PrSnapshot): string {
   if (row.kind === "merged") return "✅ merged";
   if (row.kind === "closed") return "❌ closed";
-  if (row.facts.isDraft) return "⏸ draft";
-  if (row.facts.reviewDecision === "CHANGES_REQUESTED")
-    return "⚠️ changes requested";
-  return row.facts.mergeable === "CONFLICTING" ||
-    row.facts.mergeStateStatus === "DIRTY" ||
-    row.facts.mergeStateStatus === "CONFLICTING"
-    ? "⚠️ conflict"
-    : "✅";
+  if (conflictBlocker(row)) return "⚠️ conflict";
+  if (row.kind === "open" && row.ci.kind === "ci-github-rejected")
+    return "⚠️ failing checks";
+  const reason = gateReason(row, false);
+  return reason === null ? "✅" : `⚠️ ${reason.replaceAll("-", " ")}`;
 }
 export function renderStatusTable(rows: T.NonEmpty<T.PrSnapshot>): string {
   const lines = ["| PR | CI | Review | Merge |", "| --- | --- | --- | --- |"];
@@ -77,7 +80,7 @@ function renderBlocker(blocker: T.MergeBlocker | StatusQueryBlocker): string {
         `pr=${blocker.pr.number}`,
         `mergeable=${blocker.facts.mergeable}`,
         `mergeStateStatus=${blocker.facts.mergeStateStatus}`,
-        "action=resolve merge conflicts before waiting for CI",
+        "action=report the conflict to the branch owner before waiting for CI",
       ].join("\n");
     case "review-threads":
       return [
@@ -105,16 +108,19 @@ function renderBlocker(blocker: T.MergeBlocker | StatusQueryBlocker): string {
       ].join("\n");
     }
     case "merge-gate": {
-      const action =
-        blocker.reason === "closed-without-merge"
-          ? "restore or remove the closed PR from the queued stack"
-          : blocker.reason === "draft-pr"
-            ? "mark the PR ready for review before waiting for the merge queue"
-            : "resolve the changes-requested review before waiting for the merge queue";
+      const actions: Record<T.MergeGateReason, string> = {
+        "closed-without-merge": "confirm the intended PR or queue with the owner",
+        "draft-pr": "wait for the owner to mark the PR ready for review",
+        "changes-requested": "address the requested changes",
+        "review-required": "wait for required approval",
+        behind: "check what changed on the base and report the required update",
+        blocked: "inspect outstanding GitHub merge requirements",
+        unconfirmed: "recheck the head and mergeability on GitHub",
+      };
       return [
         `BLOCKER: ${blocker.reason}`,
         `pr=${blocker.pr.number}`,
-        `action=${action}`,
+        `action=${actions[blocker.reason]}`,
       ].join("\n");
     }
     case "status-query":
@@ -122,7 +128,7 @@ function renderBlocker(blocker: T.MergeBlocker | StatusQueryBlocker): string {
         "BLOCKER: status-query",
         `failures=${blocker.failures}`,
         `detail=${blocker.failure.detail}`,
-        "action=verify current PR context, GitHub authentication, and API availability, then rearm",
+        "action=verify the PR, GitHub access and API response before retrying",
       ].join("\n");
     default: {
       const exhaustive: never = blocker;
