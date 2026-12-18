@@ -914,11 +914,6 @@
     "mode": "ours"
   },
   {
-    "name": "stacked-prs",
-    "bucket": "engineering",
-    "mode": "ours"
-  },
-  {
     "name": "pr-size-breakdown",
     "bucket": "engineering",
     "mode": "ours"

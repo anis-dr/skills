@@ -28,15 +28,8 @@ git push origin refs/heads/$MY_BRANCH
 
 This skips the pre-commit hook, so each agent must run typecheck and tests itself. Every branch ends up parented on `BASE`, and no branch stacks on a sibling by accident.
 
-## Coordinator cleanup
+## Publish the stack
 
-1. Delete stray throwaway files the agents left in the worktree.
-2. `git checkout -f BASE_BRANCH`; for each agent branch run `git branch -f <b> origin/<b>` (local refs may have drifted).
-3. `gh stack init --base main BASE_BRANCH` if the stack is not registered yet. Then `gh stack add <b>` for each branch **in the desired order, checking out each as you add it** (`gh stack add` adopts the current or next branch). `gh stack sync` rebases them into one linear chain.
-4. Check that `git log --oneline main..<top>` is linear, run the full gate on the top, `gh stack submit --auto`, then write the PR bodies.
+After every agent finishes, compare each local branch with its pushed commit. Temporary indexes can leave unstaged edits in the shared checkout. Use a clean worktree for the handoff and leave those edits intact.
 
-## Gotchas
-
-- `gh stack init` fails if the current branch is already in a stack; use `gh stack add` instead.
-- A stale local `main` makes `main..top` look long; compare against `origin/main`.
-- `gh stack merge` refuses draft PRs; mark them ready first.
+Call the Skill tool with "pr" and give it the trunk, base branch and sibling branches in review order. Have it rebase the branches into a chain locally, check the resulting diffs and run the full test suite on the top branch before publishing the stack.

@@ -1,28 +1,198 @@
 diff --git a/SKILL.md b/SKILL.md
-index 8d71b37..93d4935 100644
+index 84dd4fb..77a8ba1 100644
 --- a/SKILL.md
 +++ b/SKILL.md
-@@ -157,7 +157,14 @@ You may use one of these, you may use several, it is unlikely you will use all o
- 
- Concrete evidence that the change works. Show a before and after.
- 
--Screenshots are S-tier - when the environment is set up for it and the change is visual.
-+Screenshots are S-tier - when the environment is set up for it and the change is visual. Never commit them. Reference the local files in the body and upload them with `gh` (2.99+, needs push access; private-repo attachments stay private):
+@@ -1,6 +1,6 @@
+ ---
+ name: pr
+-description: "Use when writing a PR body."
++description: "Use when writing a PR body, opening or updating pull requests, or attaching GitHub PR artifacts with Folio. Also use for creating, adopting, submitting, syncing or verifying stacked PRs with gh stack, and when GitHub reports a stacked PR as CONFLICTING or DIRTY despite a clean local merge."
+ metadata:
+   credits:
+     skill: show-me
+@@ -9,7 +9,17 @@ metadata:
+     url: "https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md"
+ ---
+
+-Use this template for writing the PR body:
++## Scope the request
 +
++- **Body only.** Write the Markdown, run the final text pass and return it. Leave pushes, uploads and PR changes to the caller.
++- **Targeted edit.** Read the latest body and change only the requested text, even on a stacked PR. Leave other layers and stack membership alone.
++- **Artifact only.** Follow [PR artifacts](references/artifacts.md) for the specified PR and return the verified URL. Leave the body and stack alone.
++
++Keep a self-contained change in one PR. Reuse its branch and PR for follow-ups. Independent changes can ship separately.
++
++For a requested stack or dependent PRs, follow [GitHub stacked PRs](references/stacks.md). Write each layer's body against its immediate base. Describe what the layer adds and link the prerequisite when it helps review. If GitHub reports a conflict despite a clean local merge, [check the stack trunk](references/phantom-conflict.md).
++
++## Write the body
+
+ ```markdown
+ ## Summary
+@@ -157,14 +167,31 @@ You may use one of these, you may use several, it is unlikely you will use all o
+
+ ### Evidence
+
+-Concrete evidence that the change works. Show a before and after.
++Show what changed with a real before and after. Name the test that failed and now passes when you have both runs. Keep the result in the body even when you have more evidence to share.
++
++Use a short test result, console excerpt or inline screenshot when it answers the review question. For a visual change, capture matching views. Keep the files out of git. With push access, `gh` 2.99+ can upload images and video alongside a body on GitHub.com.
+
+-Screenshots are S-tier - when the environment is set up for it and the change is visual.
 +```bash
-+gh pr create --body-file .scratchpad/pr-body.md --attach .scratchpad/before.png --attach .scratchpad/after.png
-+# or on an existing PR: gh pr edit <n> --body-file ... --attach ...
++# For a new standalone PR, push the branch first.
++gh pr create --title "$title" --head "$branch" --base "$base" \
++  --body-file .scratchpad/pr/body.md --attach .scratchpad/pr/before.png --attach .scratchpad/pr/after.png
++# Or edit an existing PR, including one created by the stack.
++gh pr edit "$pr_url" --body-file .scratchpad/pr/body.md \
++  --attach .scratchpad/pr/before.png --attach .scratchpad/pr/after.png
 +```
 +
-+`gh` rewrites each `![alt](.scratchpad/before.png)` in the body to the uploaded URL; unreferenced attachments get appended at the end. Images and video only; not supported on GitHub Enterprise Server.
- 
- Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
- 
-@@ -166,3 +173,7 @@ Execution-based evidence is A-tier. Test results, console output. Show the exact
++`gh` replaces references like `![Before](./before.png)` in the body file with uploaded URLs and appends unreferenced media. A failed upload can still save the PR. Check the printed URL and saved body before retrying. Edit that PR to fix only the missing media and remove unresolved local paths.
+
+-Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
++Attach a [Folio PR artifact](references/artifacts.md) when requested or when reviewers need to explore evidence that would crowd the body. Examples include comparing several UI states, tracing a migration or inspecting benchmark runs. Decide per PR, including each layer of a stack. Skip unsolicited artifacts that repeat the body.
+
+ ### Merge Danger
+
  Describe whether it's a one-way or two-way door. You can walk back through two-way doors, but not one-way doors. A PR that is cheap to roll back is lower risk. Changes that involve destructive actions or hard-to-reverse decisions are one-way doors.
- 
+
  The blast radius is the potential impact or scope of the changes introduced by this PR. Consider all possibilities. Examples are layout shift, breakages for consumers, mobile responsiveness, etc.
 +
 +## Final pass
 +
-+Call the Skill tool with "humanizer" on the final text, keeping this skill's structure and voice.
++Call the Skill tool with "humanizer" on the text you wrote, keeping this skill's structure and voice.
++
++When publishing, create a standalone PR or update the intended PRs in place, including those the stack workflow opened. Preserve reviewer notes, links and the intended draft status. Once you have the PR URL, publish any planned artifact and link the verified result under Evidence. Return the PR and artifact URLs in review order.
+diff --git a/agents/openai.yaml b/agents/openai.yaml
+index 48286f4..bd89e0e 100644
+--- a/agents/openai.yaml
++++ b/agents/openai.yaml
+@@ -1,3 +1,3 @@
+ interface:
+   display_name: "PR"
+-  short_description: "Write a PR body that's fast to review"
++  short_description: "Write PRs, stack dependent changes and attach Folio artifacts"
+diff --git a/references/artifacts.md b/references/artifacts.md
+new file mode 100644
+index 0000000..de24834
+--- /dev/null
++++ b/references/artifacts.md
+@@ -0,0 +1,29 @@
++# GitHub PR artifacts
++
++Use the PR's Artifacts tab for a review page. Keep ordinary images and video inline with the PR body's `--attach` option. GitHub Actions artifacts belong to workflow runs.
++
++## Build the evidence
++
++1. Read the target PR's URL, base and head commits from GitHub. Use the diff and evidence for those revisions, even if another branch is checked out. In a stack, put a comparison across layers on the PR where the combined result first works and label its scope.
++2. Call the Skill tool with "folio" to **build a file**. Give it the review question and the actual evidence. Keep the editable source and self-contained HTML in `.scratchpad/<task>/`, out of git. Put the key result in the initial view so it reads without JavaScript.
++3. Run Folio's `--verify` checks, exercise any controls and inspect the offline page. Check the bundled content for private data, secrets and machine paths before uploading. Publish only the verified HTML.
++
++## Publish and check
++
++Set `pr_url` to the full PR URL, `head_sha` to the full tested commit ID and `html` to the built `.html` file. Choose a stable name for this report, such as `Checkout comparison`. Check `gh pr-artifact list "$pr_url" --commit all` for your earlier versions. Skip a repeat upload if the same verified report is current.
++
++Confirm the PR still has the base and head you reviewed. After a push or restack, recheck each affected comparison, rebuild changed evidence and publish for the new head under the same name. This adds a version to your artifact.
++
++```bash
++gh pr-artifact publish "$pr_url" "${html}#Checkout comparison" --commit "$head_sha"
++```
++
++Use the artifact number from the publish result to read it back on the same PR.
++
++```bash
++gh pr-artifact view "$pr_url" "$number" --json name,type,commitOid,url
++```
++
++Confirm the name and type `embedded_html`. Require `commitOid`, the tested SHA and the current PR head to match. If the comparison changed, refresh it before using the returned `url`. When editing Evidence, fetch the latest body first and keep the uploaded media URLs.
++
++If Folio, the [extension](https://github.com/github/gh-pr-artifact) or [preview access](https://docs.github.com/en/pull-requests/reference/pull-request-artifacts) is missing, or verification fails, report the blocker and give the user any verified local file separately. If writing the body, keep the evidence inline. Leave broken, stale and local links out of the PR.
+diff --git a/references/phantom-conflict.md b/references/phantom-conflict.md
+new file mode 100644
+index 0000000..091ca7c
+--- /dev/null
++++ b/references/phantom-conflict.md
+@@ -0,0 +1,23 @@
++# A stacked PR conflicts only on GitHub
++
++Use this when GitHub reports `CONFLICTING` or `DIRTY` even though the PR merges cleanly into its immediate base. Check whether an intermediate branch has fallen behind the stack trunk. A clean merge into that branch can hide a conflict with a change on the trunk.
++
++## Reproduce the comparison
++
++Read the [stack record](stacks.md#check-the-stack) to find the actual trunk. Use the PR's immediate base and head branch names for `base` and `head`. In this example the repository remote is `origin`.
++
++```bash
++gh pr view "$pr_url" --json mergeable,mergeStateStatus,baseRefName,headRefName
++git fetch origin "$trunk" "$base" "$head"
++git merge-tree --write-tree "origin/$base" "origin/$head"
++git merge-base --is-ancestor "origin/$trunk" "origin/$base"
++git merge-tree --write-tree --name-only --merge-base="origin/$trunk" "origin/$head" "origin/$base"
++```
++
++If the first merge conflicts, the conflict also exists locally. If the ancestry check exits 1, the base lacks trunk commits. Compare the final command's paths with GitHub's conflict list. This forced merge base is a diagnostic. Check the actual branch histories before choosing a resolution.
++
++## Update the affected layers
++
++For a diagnosis alone, report which layer first fell behind and stop. For a requested fix, update that branch against its parent in its own clean worktree, then propagate the change upward in order. Use the repository's merge policy or the [tracked stack rebase](stacks.md#locally-tracked-branches). Keep stack membership intact.
++
++Resolve conflicts against both changes. For a Bun lockfile conflict, reconcile the manifests first, regenerate with `bun install --lockfile-only` and check the resulting dependency diff. Check for conflict markers, run the affected tests and compare each layer's diff before pushing. Verify GitHub's mergeability again once it finishes recomputing and refresh affected evidence.
+diff --git a/references/stacks.md b/references/stacks.md
+new file mode 100644
+index 0000000..d0c68a6
+--- /dev/null
++++ b/references/stacks.md
+@@ -0,0 +1,53 @@
++# GitHub stacked PRs
++
++Use a stack for a series of PRs that build on one another in the same repository. The bottom PR targets the **trunk**, which can be a release branch. Each higher PR targets the branch below it. Review that incremental diff. GitHub applies the trunk's branch rules to every layer.
++
++## Check the stack
++
++Chained bases alone do not establish GitHub stack membership. Read [GitHub's stack record](https://docs.github.com/en/rest/pulls/stacks#list-pull-request-stacks) for each candidate PR before changing a stack. Set `repo` to `OWNER/REPO` and `pr` to a PR number.
++
++```bash
++gh api "repos/$repo/stacks?pull_request=$pr" \
++  --jq '.[] | {number, trunk: .base.ref, prs: [.pull_requests[].number]}'
++```
++
++- Check the stack number, trunk and complete bottom-to-top PR order. A successful empty list means no membership. If the query fails or the stack conflicts with the request, stop before changing any PRs and report why.
++- For verification alone, report the result and stop. Skip registration if the intended stack already exists. To extend a stack, include all members in their existing order. Linking cannot remove a PR.
++
++## Prepare the layers
++
++Check `gh stack --help`. If missing, install with `gh extension install github/gh-stack` only with approval. Fetch the actual trunk. Resolve any unrelated commits or divergence in the bottom diff against the remote trunk before publishing. Check each remaining diff against its parent. If the top branch is empty, report it and add it after its first commit. Registration needs at least two PRs.
++
++Reuse existing PRs. Preserve their descriptions, changesets and draft status. Use `--open` only when **all** PRs should be ready, including any existing drafts. For a mix, mark just the intended PRs ready.
++
++## Existing PRs or separate worktrees
++
++Push each branch normally from its worktree as needed. Open missing PRs bottom to top with the bodies you prepared. Check membership again in case the host registered them on creation.
++
++If registration is still needed, check the intended bases because `link` can retarget PRs. Run it in the target repository with all PR URLs in order. Passing URLs avoids pushing branches or creating duplicate PRs.
++
++```bash
++gh stack link --base "$trunk" "$bottom_pr_url" "$top_pr_url"
++```
++
++This registers the stack on GitHub without local tracking. Continue with [verification](#verify-after-publishing).
++
++## Locally tracked branches
++
++Start in a clean worktree. Check `git status --porcelain` before switching or rebasing branches. Preserve any pending edits in their original worktree.
++
++For a tracked stack, check `gh stack view --short` and `gh stack view --json` on a member branch. Compare `trunk` and the full ordered list of `branches[].name` with the requested stack before any stack-wide change, including rebase, submit, push or sync. Stop on an unexpected layer, even if it has no PR yet. Repeat the check after changing the local stack.
++
++Fast-forward the local trunk to the remote before initializing. Skip initialization for a matching tracked stack.
++
++- For a new stack, run `gh stack init --base "$trunk" "$bottom"`. Commit each layer before adding the next with `gh stack add "$next"`.
++- To adopt branches, pass them to `gh stack init --base "$trunk" "$bottom" "$top"` in order. For sibling branches that must form a stack, run `gh stack rebase` locally, confirm each parent is an ancestor of its child and retest before publishing.
++- After changing a lower branch, run `gh stack rebase --upstack` there to update the layers above it. Check the affected diffs and rerun their tests.
++
++`gh stack submit`, `gh stack push` and `gh stack sync` use force-with-lease. Use the PR URL workflow for ordinary pushes. Get explicit approval before force-pushing or disabling auto-merge, which `submit` can do for existing PRs.
++
++When authorized, `gh stack submit --auto` pushes branches, creates missing PRs as drafts and registers the stack. Add `--open` for a ready stack. Check the generated titles and replace placeholder descriptions with each layer's body. Reserve `gh stack sync` for reconciling local and remote changes. It can rebase and push the whole stack.
++
++## Verify after publishing
++
++Repeat the [stack check](#check-the-stack) on GitHub. Check each PR's base, head and draft status. Report any missing PR or mismatch, even when the command succeeded. Recheck [artifacts](artifacts.md) for each changed diff or head. If a PR shows a conflict despite a clean local merge, [check the trunk](phantom-conflict.md).
