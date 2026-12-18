@@ -1,15 +1,22 @@
 diff --git a/SKILL.md b/SKILL.md
-index d57a0a0..bb757fc 100644
+index d57a0a0..f7a1717 100644
 --- a/SKILL.md
 +++ b/SKILL.md
-@@ -3,11 +3,13 @@ name: show-me
- description: Help the user understand the current topic visually with concise diagrams, code-shape sketches, and focused HTML artifacts.
+@@ -1,13 +1,19 @@
+ ---
+ name: show-me
+-description: Help the user understand the current topic visually with concise diagrams, code-shape sketches, and focused HTML artifacts.
++description: Explain the current topic in the reply with diagrams, code sketches or interactive HTML. Use when the user wants to see how something works, compare states or try an input.
  ---
 
 -Help the user understand the current topic of conversation visually. Skip the preamble and keep prose brief. Pick the smallest view that makes the key point clear.
 +Call the Skill tool with "diagram-rules" first and apply it to every view below. Help the user understand the current topic of conversation visually. Skip the preamble and keep prose brief. Pick the smallest view that makes the key point clear.
 +
-+Keep the format the user or calling skill chose. If another skill only needs a figure for a PDF, plan or message, choose a view that fits there and leave delivery to that skill. When the format is open, prefer an inline answer if the reader can see the point at a glance.
++Keep the format the user or calling skill chose. If a caller only needs a figure for a report, plan or message, return it in that format. Leave delivery to the caller and skip any separate render or file.
++
++For executor plans, keep the call trees and behavior assertions. Sketch logic only as labeled pseudocode and omit implementation and test code.
++
++When the format is open, use a Markdown view below if it answers the question at a glance.
 
  - Show logic or an algorithm as pseudocode:
 
@@ -18,7 +25,7 @@ index d57a0a0..bb757fc 100644
  on(save)
    if content is unchanged
      return cached result
-@@ -55,11 +57,11 @@ sequenceDiagram
+@@ -55,11 +61,11 @@ sequenceDiagram
      Daemon-->>UI: stream result
  ```
 
@@ -32,7 +39,7 @@ index d57a0a0..bb757fc 100644
   <SessionPage>
     useSessionEvents()
     <SessionToolbar>
-@@ -70,7 +72,7 @@ For a component change:
+@@ -70,7 +76,7 @@ For a component change:
 
  For a file-layout change:
 
@@ -41,7 +48,7 @@ index d57a0a0..bb757fc 100644
   src/
   ├── commands/
  +│   └── show-me.ts       # expands the slash command
-@@ -83,7 +85,7 @@ For a file-layout change:
+@@ -83,7 +89,7 @@ For a file-layout change:
 
  For a call-tree or call-stack change:
 
@@ -50,7 +57,7 @@ index d57a0a0..bb757fc 100644
   submitForm
     createSession
       persistPrompt
-@@ -96,7 +98,7 @@ For a call-tree or call-stack change:
+@@ -96,7 +102,7 @@ For a call-tree or call-stack change:
 
  For a state or control-flow change:
 
@@ -59,7 +66,7 @@ index d57a0a0..bb757fc 100644
   on(save)
  -  write content
  +  if content is unchanged
-@@ -114,14 +116,20 @@ function expandSkill(command: string): string {
+@@ -114,14 +120,37 @@ function expandSkill(command: string): string {
  }
  ```
 
@@ -71,9 +78,26 @@ index d57a0a0..bb757fc 100644
 -```
 +Choose interactive HTML when changing an input or inspecting an intermediate state reveals why the result changes. A sequence diagram can show the order of two writes. To see why one update disappears, let the reader rewind to the two reads, turn on a lock and replay.
 +
-+Use a still when seeing both states together is enough. HTML also works for a UI layout, an infographic, a short slide deck or a comparison that would crowd an inline view. For product views, match the product's colors, type, spacing and components. Use real labels and data.
++Use a still when seeing both states together is enough. HTML also works for a UI layout, an infographic, a short slide deck or a comparison that would crowd a Markdown reply. For product views, match the product's colors, type, spacing and components. Use real labels and data. Keep related comparisons in one view.
 +
-+For a standalone HTML answer, call the Skill tool with "folio" to build and verify one focused visual. Pass along the question, what the reader should see or try, and any requested output path. Keep all requested comparisons in the same file.
++Render HTML directly in the reply by default. Use [a file](#html-file) only when the user requests a page or file, the caller requires a file, or the host cannot display self-contained HTML in the reply.
++
++#### Inline HTML
++
++Call the Skill tool with "folio" for inline design guidance only. Pass the question and what the reader should see or try. If "folio" is unavailable, continue inline.
++
++Compose one self-contained HTML string with inline styles and scripts. Use the viewer's theme variables for colors and fonts, such as `--foreground`, `--chart-1` and `--font-sans` where available. Leave `html`, `body` and the outer element transparent, without a card, border, banner or side padding. Use fluid widths, fixed chart heights in pixels and local horizontal scrolling for wide tables. Let content set the height. Avoid viewport heights and full-height roots.
++
++Use the host's inline renderer. If it offers `html_preview` and `html_render`, use both in order.
++
++1. Call `html_preview` with `html`. Check the image and console at reply and phone widths in both themes. Fix any issues and preview the final version at reply width in the viewer's theme.
++2. Call `html_render` once with a short `title`, the same `html` string and the final preview's `contentHeight` as `height`. Only this step shows the visual to the reader.
++
++Skip files, scratchpad, builds, browsers and servers throughout this route. Do not announce or repeat the visual, paste its source, or give a file link or path.
++
++#### HTML file
++
++Call the Skill tool with "folio" to build and verify one self-contained page. Pass the question, what the reader should see or try, and any requested output path.
 +
 +If "folio" isn't installed, write one self-contained HTML file at the requested path. If the user and caller left the location open, call the Skill tool with "scratchpad" and use `.scratchpad/<task>/`. Check the result on desktop and mobile, including the main interaction.
 +

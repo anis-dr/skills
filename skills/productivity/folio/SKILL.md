@@ -1,11 +1,13 @@
 ---
 name: folio
-description: "Write and build one self-contained HTML page from Markdown or Markdown with Svelte. Use when the user wants a shareable HTML document, announcement, blog post, essay, interactive explainer, technical deep dive, handoff, runbook, report, or a nicer view of existing Markdown. Supports custom layouts, live examples, math notation, function plots, diagrams, code, diffs and citations. For a PDF use technical-pdf instead."
+description: "Write and build one self-contained HTML page from Markdown or Markdown with Svelte. Use when the user wants a shareable HTML page for an announcement, blog post, essay, interactive explainer, technical deep dive, handoff, runbook or report, or a nicer view of existing Markdown. Also provides inline design guidance to callers. Supports custom layouts, live examples, math notation, function plots, diagrams, code, diffs and citations. For a PDF use technical-pdf instead."
 ---
 
 # Folio
 
-Build one HTML file the reader can open offline. Follow the user's brief, voice and source material. Invent the form when none is specified. A launch can give readers a working tool. A deep dive can spend an entire page on one line of code.
+When a caller asks for **inline design guidance**, use only the design principles in [art direction](references/art-direction.md) and [interaction design](references/interaction-design.md). Draw the part that does the work. Keep the control beside its result. Compare runs at the same scale and drive playback from one clock. Adapt the examples to native HTML controls, SVG, CSS and JavaScript. Raw HTML has no Svelte compiler or `$ui` imports. Return to the caller for rendering and skip the document workflow below.
+
+For a document, build one HTML file the reader can open offline. Follow the user's brief, voice and source material. Invent the form when none is specified. A launch can give readers a working tool. A deep dive can spend an entire page on one line of code.
 
 ## What does the reader need?
 
