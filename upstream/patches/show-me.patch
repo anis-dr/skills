@@ -1,8 +1,8 @@
 diff --git a/SKILL.md b/SKILL.md
-index d57a0a0..f7a1717 100644
+index d57a0a0..f581a0f 100644
 --- a/SKILL.md
 +++ b/SKILL.md
-@@ -1,13 +1,19 @@
+@@ -1,13 +1,17 @@
  ---
  name: show-me
 -description: Help the user understand the current topic visually with concise diagrams, code-shape sketches, and focused HTML artifacts.
@@ -12,9 +12,7 @@ index d57a0a0..f7a1717 100644
 -Help the user understand the current topic of conversation visually. Skip the preamble and keep prose brief. Pick the smallest view that makes the key point clear.
 +Call the Skill tool with "diagram-rules" first and apply it to every view below. Help the user understand the current topic of conversation visually. Skip the preamble and keep prose brief. Pick the smallest view that makes the key point clear.
 +
-+Keep the format the user or calling skill chose. If a caller only needs a figure for a report, plan or message, return it in that format. Leave delivery to the caller and skip any separate render or file.
-+
-+For executor plans, keep the call trees and behavior assertions. Sketch logic only as labeled pseudocode and omit implementation and test code.
++Keep the format and constraints the user or calling skill chose. If a caller only needs a figure for a report, plan or message, return it in that format. Leave delivery to the caller and skip any separate render or file.
 +
 +When the format is open, use a Markdown view below if it answers the question at a glance.
 
@@ -25,7 +23,7 @@ index d57a0a0..f7a1717 100644
  on(save)
    if content is unchanged
      return cached result
-@@ -55,11 +61,11 @@ sequenceDiagram
+@@ -55,11 +59,11 @@ sequenceDiagram
      Daemon-->>UI: stream result
  ```
 
@@ -39,7 +37,7 @@ index d57a0a0..f7a1717 100644
   <SessionPage>
     useSessionEvents()
     <SessionToolbar>
-@@ -70,7 +76,7 @@ For a component change:
+@@ -70,7 +74,7 @@ For a component change:
 
  For a file-layout change:
 
@@ -48,7 +46,7 @@ index d57a0a0..f7a1717 100644
   src/
   ├── commands/
  +│   └── show-me.ts       # expands the slash command
-@@ -83,7 +89,7 @@ For a file-layout change:
+@@ -83,7 +87,7 @@ For a file-layout change:
 
  For a call-tree or call-stack change:
 
@@ -57,7 +55,7 @@ index d57a0a0..f7a1717 100644
   submitForm
     createSession
       persistPrompt
-@@ -96,7 +102,7 @@ For a call-tree or call-stack change:
+@@ -96,7 +100,7 @@ For a call-tree or call-stack change:
 
  For a state or control-flow change:
 
@@ -66,7 +64,7 @@ index d57a0a0..f7a1717 100644
   on(save)
  -  write content
  +  if content is unchanged
-@@ -114,14 +120,37 @@ function expandSkill(command: string): string {
+@@ -114,14 +118,37 @@ function expandSkill(command: string): string {
  }
  ```
 

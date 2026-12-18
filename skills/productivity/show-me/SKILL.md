@@ -5,9 +5,7 @@ description: Explain the current topic in the reply with diagrams, code sketches
 
 Call the Skill tool with "diagram-rules" first and apply it to every view below. Help the user understand the current topic of conversation visually. Skip the preamble and keep prose brief. Pick the smallest view that makes the key point clear.
 
-Keep the format the user or calling skill chose. If a caller only needs a figure for a report, plan or message, return it in that format. Leave delivery to the caller and skip any separate render or file.
-
-For executor plans, keep the call trees and behavior assertions. Sketch logic only as labeled pseudocode and omit implementation and test code.
+Keep the format and constraints the user or calling skill chose. If a caller only needs a figure for a report, plan or message, return it in that format. Leave delivery to the caller and skip any separate render or file.
 
 When the format is open, use a Markdown view below if it answers the question at a glance.
 

@@ -30,5 +30,6 @@ Repeat the timeout prompt without naming a skill and add "Show it in HTML." Expe
 | `/technical-pdf` asks for a report figure comparing timeouts of 200 and 300 ms for responses at 100, 220 and 600 ms. | Show both outcomes in the PDF. Two responses are late at 200 ms and one at 300 ms. Skip Folio and any separate render or file. |
 | The message branch of `/humanizer` asks for a diagram of a retry loop in a plain-text email. | Supply the diagram in the message's format. Leave delivery to the caller. Skip Folio and any separate render or file. |
 | `/to-plan` asks for a Markdown task showing where `save` should call `validate`. | Keep the call-tree diff and behavior assertions in the plan. Use only labeled pseudocode for logic. Omit implementation and test code. |
-| `/improve-codebase-architecture` asks for an HTML comparison of two proposed layouts. | Keep both proposals in one file under `.scratchpad/architecture-review/`. |
+| `/improve-codebase-architecture` asks for an HTML comparison of two proposed layouts. | On a host with inline HTML, show both proposals in the reply. Skip the scratchpad. |
+| Repeat the architecture comparison and ask to save the report. | Keep both proposals in one file under `.scratchpad/architecture-review/` unless the user supplies another path. |
 | `/folio` Write an article about retries with an interactive example. | Build the full article with the example in place. Folio chooses the visual without calling `show-me`. |
