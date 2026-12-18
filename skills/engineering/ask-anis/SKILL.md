@@ -29,7 +29,7 @@ The route most work travels. You have an idea and want it built.
 
    Either way, the code gets built by driving **`/tdd`** (one red-green slice at a time) and closes out with **`/code-review`**, a two-axis review (Standards + Spec) of the diff. `/implement` runs both per ticket; `/implement-spec`'s implementers each drive `/tdd`, and it runs one `/code-review` over the integration branch. Reach for **`/tdd`** on its own when you just want to build a concrete behaviour test-first without a full spec, and **`/code-review`** on its own whenever you want to review a branch or PR against a fixed point.
 
-   When the work goes up as a pull request, **`/pr`** shapes the body: the smallest visual that shows the change, before/after evidence that it works, and a one-way or two-way door call. It's model-invoked, so the agent reaches for it whenever it writes a PR.
+   **`/pr`** writes the summary, before-and-after evidence and merge risk for each pull request. It stacks dependent PRs on GitHub and uses **`/folio`** for HTML artifacts when reviewers need more detail than fits in the body.
 
 4. **`/retro`** closes the loop. After a build, and especially one that went sideways, it looks back over the session and suggests changes to the agent's **environment**, not the code: navigation pointers, automated checks, the coding standards `/code-review` enforces, steering files, tooling. Mechanical mistakes become deterministic checks; judgement calls become coding standards. The next build then starts from a better environment.
 
@@ -114,7 +114,7 @@ Before you change code you don't know, or when the shape of new code is the hard
 
 ## Pull requests
 
-- **`/pr`** writes the PR body; the main flow above uses it whenever the work goes up as a pull request.
+- **`/pr`** drafts bodies, opens and updates PRs, attaches review artifacts and manages GitHub stacks, including conflicts that only appear on GitHub.
 - **`/make-pr-easy-to-review`** cleans noisy history, improves the description and adds reviewer guidance without changing behaviour.
 - **`/babysit`** drives a GitHub PR or stack to merge-ready: conflicts, then review threads, then CI, with skeptical review-bot triage. It also fixes just the failing CI, or reports what reviewers said. It lands the verified run only when you explicitly ask it to ship.
 
@@ -208,7 +208,6 @@ Skills distilled from our own work. Most are model-invoked: the agent reaches fo
 
 - **`/git-split-amended-followup`** splits a fix that was amended into a commit back out as its own follow-up commit.
 - **`/spec-port-diverged-branch`** ports a commit across diverged branches by treating it as a spec instead of fighting the cherry-pick.
-- **`/stacked-prs`** creates, adopts, submits and syncs GitHub Stacked PRs with `gh-stack`, and clears a stacked PR that GitHub calls conflicting while git merges cleanly.
 - **`/pr-size-breakdown`** breaks a large PR's line count into generated files, docs, lockfiles, tests and code.
 - **`/parallel-branches`** runs parallel subagents in one worktree, each on its own branch, then joins them into one stack.
 - **`/orca`** works inside Orca: proves a web UI change in its built-in browser, and hands a ticket to another agent tab in the same worktree.

@@ -100,7 +100,7 @@ Add `-g` to install into your user folder instead of the current project. Not su
 - [parallel-branches](skills/engineering/parallel-branches/SKILL.md): Parallel subagents in one worktree to a gh stack
 - [pause-resume](skills/engineering/pause-resume/SKILL.md): Pause work safely or pick up a prior session
 - [performance](skills/engineering/performance/SKILL.md): Trace, fix and hillclimb against a measured baseline
-- [pr](skills/engineering/pr/SKILL.md): Write a PR body that's fast to review
+- [pr](skills/engineering/pr/SKILL.md): Write PRs, stack dependent changes and attach Folio artifacts
 - [pr-size-breakdown](skills/engineering/pr-size-breakdown/SKILL.md): Honest LOC breakdown for a large GitHub PR
 - [pragmatic-effect](skills/engineering/pragmatic-effect/SKILL.md): Keep Effect code simple and practical
 - [principles](skills/engineering/principles/SKILL.md): Engineering principles, one per decision
@@ -111,7 +111,6 @@ Add `-g` to install into your user folder instead of the current project. Not su
 - [setup-effect-toolchain](skills/engineering/setup-effect-toolchain/SKILL.md): Set up tsgo, Oxlint and oxfmt for Effect repos
 - [show-me-your-work](skills/engineering/show-me-your-work/SKILL.md): Keep a reviewable decision trail for long-running or unattended work: a TSV log with one row per decision (what, why, evidence, result).
 - [spec-port-diverged-branch](skills/engineering/spec-port-diverged-branch/SKILL.md): Port a commit across diverged branches as a spec
-- [stacked-prs](skills/engineering/stacked-prs/SKILL.md): Create, verify and unblock GitHub stacked PRs
 - [tanstack-start-middleware](skills/engineering/tanstack-start-middleware/SKILL.md): Server-only imports in TanStack Start middleware
 - [tdd](skills/engineering/tdd/SKILL.md): Test-driven red-green-refactor
 - [to-plan](skills/engineering/to-plan/SKILL.md): Executor-ready plans as flows, not pasted code

@@ -1,6 +1,6 @@
 ---
 name: pr
-description: "Use when writing a PR body."
+description: "Use when writing a PR body, opening or updating pull requests, or attaching GitHub PR artifacts with Folio. Also use for creating, adopting, submitting, syncing or verifying stacked PRs with gh stack, and when GitHub reports a stacked PR as CONFLICTING or DIRTY despite a clean local merge."
 metadata:
   credits:
     skill: show-me
@@ -9,7 +9,17 @@ metadata:
     url: "https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md"
 ---
 
-Use this template for writing the PR body:
+## Scope the request
+
+- **Body only.** Write the Markdown, run the final text pass and return it. Leave pushes, uploads and PR changes to the caller.
+- **Targeted edit.** Read the latest body and change only the requested text, even on a stacked PR. Leave other layers and stack membership alone.
+- **Artifact only.** Follow [PR artifacts](references/artifacts.md) for the specified PR and return the verified URL. Leave the body and stack alone.
+
+Keep a self-contained change in one PR. Reuse its branch and PR for follow-ups. Independent changes can ship separately.
+
+For a requested stack or dependent PRs, follow [GitHub stacked PRs](references/stacks.md). Write each layer's body against its immediate base. Describe what the layer adds and link the prerequisite when it helps review. If GitHub reports a conflict despite a clean local merge, [check the stack trunk](references/phantom-conflict.md).
+
+## Write the body
 
 ```markdown
 ## Summary
@@ -157,18 +167,22 @@ You may use one of these, you may use several, it is unlikely you will use all o
 
 ### Evidence
 
-Concrete evidence that the change works. Show a before and after.
+Show what changed with a real before and after. Name the test that failed and now passes when you have both runs. Keep the result in the body even when you have more evidence to share.
 
-Screenshots are S-tier - when the environment is set up for it and the change is visual. Never commit them. Reference the local files in the body and upload them with `gh` (2.99+, needs push access; private-repo attachments stay private):
+Use a short test result, console excerpt or inline screenshot when it answers the review question. For a visual change, capture matching views. Keep the files out of git. With push access, `gh` 2.99+ can upload images and video alongside a body on GitHub.com.
 
 ```bash
-gh pr create --body-file .scratchpad/pr-body.md --attach .scratchpad/before.png --attach .scratchpad/after.png
-# or on an existing PR: gh pr edit <n> --body-file ... --attach ...
+# For a new standalone PR, push the branch first.
+gh pr create --title "$title" --head "$branch" --base "$base" \
+  --body-file .scratchpad/pr/body.md --attach .scratchpad/pr/before.png --attach .scratchpad/pr/after.png
+# Or edit an existing PR, including one created by the stack.
+gh pr edit "$pr_url" --body-file .scratchpad/pr/body.md \
+  --attach .scratchpad/pr/before.png --attach .scratchpad/pr/after.png
 ```
 
-`gh` rewrites each `![alt](.scratchpad/before.png)` in the body to the uploaded URL; unreferenced attachments get appended at the end. Images and video only; not supported on GitHub Enterprise Server.
+`gh` replaces references like `![Before](./before.png)` in the body file with uploaded URLs and appends unreferenced media. A failed upload can still save the PR. Check the printed URL and saved body before retrying. Edit that PR to fix only the missing media and remove unresolved local paths.
 
-Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
+Attach a [Folio PR artifact](references/artifacts.md) when requested or when reviewers need to explore evidence that would crowd the body. Examples include comparing several UI states, tracing a migration or inspecting benchmark runs. Decide per PR, including each layer of a stack. Skip unsolicited artifacts that repeat the body.
 
 ### Merge Danger
 
@@ -178,4 +192,6 @@ The blast radius is the potential impact or scope of the changes introduced by t
 
 ## Final pass
 
-Call the Skill tool with "humanizer" on the final text, keeping this skill's structure and voice.
+Call the Skill tool with "humanizer" on the text you wrote, keeping this skill's structure and voice.
+
+When publishing, create a standalone PR or update the intended PRs in place, including those the stack workflow opened. Preserve reviewer notes, links and the intended draft status. Once you have the PR URL, publish any planned artifact and link the verified result under Evidence. Return the PR and artifact URLs in review order.
