@@ -102,6 +102,7 @@ Add `-g` to install into your user folder instead of the current project. Not su
 - [performance](skills/engineering/performance/SKILL.md): Trace, fix and hillclimb against a measured baseline
 - [pr](skills/engineering/pr/SKILL.md): Write PRs, stack dependent changes and attach Folio artifacts
 - [pr-size-breakdown](skills/engineering/pr-size-breakdown/SKILL.md): Honest LOC breakdown for a large GitHub PR
+- [pr-walkthrough](skills/engineering/pr-walkthrough/SKILL.md): Explore a pull request one decision at a time and draft questions
 - [pragmatic-effect](skills/engineering/pragmatic-effect/SKILL.md): Keep Effect code simple and practical
 - [principles](skills/engineering/principles/SKILL.md): Engineering principles, one per decision
 - [prototype](skills/engineering/prototype/SKILL.md): Prototype to answer a design question

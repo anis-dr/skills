@@ -4,6 +4,32 @@ A reader asking “Did I get a ticket?” needs to see the ticket. A reader aski
 
 Each component name links to its Svelte source. Import from `$ui/<folder>` in a `.svx` or `.svelte` file. For example, use `import { Compare } from "$ui/compare"`. For a component with several parts, use its namespace, as in `import * as Accordion from "$ui/accordion"`. Each folder's `index.ts` lists the exports. Use the guides for props and working examples.
 
+## Review notes
+
+When readers want to ask questions as they read, add one [ReviewNotes](../app/src/lib/components/ui/review-notes/review-notes.svelte) at the end of a `.svx` page. Put `data-review` on each section or figure and `data-source` on the element that owns the relevant revision and lines. For a code excerpt inside a section, wrap it in a div with its own `data-source`, such as `head · src/send.ts:16-17`. The nearest source wins. Bind `data-state` on the section to the same value that drives an experiment or a diagram's selected node. Use short descriptions a reader can recognize. Leave credentials, personal data and raw payloads out.
+
+```svx
+<script lang="ts">
+  import { ReviewNotes } from "$ui/review-notes";
+  import { Button } from "$ui/button";
+  let available = $state(true);
+</script>
+
+<section data-review="Handoff" data-source="src/send.ts:14-17"
+  data-state={available ? "Queue online" : "Queue offline"}>
+  <Button onclick={() => available = !available}>Toggle queue</Button>
+  <p>{available ? "Worker notified" : "Waiting for recovery"}</p>
+</section>
+
+<ReviewNotes subject="example/store #42 @ abc1234" />
+```
+
+Tell the reader to select a passage or tap a section, then use the floating button. The reader can edit the combined text, keep reading and collect another note. Closing the dialog keeps the draft in memory until reload. Copy works without a server. If the browser blocks the clipboard, the reader can copy the selected text manually.
+
+Only for a private guide in T3 Code, verify the thread that requested the document. Use the thread reader with `T3CODE_THREAD_ID` when running in that thread. Pass the URI from its returned link as `thread` in the form `t3-thread://v2/<environment>/<thread>`. Omit `thread` when uncertain or preparing a shared copy. Rebuild without it before sharing, since the file embeds the destination.
+
+The local [prompt link](https://t3.codes/docs/prompt-links) opens an editable desktop draft without sending. Copy the draft to append it to existing text, when it exceeds 8,000 characters or if the host blocks app links. Verify the generated link by inspecting its destination and decoded text. Leave the reader's live composer alone.
+
 ## Identify a service or object
 
 Use [Icon](../app/src/lib/components/ui/icon/icon.svelte) with a static import such as `import mark from "$icons/tech:convex"`. The [catalog](../assets/cookbook/icons.html) lets you search by name, preview the mark and copy either a Svelte or D2 example. See [icons and logos](diagrams.md#icons-and-logos) for theme variants, sizing and custom assets.

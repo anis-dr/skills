@@ -9,6 +9,7 @@ import studio, { probe as probeStudio } from "../assets/cookbook/studio.check.mj
 import traces, { probe as probeTrace } from "../assets/cookbook/traces.check.mjs";
 import runtime, { checkAutoplay, probe as probeRuntime } from "../assets/showcase/runtime.check.mjs";
 import { checkControls } from "./tests/controls.mjs";
+import { checkReviewNotes } from "./tests/review-notes.mjs";
 import { checkProbe } from "./probe.mjs";
 import { chromium } from "playwright-core";
 
@@ -694,6 +695,7 @@ try {
       if (/\.svx$/i.test(sources[0])) await checkProbe(browser, sources[0], custom?.probe);
     } else {
       await checkProbe(browser, resolve(root, "app/tests/controls.svx"), checkControls);
+      await checkProbe(browser, resolve(root, "app/tests/review-notes.svx"), checkReviewNotes);
       await checkProbe(browser, resolve(root, "assets/showcase/runtime.svx"), probeRuntime);
       await checkProbe(browser, resolve(root, "assets/cookbook/traces.svx"), probeTrace);
       await checkProbe(browser, resolve(root, "assets/cookbook/studio.svx"), probeStudio);
