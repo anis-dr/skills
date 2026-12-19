@@ -53,9 +53,14 @@ export default async function checkStudio(p) {
       return Math.abs(width * canvas.height / canvas.width - height);
     });
     assert(error < 2, "The greeting strip is stretched in the preview");
-    const photo = await selection.boundingBox();
-    const greeting = await strip.boundingBox();
-    assert(Math.abs(photo.width - greeting.width) < 2, "Preview panels have different widths");
+    // The cropper's ResizeObserver updates the selection after the divider changes.
+    const panels = [await selection.elementHandle(), await strip.elementHandle()];
+    await p.waitForFunction(([photo, greeting]) => {
+      const width = photo.getBoundingClientRect().width;
+      return width > 0 && Math.abs(width - greeting.getBoundingClientRect().width) < 2;
+    }, panels).catch(error => {
+      throw new Error("Preview panels have different widths: " + error.message, { cause: error });
+    });
   }
   await checkProportions();
   const original = await crop();

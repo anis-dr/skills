@@ -114,6 +114,7 @@ Before you change code you don't know, or when the shape of new code is the hard
 
 ## Pull requests
 
+- **`/pr-walkthrough`** walks you through a PR one decision at a time. It uses **`/show-me`** to explain behavior and **`/folio`** for a separate offline guide per PR when requested. You can draft questions without posting them.
 - **`/pr`** drafts bodies, opens and updates PRs, attaches review artifacts and manages GitHub stacks, including conflicts that only appear on GitHub.
 - **`/make-pr-easy-to-review`** cleans noisy history, improves the description and adds reviewer guidance without changing behaviour.
 - **`/babysit`** drives a GitHub PR or stack to merge-ready: conflicts, then review threads, then CI, with skeptical review-bot triage. It also fixes just the failing CI, or reports what reviewers said. It lands the verified run only when you explicitly ask it to ship.
