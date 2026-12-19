@@ -20,10 +20,16 @@
   let copied = $state(false);
   let manual = $state(false);
   let fallback = $state<HTMLTextAreaElement | null>(null);
+  // T3's iOS file preview opens external web links. iPadOS can report a desktop Mac user agent.
+  const isIOS = typeof window !== "undefined" && (
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+  );
+  const promptBase = isIOS ? "https://app.t3.codes" : "t3code://threads";
   const text = $derived(draftText(subject, comments));
   const destination = $derived(thread?.match(/^t3-thread:\/\/v2\/([\w-]+)\/([\w-]+)$/));
   const link = $derived(destination && text.length <= 8000
-    ? `t3code://threads/${destination[1]}/${destination[2]}?prompt=${encodeURIComponent(text.toWellFormed())}`
+    ? `${promptBase}/${destination[1]}/${destination[2]}?prompt=${encodeURIComponent(text.toWellFormed())}`
     : undefined);
 
   $effect(() => {

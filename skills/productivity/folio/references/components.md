@@ -32,7 +32,9 @@ The count opens the comment list. Choose a comment to return to its pin or expan
 
 Only for a private guide in T3 Code, verify the thread that requested the document. Use the thread reader with `T3CODE_THREAD_ID` when running in that thread. Pass the URI from its returned link as `thread` in the form `t3-thread://v2/<environment>/<thread>`. Omit `thread` when uncertain or preparing a shared copy. Rebuild without it before sharing, since the file embeds the destination.
 
-The local [prompt link](https://t3.codes/docs/prompt-links) opens an editable desktop draft without sending. Copy the draft to append it to existing text, when it exceeds 8,000 characters or if the host blocks app links. Verify the generated link by inspecting its destination and decoded text. Leave the reader's live composer alone.
+**Open draft in T3** opens an editable draft without sending it. On iPhone and iPad, the [prompt link](https://t3.codes/docs/prompt-links) includes the thread destination and draft text in an HTTPS URL on `app.t3.codes`. Other devices use the local `t3code://` link.
+
+Copy the draft to append it to existing text, when it exceeds 8,000 characters or if the host blocks the link. Verify the link by inspecting its destination and decoded text. Leave the reader's live composer alone.
 
 ## Identify a service or object
 
