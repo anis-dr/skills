@@ -626,7 +626,8 @@ async function check(browser, file, width, colorScheme, javaScriptEnabled) {
     if (req.url() !== url && !/^(blob|data):/.test(req.url())) failures.push("External asset " + req.url());
   });
   try {
-    await p.goto(url);
+    // Large offline pages load in parallel on CI. Keep the shorter timeout for interactions.
+    await p.goto(url, { timeout: 15000 });
     await p.evaluate(() => document.fonts.ready);
     if (!documentMode && !javaScriptEnabled && name === "storytelling") await checkStackedGallery(p);
     if (!documentMode && mathExample(file)) {
