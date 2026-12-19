@@ -21,6 +21,7 @@
   let nextId = 1;
   const action = $derived(selected ? "Comment on selection" : "Add comment");
   const AddIcon = $derived(selected ? TextQuote : MessageSquarePlus);
+  const count = $derived(comments.length + (comments.length === 1 ? " comment" : " comments"));
 
   function selection() {
     if (review || editing !== undefined) return;
@@ -152,6 +153,7 @@
 <svelte:document onselectionchange={selection} />
 
 <div data-notes data-placing={placing || undefined} class="print:hidden">
+  <span class="sr-only" role="status">{placing ? "Choose a spot in the guide. Press Enter to place a comment or Escape to cancel." : ""}</span>
   <div bind:this={layer} class="absolute inset-x-0 top-0 z-20">
     {#each comments as comment, index (comment.id)}
       {@const point = positions[index]}
@@ -167,8 +169,9 @@
           <div aria-hidden="true" class="mx-auto mt-2 hidden h-1 w-9 shrink-0 rounded-full bg-track group-data-[presentation=sheet]/editor:block"></div>
           <div {@attach node => keepPinVisible(node, findPin(comment.id))}
             class="flex min-h-12 shrink-0 items-center justify-between gap-2 ps-4 pe-1.5">
-            <Popover.Title aria-label={"Comment " + (index + 1)} class="flex min-w-0 items-center gap-2">
+            <Popover.Title class="flex min-w-0 items-center gap-2">
               <CommentPin number={index + 1}/>
+              {#if comment.anchor.section}<span class="sr-only">Comment {index + 1} on</span>{/if}
               <span class="truncate" title={comment.anchor.section}>{comment.anchor.section || "Comment"}</span>
             </Popover.Title>
             <Popover.Close aria-label="Close comment" title="Close comment"
@@ -180,7 +183,7 @@
             <div class="mx-4 mb-2 max-h-[min(5rem,14dvh)] shrink-0 overflow-y-auto border-s-2 border-primary/50 ps-2.5 text-sm leading-5 whitespace-pre-wrap text-ink-2 wrap-anywhere" dir="auto">{comment.anchor.quote}</div>
           {/if}
           <Textarea aria-label="Comment text" placeholder="Write a comment…" bind:value={comment.text}
-            dir="auto" rows={2} class="min-h-14 max-h-[min(10rem,26dvh)] resize-none rounded-none border-0 bg-transparent px-4 py-1 text-[16px] leading-6 caret-primary shadow-none focus-visible:ring-0 md:text-[15px]"
+            dir="auto" rows={2} class="min-h-14 max-h-[min(10rem,26dvh)] resize-none rounded-none border-0 bg-transparent px-4 py-1 text-[16px] leading-6 caret-primary shadow-none focus-visible:shadow-[inset_3px_0_0_var(--blue)] focus-visible:ring-0 md:text-[15px]"
             onkeydown={event => {
               if (!event.isComposing && event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
                 event.preventDefault();
@@ -205,8 +208,9 @@
   <div class:invisible={editing !== undefined || review}
     class="fixed end-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 flex items-center rounded-full bg-foreground text-background shadow-overlay">
     {#if placing}
-      <Button aria-label="Cancel placement" title="Cancel placement" class="min-h-11 rounded-full px-4 shadow-none" onclick={cancel}>
-        <span aria-live="polite">Choose a spot</span> <X aria-hidden="true"/>
+      <span class="ps-4 text-sm font-medium">Choose a spot</span>
+      <Button aria-label="Cancel placement" title="Cancel placement" size="icon" class="size-11 rounded-full shadow-none" onclick={cancel}>
+        <X aria-hidden="true"/>
       </Button>
     {:else}
       <Button data-add-comment aria-label={action} title={action} onclick={start} class="min-h-11 min-w-11 rounded-full px-3 shadow-none">
@@ -215,13 +219,13 @@
       </Button>
       {#if comments.length}
         <span class="h-4 w-px bg-background/35"></span>
-        <Button aria-label={"Review comments ("+comments.length+")"} title="Review comments" class="min-h-11 min-w-11 rounded-full px-3 shadow-none" onclick={() => review = true}>
+        <Button aria-label={"Review " + count} title="Review comments" class="min-h-11 min-w-11 rounded-full px-3 shadow-none" onclick={() => review = true}>
           <MessagesSquare aria-hidden="true"/>{comments.length}
         </Button>
       {/if}
     {/if}
   </div>
-  <ReviewDraft bind:open={review} {comments} {subject} {thread} {visit}/>
+  <ReviewDraft bind:open={review} {comments} {count} {subject} {thread} {visit}/>
 </div>
 
 <style>

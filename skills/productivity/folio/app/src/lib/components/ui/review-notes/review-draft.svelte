@@ -8,9 +8,10 @@
   import CommentPin from "./comment-pin.svelte";
   import { draftText, type Comment } from "./anchors";
 
-  let { open = $bindable(), comments, subject, thread, visit }: {
+  let { open = $bindable(), comments, count, subject, thread, visit }: {
     open: boolean;
     comments: Comment[];
+    count: string;
     subject: string;
     thread?: string;
     visit: (id: number) => void;
@@ -55,9 +56,7 @@
     <div aria-hidden="true" class="mx-auto mt-2 hidden h-1 w-9 shrink-0 rounded-full bg-track group-data-[presentation=sheet]/review:block"></div>
     <div class="flex shrink-0 items-start justify-between gap-2 py-4 ps-5 pe-2">
       <Dialog.Header class="gap-0.5 pe-0">
-        <Dialog.Title aria-label="Review comments" class="text-lg">
-          {comments.length} {comments.length === 1 ? "comment" : "comments"}
-        </Dialog.Title>
+        <Dialog.Title class="text-lg">{count}</Dialog.Title>
         <Dialog.Description class="text-[length:var(--text-label)] leading-5">Reloading clears your comments.</Dialog.Description>
       </Dialog.Header>
       <Dialog.Close aria-label="Close comments" class={buttonVariants({ variant: "ghost", size: "icon", class: "-mt-1 size-11 rounded-full text-muted-foreground" })}>
@@ -69,12 +68,14 @@
         {@const { section, state, source, label, quote } = comment.anchor}
         {@const excerpt = label || (comment.text.trim() && quote)}
         <div class="relative py-2">
-          <button type="button" class="group/row control-focus flex w-full cursor-pointer items-start gap-3 rounded-control pt-2 pb-0.5 text-start after:absolute after:inset-0"
-            aria-label={"Go to comment "+(index + 1)} onclick={() => visit(comment.id)}>
+          <div class="flex w-full items-start gap-3 pt-2 pb-0.5 text-start has-[button:hover]:text-primary">
             <CommentPin number={index + 1} />
-            <span dir="auto" class="min-w-0 grow pt-px text-[15px] leading-[1.45] whitespace-pre-wrap wrap-anywhere group-hover/row:text-primary">{comment.text.trim() || comment.anchor.quote}</span>
-            <Pencil class="mt-1 size-4 shrink-0 text-muted-foreground group-hover/row:text-primary" aria-hidden="true"/>
-          </button>
+            <span dir="auto" class="min-w-0 grow pt-px text-[15px] leading-[1.45] whitespace-pre-wrap wrap-anywhere">{comment.text.trim() || comment.anchor.quote}</span>
+            <button type="button" class="control-focus mt-1 shrink-0 cursor-pointer rounded-compact text-muted-foreground after:absolute after:inset-0 hover:text-primary"
+              aria-label={"Go to comment "+(index + 1)} onclick={() => visit(comment.id)}>
+              <Pencil class="size-4" aria-hidden="true"/>
+            </button>
+          </div>
           {#if state || source || excerpt}
             <details class="group/detail relative ms-[35px] text-[length:var(--text-label)] text-muted-foreground">
               <summary class="me-11 flex max-w-full cursor-pointer list-none items-center gap-1 pt-1 pb-2 hover:text-foreground">
@@ -107,7 +108,7 @@
         </Button>
       {:else if link}
         <Tooltip.Root>
-          <Tooltip.Trigger aria-label="Copy draft" onclick={copy} class={buttonVariants({ variant: "secondary", size: "icon", class: "size-11 rounded-full sm:w-24" })}>
+          <Tooltip.Trigger aria-label={copied ? "Copied" : "Copy draft"} onclick={copy} class={buttonVariants({ variant: "secondary", size: "icon", class: "size-11 rounded-full sm:w-24" })}>
             {#if copied}<Check aria-hidden="true"/>{:else}<Copy aria-hidden="true"/>{/if}
             <span class="hidden sm:inline">{copied ? "Copied" : "Copy"}</span>
           </Tooltip.Trigger>

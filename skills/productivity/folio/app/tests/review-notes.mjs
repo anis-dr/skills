@@ -5,7 +5,7 @@ export async function checkReviewNotes(page, agent) {
   const click = name => button(name).click();
   const field = page.getByRole("textbox", { name: "Comment text" });
   const link = page.getByRole("link", { name: "Open draft in T3" });
-  const dialog = page.getByRole("dialog", { name: "Review comments" });
+  const dialog = page.getByRole("dialog", { name: /^\d+ comments?$/ });
   const select = locator => locator.evaluate(el => window.getSelection().selectAllChildren(el));
   const close = async name => {
     await click(name);
@@ -26,6 +26,7 @@ export async function checkReviewNotes(page, agent) {
 
   await button("Add comment").press("Enter");
   await button("Cancel placement").waitFor();
+  assert.match(await page.locator("[data-notes] [role=status]").innerText(), /Enter to place a comment/);
   assert(await page.locator("h1").evaluate(el => document.activeElement === el));
   await page.keyboard.press("Escape");
   await button("Add comment").waitFor();
@@ -44,7 +45,7 @@ export async function checkReviewNotes(page, agent) {
   assert.equal(await page.locator("section").getAttribute("data-state"), "Online");
   await page.keyboard.insertText("A & B? #1");
   assert.equal(await field.inputValue(), "A & B? #1");
-  assert((await agent.snapshot()).some(item => item.component === "popover" && item.label === "Comment 1"));
+  assert((await agent.snapshot()).some(item => item.component === "popover" && item.label.includes("Email delivery")));
   await close("Done");
   const pin = await button("Edit comment 1").boundingBox();
   assert(pin.y + pin.height <= (await button("Toggle queue").boundingBox()).y);
@@ -66,12 +67,14 @@ export async function checkReviewNotes(page, agent) {
   assert.equal(await field.inputValue(), "\n");
   await field.fill("Et après ? حجز");
   await close("Done");
-  await click("Review comments (2)");
+  await click("Review 2 comments");
   const first = "example/store #42 @ abc1234\n\n1. Email delivery · Online\nsrc/send.ts:14-17\n> Toggle queue\n";
   const second = "\n\n2. Email delivery · Queue offline\nhead · src/send.ts:16-17\n> await queueEmail(id);\n> return receipt;\nEt après ? حجز";
   const combined = first + "A & B? #1" + second;
   assert.equal(await prompt(), combined);
-  assert((await agent.snapshot()).some(item => item.component === "dialog" && item.label === "Review comments"));
+  assert((await agent.snapshot()).some(item => item.component === "dialog" && item.label === "2 comments"));
+  // An edit button's accessible name must not replace the reader's words.
+  assert.match(await dialog.ariaSnapshot(), /A & B\? #1/);
   assert(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
   const context = dialog.locator("details").first();
   await context.locator("summary").click();
@@ -94,7 +97,7 @@ export async function checkReviewNotes(page, agent) {
   await field.fill("Changed");
   await page.keyboard.press("Escape");
   await field.waitFor({ state: "hidden" });
-  await click("Review comments (2)");
+  await click("Review 2 comments");
   assert.equal(await prompt(), first + "Changed" + second);
   await dismiss();
   await click("Edit comment 2");
@@ -105,7 +108,7 @@ export async function checkReviewNotes(page, agent) {
     await click("Edit comment 1");
     await field.fill("x".repeat(length - first.length));
     await close("Done");
-    await click("Review comments (1)");
+    await click("Review 1 comment");
     if (length === 8000) assert.equal((await prompt()).length, length);
     else {
       assert.equal(await link.count(), 0);
@@ -127,12 +130,12 @@ export async function checkReviewNotes(page, agent) {
   await select(page.locator("section p"));
   await click("Comment on selection");
   await close("Keep quote");
-  await click("Review comments (1)");
+  await click("Review 1 comment");
   assert((await prompt()).endsWith("> The customer gets a receipt when the order is saved."));
   await dismiss();
   for (const mode of ["Invalid target", "Shared copy"]) {
     await click(mode);
-    await click("Review comments (1)");
+    await click("Review 1 comment");
     assert.equal(await link.count(), 0);
     assert(await button("Copy draft").isEnabled());
     await dismiss();
@@ -181,7 +184,7 @@ async function checkTouch(phone) {
   const first = await pins.first().boundingBox();
   const second = await pins.last().boundingBox();
   assert(Math.abs(first.x - second.x) >= first.width);
-  await tap("Review comments (2)");
+  await tap("Review 2 comments");
   await sheet.waitFor();
   assert(await sheet.evaluate(el => el.scrollWidth <= el.clientWidth));
   await tap("Go to comment 1");
