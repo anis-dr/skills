@@ -2,80 +2,192 @@ import assert from "node:assert/strict";
 
 export async function checkReviewNotes(page, agent) {
   const button = name => page.getByRole("button", { name, exact: true });
-  const field = page.getByRole("textbox", { name: "Editable draft" });
+  const click = name => button(name).click();
+  const field = page.getByRole("textbox", { name: "Comment text" });
   const link = page.getByRole("link", { name: "Open draft in T3" });
-  const close = async () => {
-    await button("Close").click();
+  const dialog = page.getByRole("dialog", { name: "Review comments" });
+  const select = locator => locator.evaluate(el => window.getSelection().selectAllChildren(el));
+  const close = async name => {
+    await click(name);
     await field.waitFor({ state: "hidden" });
   };
+  const dismiss = async () => {
+    await click("Close comments");
+    await dialog.waitFor({ state: "hidden" });
+  };
+  const prompt = async () => {
+    const url = new URL(await link.getAttribute("href"));
+    assert.equal(url.protocol, "t3code:");
+    assert.equal(url.host, "threads");
+    assert.equal(url.pathname, "/test-env/test-thread");
+    assert.deepEqual([...url.searchParams.keys()], ["prompt"]);
+    return url.searchParams.get("prompt");
+  };
 
-  assert((await agent.snapshot()).some(item => item.component === "dialog" && item.label === "Notes"));
-  await page.locator("section p").evaluate(el => window.getSelection().selectAllChildren(el));
-  await button("Quote selection").waitFor();
-  await page.evaluate(() => window.getSelection().removeAllRanges());
-  await button("Add note").waitFor();
-  await page.locator("pre code").evaluate(code => window.getSelection().selectAllChildren(code));
-  await button("Quote selection").click();
-  const first = "example/store #42 @ abc1234\n\nPublish · Online\nhead · src/send.ts:16-17\n> await publish(id);\n> return receipt;\n";
-  assert.equal(await field.inputValue(), first);
-  await page.keyboard.insertText("What about A & B? #1");
+  await button("Add comment").press("Enter");
+  await button("Cancel placement").waitFor();
+  assert(await page.locator("h1").evaluate(el => document.activeElement === el));
   await page.keyboard.press("Escape");
-  await field.waitFor({ state: "hidden" });
-  assert(await button("Edit draft").evaluate(el => document.activeElement === el));
+  await button("Add comment").waitFor();
+  assert(await button("Add comment").evaluate(el => document.activeElement === el));
+  await button("Add comment").press("Enter");
+  await page.locator("section p").press("Enter");
+  assert(await button("Done").isDisabled());
+  await close("Close comment");
+  assert.equal(await page.locator("[data-pin]").count(), 0);
+
+  // A click in placement mode must not activate the underlying example.
+  await click("Add comment");
+  await click("Toggle queue");
+  await field.waitFor();
+  assert.equal(await field.inputValue(), "");
+  assert.equal(await page.locator("section").getAttribute("data-state"), "Online");
+  await page.keyboard.insertText("A & B? #1");
+  assert.equal(await field.inputValue(), "A & B? #1");
+  assert((await agent.snapshot()).some(item => item.component === "popover" && item.label === "Comment 1"));
+  await close("Done");
+  const pin = await button("Edit comment 1").boundingBox();
+  assert(pin.y + pin.height <= (await button("Toggle queue").boundingBox()).y);
 
   await page.setViewportSize({ width: 320, height: 640 });
-  await button("Toggle queue").click();
-  const launcher = await button("Add note").boundingBox();
-  assert.equal(launcher.width, launcher.height);
-  assert(launcher.width >= 44);
-  await button("Add note").click();
-  const second = first + "What about A & B? #1\n\nPublish · Queue offline\nsrc/send.ts:14-17\n";
-  assert.equal(await field.inputValue(), second);
-  assert(await page.locator("[data-notes]").isHidden());
+  await click("Toggle queue");
+  const launcher = await button("Add comment").boundingBox();
+  assert(launcher.width >= 44 && launcher.height >= 44);
+  await select(page.locator("section p"));
+  await button("Comment on selection").waitFor();
+  await page.evaluate(() => window.getSelection().removeAllRanges());
+  await button("Add comment").waitFor();
+  await select(page.locator("pre code"));
+  await click("Comment on selection");
+  await field.waitFor();
+  assert.equal(await field.inputValue(), "");
+  assert(await button("Keep quote").isEnabled());
   await field.press("Enter");
-  assert.equal(await field.inputValue(), second + "\n");
-  const edited = second.replace("What about", "Why") + "Et après ? حجز";
-  await field.fill(edited);
-  const url = new URL(await link.getAttribute("href"));
-  assert.equal(url.protocol, "t3code:");
-  assert.equal(url.host, "threads");
-  assert.equal(url.pathname, "/test-env/test-thread");
-  assert.deepEqual([...url.searchParams], [["prompt", edited]]);
-  assert(await page.getByRole("dialog").evaluate(el => el.scrollWidth <= el.clientWidth));
-  const copyBounds = await button("Copy draft").boundingBox();
-  const draftBounds = await link.boundingBox();
-  assert.equal(copyBounds.y, draftBounds.y);
-  assert(copyBounds.width >= 44 && copyBounds.height >= 44 && draftBounds.height >= 44);
+  assert.equal(await field.inputValue(), "\n");
+  await field.fill("Et après ? حجز");
+  await close("Done");
+  await click("Review comments (2)");
+  const first = "example/store #42 @ abc1234\n\n1. Email delivery · Online\nsrc/send.ts:14-17\n> Toggle queue\n";
+  const second = "\n\n2. Email delivery · Queue offline\nhead · src/send.ts:16-17\n> await queueEmail(id);\n> return receipt;\nEt après ? حجز";
+  const combined = first + "A & B? #1" + second;
+  assert.equal(await prompt(), combined);
+  assert((await agent.snapshot()).some(item => item.component === "dialog" && item.label === "Review comments"));
+  assert(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+  const context = dialog.locator("details").first();
+  await context.locator("summary").click();
+  assert.match(await context.innerText(), /Online/);
+  await context.locator("summary").click();
+  const copy = await button("Copy draft").boundingBox();
+  const draft = await link.boundingBox();
+  assert.equal(copy.y, draft.y);
+  assert(copy.width >= 44 && copy.height >= 44 && draft.height >= 44);
 
   // Keep the test out of the user's real clipboard and desktop app.
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
     configurable: true, value: { writeText: text => window.copied = text },
   }));
-  await button("Copy draft").click();
-  assert.equal(await page.evaluate(() => window.copied), edited);
-  assert.deepEqual(await link.boundingBox(), draftBounds);
-  await close();
-  await button("Edit draft").click();
-  assert.equal(await field.inputValue(), edited);
+  await click("Copy draft");
+  assert.equal(await page.evaluate(() => window.copied), combined);
+  assert.deepEqual(await link.boundingBox(), draft);
+  await click("Go to comment 1");
+  assert.equal(await field.inputValue(), "A & B? #1");
+  await field.fill("Changed");
+  await page.keyboard.press("Escape");
+  await field.waitFor({ state: "hidden" });
+  await click("Review comments (2)");
+  assert.equal(await prompt(), first + "Changed" + second);
+  await dismiss();
+  await click("Edit comment 2");
+  assert.equal(await field.inputValue(), "Et après ? حجز");
+  await close("Remove comment");
 
-  await field.fill("x".repeat(8000));
-  assert.equal(await link.count(), 1);
-  await field.fill("x".repeat(8001));
-  assert.equal(await link.count(), 0);
-  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
-  await button("Copy draft").click();
-  assert(await field.evaluate(el => el.selectionStart === 0 && el.selectionEnd === 8001));
-  await field.fill("");
-  assert(await button("Copy draft").isDisabled());
-  assert.equal(await link.count(), 0);
-  await close();
-
+  for (const length of [8000, 8001]) {
+    await click("Edit comment 1");
+    await field.fill("x".repeat(length - first.length));
+    await close("Done");
+    await click("Review comments (1)");
+    if (length === 8000) assert.equal((await prompt()).length, length);
+    else {
+      assert.equal(await link.count(), 0);
+      await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+      await click("Copy draft");
+      assert(await page.locator("textarea[readonly]").evaluate(el => el.selectionStart === 0 && el.selectionEnd === 8001));
+      await click("Select all");
+      assert(await page.locator("textarea[readonly]").evaluate(el => el.selectionEnd === 8001));
+    }
+    await dismiss();
+  }
+  await click("Edit comment 1");
+  await close("Remove comment");
+  assert(await button("Add comment").evaluate(el => document.activeElement === el));
+  await select(page.locator("section p"));
+  await click("Comment on selection");
+  await close("Close comment");
+  assert.equal(await page.locator("[data-pin]").count(), 0);
+  await select(page.locator("section p"));
+  await click("Comment on selection");
+  await close("Keep quote");
+  await click("Review comments (1)");
+  assert((await prompt()).endsWith("> The customer gets a receipt when the order is saved."));
+  await dismiss();
   for (const mode of ["Invalid target", "Shared copy"]) {
-    await button(mode).click();
-    await page.locator("section p").click();
-    await button("Add note").click();
+    await click(mode);
+    await click("Review comments (1)");
     assert.equal(await link.count(), 0);
     assert(await button("Copy draft").isEnabled());
-    await close();
+    await dismiss();
   }
+
+  const phone = await page.context().browser().newPage({
+    offline: true, hasTouch: true, reducedMotion: "reduce", viewport: { width: 390, height: 740 },
+  });
+  try {
+    phone.setDefaultTimeout(5000);
+    await phone.goto(page.url());
+    await phone.waitForFunction(() => !!window.__folioProbe);
+    await checkTouch(phone);
+  } finally {
+    await phone.close();
+  }
+}
+
+async function checkTouch(phone) {
+  const tap = name => phone.getByRole("button", { name, exact: true }).tap();
+  const field = phone.getByRole("textbox", { name: "Comment text" });
+  const passage = phone.locator("section p");
+  const sheet = phone.locator('[data-presentation="sheet"]');
+  const pins = phone.locator("[data-pin]");
+  await tap("Add comment");
+  await passage.tap();
+  await field.waitFor();
+  await phone.keyboard.insertText("First note");
+  assert.equal(await field.inputValue(), "First note");
+  // Shrink the available height while the editor has focus, as a phone keyboard does.
+  await phone.setViewportSize({ width: 390, height: 330 });
+  await phone.waitForFunction(() => {
+    const target = document.querySelector("section p").getBoundingClientRect();
+    const marker = document.querySelector("[data-pin]").getBoundingClientRect();
+    const editor = document.querySelector('[data-presentation="sheet"]').getBoundingClientRect();
+    return marker.top >= 0 && marker.bottom <= target.top && target.bottom <= editor.top && editor.bottom <= window.innerHeight + 1;
+  });
+  await tap("Done");
+  await field.waitFor({ state: "hidden" });
+  await phone.setViewportSize({ width: 390, height: 740 });
+  await tap("Add comment");
+  await passage.tap();
+  await field.fill("Second note");
+  await field.press("Control+Enter");
+  await field.waitFor({ state: "hidden" });
+  const first = await pins.first().boundingBox();
+  const second = await pins.last().boundingBox();
+  assert(Math.abs(first.x - second.x) >= first.width);
+  await tap("Review comments (2)");
+  await sheet.waitFor();
+  assert(await sheet.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await tap("Go to comment 1");
+  assert.equal(await field.inputValue(), "First note");
+  await tap("Remove comment");
+  await field.waitFor({ state: "hidden" });
+  await tap("Edit comment 1");
+  assert.equal(await field.inputValue(), "Second note");
 }

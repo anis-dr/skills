@@ -62,7 +62,7 @@ Use the [component catalog](references/components.md) to choose by reader action
 | Follow a request, account for time or explore possible events | [Code, timing and state](references/explanations.md) |
 | Reorder requests, lose a reply or examine the resulting records | [System experiments](references/systems.md) |
 | Explore a pattern, test a scenario or inspect rows | [Data](references/data.md) |
-| Collect questions about text, code or a live example | [Review notes](references/components.md#review-notes) |
+| Pin comments anywhere, quote text or code and collect an unsent draft | [Review notes](references/components.md#review-notes) |
 
 Bundle scripts and assets in the HTML. Interactive pages can rely on JavaScript. Scriptless support and testing are optional. Seed simulations so the initial view stays steady as the page loads. For requested personal state such as checklists, use a document-specific storage key, handle blocked storage and say that progress stays on that device.
 

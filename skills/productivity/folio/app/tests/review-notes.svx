@@ -5,15 +5,15 @@
   let thread = $state<string | undefined>("t3-thread://v2/test-env/test-thread");
 </script>
 
-# Delivery
+# Order confirmation
 
-<section data-review="Publish" data-source="src/send.ts:14-17" data-state={offline ? "Queue offline" : "Online"}>
-  <p>Keep the receipt.</p>
+<section data-review="Email delivery" data-source="src/send.ts:14-17" data-state={offline ? "Queue offline" : "Online"}>
+  <p>The customer gets a receipt when the order is saved.</p>
 
   <div data-source="head · src/send.ts:16-17">
 
 ```ts
-await publish(id);
+await queueEmail(id);
 return receipt;
 ```
 

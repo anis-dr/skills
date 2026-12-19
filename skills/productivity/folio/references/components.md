@@ -24,7 +24,11 @@ When readers want to ask questions as they read, add one [ReviewNotes](../app/sr
 <ReviewNotes subject="example/store #42 @ abc1234" />
 ```
 
-Tell the reader to select a passage or tap a section, then use the floating button. The reader can edit the combined text, keep reading and collect another note. Closing the dialog keeps the draft in memory until reload. Copy works without a server. If the browser blocks the clipboard, the reader can copy the selected text manually.
+Choose **Add comment**, then click or tap a spot in the page. Keyboard users can tab to a target and press Enter. Escape cancels placement. To quote a passage, select it first and choose **Comment on selection**. Each pin opens its own empty field. The excerpt, section, source and state stay separate from what the reader types. The pin keeps the context from the moment it was placed.
+
+Choose **Done** or press Cmd/Ctrl+Enter to keep writing elsewhere. Choose **Keep quote** to save a passage on its own. Reopen a numbered pin to edit or remove it. The editor sits beside the pin on desktop and slides up from the bottom on small touch screens.
+
+The count opens the comment list. Choose a comment to return to its pin or expand its section name to inspect the context. Notes stay in memory until reload. Copy works offline. If clipboard access fails, the page selects the draft for manual copying.
 
 Only for a private guide in T3 Code, verify the thread that requested the document. Use the thread reader with `T3CODE_THREAD_ID` when running in that thread. Pass the URI from its returned link as `thread` in the form `t3-thread://v2/<environment>/<thread>`. Omit `thread` when uncertain or preparing a shared copy. Rebuild without it before sharing, since the file embeds the destination.
 
