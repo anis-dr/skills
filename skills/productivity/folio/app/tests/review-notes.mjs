@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { devices } from "playwright-core";
 
 export async function checkReviewNotes(page, agent) {
   const button = name => page.getByRole("button", { name, exact: true });
@@ -160,6 +161,52 @@ export async function checkReviewNotes(page, agent) {
   } finally {
     await phone.close();
   }
+
+  const hosted = "https://app.t3.codes";
+  const local = "t3code://threads";
+  for (const [device, touchPoints, base] of [
+    ["iPhone 13", 5, hosted],
+    ["iPad Pro 11", 5, hosted],
+    ["Desktop Safari", 5, hosted], // iPadOS requesting desktop sites
+    ["Desktop Safari", 0, local],
+    ["Pixel 7", 5, local],
+  ]) {
+    const { userAgent, viewport } = devices[device];
+    const preview = await page.context().browser().newPage({
+      offline: true, reducedMotion: "reduce", userAgent, viewport, hasTouch: touchPoints > 0,
+    });
+    try {
+      preview.setDefaultTimeout(5000);
+      await preview.addInitScript(points => {
+        Object.defineProperty(navigator, "maxTouchPoints", { value: points });
+        Object.defineProperty(navigator, "clipboard", { value: undefined });
+      }, touchPoints);
+      await preview.goto(page.url());
+      await preview.waitForFunction(() => !!window.__folioProbe);
+      await checkDraftLink(preview, base);
+    } finally {
+      await preview.close();
+    }
+  }
+}
+
+async function checkDraftLink(page, base) {
+  const click = name => page.getByRole("button", { name, exact: true }).click();
+  const note = "A & B? #1 + 50%\nEt après ? حجز";
+  await click("Add comment");
+  await click("Toggle queue");
+  await page.getByRole("textbox", { name: "Comment text" }).fill(note);
+  await click("Done");
+  await click("Review 1 comment");
+
+  // T3's file preview intercepts top-frame web links. Inspect the anchor without opening it.
+  const link = page.getByRole("link", { name: "Open draft in T3" });
+  assert(await link.evaluate(el => el instanceof HTMLAnchorElement && (!el.target || el.target === "_self")));
+  const href = await link.getAttribute("href");
+  const draft = "example/store #42 @ abc1234\n\n1. Email delivery · Online\nsrc/send.ts:14-17\n> Toggle queue\n" + note;
+  assert.equal(href, `${base}/test-env/test-thread?prompt=${encodeURIComponent(draft)}`);
+  await click("Copy draft");
+  assert.equal(await page.locator("textarea[readonly]").inputValue(), new URL(href).searchParams.get("prompt"));
 }
 
 async function checkTouch(phone) {
