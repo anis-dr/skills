@@ -24,7 +24,15 @@ export async function checkReviewNotes(page, agent) {
     return url.searchParams.get("prompt");
   };
 
-  await button("Add comment").press("Enter");
+  const launcherButton = button("Add comment");
+  const initial = page.viewportSize();
+  const wide = await launcherButton.boundingBox();
+  await page.setViewportSize({width: 930, height: 790});
+  const compact = await launcherButton.boundingBox();
+  const column = await page.locator("section").boundingBox();
+  assert(wide.width > compact.width && compact.x >= column.x + column.width);
+  await page.setViewportSize(initial);
+  await launcherButton.press("Enter");
   await button("Cancel placement").waitFor();
   assert.match(await page.locator("[data-notes] [role=status]").innerText(), /Enter to place a comment/);
   assert(await page.locator("h1").evaluate(el => document.activeElement === el));

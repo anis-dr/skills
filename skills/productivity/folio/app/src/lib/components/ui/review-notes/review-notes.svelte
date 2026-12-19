@@ -215,7 +215,7 @@
     {:else}
       <Button data-add-comment aria-label={action} title={action} onclick={start} class="min-h-11 min-w-11 rounded-full px-3 shadow-none">
         <AddIcon aria-hidden="true" class="size-5"/>
-        {#if !comments.length || selected}<span class={selected ? "" : "max-sm:sr-only"}>{action}</span>{/if}
+        {#if !comments.length || selected}<span class={selected ? "" : "max-[1200px]:sr-only"}>{action}</span>{/if}
       </Button>
       {#if comments.length}
         <span class="h-4 w-px bg-background/35"></span>
