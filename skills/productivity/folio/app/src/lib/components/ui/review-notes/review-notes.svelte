@@ -165,9 +165,9 @@
         </Popover.Trigger>
         <Popover.Content initialFocus="textarea" collisionPadding={12} sideOffset={10}
           side={point && document.documentElement.clientWidth >= 800 ? "right" : "bottom"}
-          class="group/editor w-[22rem] gap-0 rounded-2xl p-0 data-[presentation=sheet]:w-full data-[presentation=sheet]:max-w-full data-[presentation=sheet]:rounded-b-none data-[presentation=sheet]:pb-[env(safe-area-inset-bottom)]">
+          class="comment-editor group/editor w-[22rem] gap-0 rounded-2xl p-0 data-[presentation=sheet]:w-full data-[presentation=sheet]:max-w-full data-[presentation=sheet]:rounded-b-none data-[presentation=sheet]:pb-[env(safe-area-inset-bottom)]">
           <div aria-hidden="true" class="mx-auto mt-2 hidden h-1 w-9 shrink-0 rounded-full bg-track group-data-[presentation=sheet]/editor:block"></div>
-          <div {@attach node => keepPinVisible(node, findPin(comment.id))}
+          <div {@attach node => keepPinVisible(node, findPin(comment.id), comment.anchor)}
             class="flex min-h-12 shrink-0 items-center justify-between gap-2 ps-4 pe-1.5">
             <Popover.Title class="flex min-w-0 items-center gap-2">
               <CommentPin number={index + 1}/>
@@ -229,5 +229,16 @@
 </div>
 
 <style>
+  :global(.page:has([data-notes])) {
+    position: relative;
+    top: var(--comment-shift, 0px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.page:has([data-notes])) { transition: top var(--dur-medium) ease-in-out; }
+  }
+  /* Continue the sheet behind the translucent iOS keyboard toolbar. */
+  :global(.comment-editor[data-presentation="sheet"]) {
+    box-shadow: 0 min(var(--keyboard-inset, 0px), 6rem) 0 var(--paper), var(--shadow-overlay);
+  }
   :global(main:has([data-placing]) :not([data-notes], [data-notes] *)) { cursor: crosshair !important; }
 </style>

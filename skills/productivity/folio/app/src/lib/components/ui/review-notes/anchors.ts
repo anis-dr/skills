@@ -87,31 +87,58 @@ export function pinPositions(anchors: Anchor[], layer: HTMLElement): Position[] 
   return placed;
 }
 
-// A phone keyboard can cover the spot the reader just picked. Leave enough room
-// to bring even the last line of the document above the sheet.
-export function keepPinVisible(header: HTMLElement, pin: HTMLElement | null) {
+// The SDK locks the page underneath a sheet. Scrolling it during keyboard focus
+// makes WebKit pan the visual viewport again, sometimes hiding the sheet itself.
+export function keepPinVisible(header: HTMLElement, pin: HTMLElement | null, anchor: Anchor) {
   const sheet = header.closest<HTMLElement>("[data-presentation]");
-  const notes = pin?.closest<HTMLElement>("[data-notes]");
-  if (!sheet || !pin || !notes) return;
+  const page = pin?.closest<HTMLElement>(".page");
+  if (!sheet || !pin || !page) return;
   const viewport = window.visualViewport;
+  let previousHeight = viewport?.height ?? window.innerHeight;
   const fit = () => {
     if (sheet.dataset.presentation !== "sheet") return;
     const top = viewport?.offsetTop ?? 0;
-    const height = (viewport?.height ?? window.innerHeight) - sheet.offsetHeight;
+    const height = viewport?.height ?? window.innerHeight;
+    const bottom = top + height - sheet.offsetHeight;
+    // Rapid keyboard resizes can snap an open sheet to its closed position.
+    // Only correct the sheet's own scroller when it has disappeared entirely.
+    if (height > previousHeight && sheet.hasAttribute("data-open") && sheet.dataset.driver === "scroll-snap") {
+      const panel = sheet.getBoundingClientRect();
+      if (panel.top >= top + height) {
+        sheet.closest<HTMLElement>('[data-slot="popover-viewport"]')?.scrollBy({
+          top: panel.bottom - (top + height), behavior: "instant",
+        });
+      }
+    }
+    previousHeight = height;
     const rect = pin.getBoundingClientRect();
-    if (height < rect.height || (rect.top >= top + 8 && rect.bottom + 52 <= top + height)) return;
-    const delta = rect.bottom - (top + Math.max(rect.height + 8, height * 0.4));
-    const missing = window.scrollY + delta + window.innerHeight - document.documentElement.scrollHeight;
-    if (missing > 0) notes.style.paddingBottom = Math.ceil(notes.offsetHeight + missing) + "px";
-    window.scrollBy({ top: delta, behavior: "instant" });
+    const target = anchor.element.getBoundingClientRect();
+    const line = parseFloat(getComputedStyle(anchor.element).lineHeight) || 24;
+    const selected = anchor.range?.getClientRects()[0];
+    const point = target.top + target.height * anchor.offset.y;
+    const passage = selected?.bottom ?? Math.min(target.bottom, Math.max(target.top + 2 * line, point + line / 2));
+    // Measure from the reading position even during a previous adjustment.
+    const current = parseFloat(getComputedStyle(page).top) || 0;
+    const min = top + 8 - (rect.top - current);
+    const max = bottom - 8 - (Math.max(rect.bottom, passage) - current);
+    const shift = Math.max(min, Math.min(0, max));
+    page.style.setProperty("--comment-shift", Math.round(shift) + "px");
   };
-  const observer = new ResizeObserver(fit);
+  let frame = 0;
+  function schedule() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(fit);
+  }
+  const observer = new ResizeObserver(schedule);
   observer.observe(sheet);
-  viewport?.addEventListener("resize", fit);
+  viewport?.addEventListener("resize", schedule);
+  viewport?.addEventListener("scroll", schedule);
   return () => {
-    viewport?.removeEventListener("resize", fit);
+    viewport?.removeEventListener("resize", schedule);
+    viewport?.removeEventListener("scroll", schedule);
+    cancelAnimationFrame(frame);
     observer.disconnect();
-    notes.style.removeProperty("padding-bottom");
+    page.style.removeProperty("--comment-shift");
   };
 }
 

@@ -158,6 +158,9 @@ export async function checkReviewNotes(page, agent) {
     await phone.goto(page.url());
     await phone.waitForFunction(() => !!window.__folioProbe);
     await checkTouch(phone);
+    await phone.reload();
+    await phone.waitForFunction(() => !!window.__folioProbe);
+    await checkKeyboard(phone);
   } finally {
     await phone.close();
   }
@@ -248,4 +251,40 @@ async function checkTouch(phone) {
   await field.waitFor({ state: "hidden" });
   await tap("Edit comment 1");
   assert.equal(await field.inputValue(), "Second note");
+}
+
+// In WKWebView the keyboard shrinks only the visual viewport. Start at the
+// document end, where adding temporary scroll space used to lose the reader's place.
+async function checkKeyboard(phone) {
+  await phone.addStyleTag({ content: "section { margin-top: 1100px } main { padding-bottom: 160px }" });
+  const position = await phone.evaluate(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+    return { y: scrollY, height: document.documentElement.scrollHeight };
+  });
+  assert(position.y > 0);
+  const passage = phone.locator("section p");
+  const original = await passage.boundingBox();
+  const tap = name => phone.getByRole("button", { name, exact: true }).tap();
+  await tap("Add comment");
+  await passage.tap();
+  const field = phone.getByRole("textbox", { name: "Comment text" });
+  await field.fill("Check the receipt");
+  for (const height of [660, 400, 360, 400, 660, 400]) {
+    await phone.evaluate(height => {
+      Object.defineProperty(visualViewport, "height", { configurable: true, value: height });
+      visualViewport.dispatchEvent(new Event("resize"));
+    }, height);
+    await phone.waitForFunction(({ height, original }) => {
+      const sheet = document.querySelector('[data-presentation="sheet"]').getBoundingClientRect();
+      const passage = document.querySelector("section p").getBoundingClientRect();
+      const expected = Math.min(original.y, sheet.top - 8 - original.height);
+      return Math.abs(sheet.bottom - height) < 1 && Math.abs(passage.top - expected) < 1;
+    }, { height, original });
+    assert.deepEqual(await phone.evaluate(() => ({ y: scrollY, height: document.documentElement.scrollHeight })), position);
+    assert(await field.evaluate(el => document.activeElement === el));
+  }
+  await tap("Done");
+  await field.waitFor({ state: "hidden" });
+  assert.deepEqual(await passage.boundingBox(), original);
+  assert.equal(await phone.evaluate(() => scrollY), position.y);
 }
