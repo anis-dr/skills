@@ -35,6 +35,8 @@ The route most work travels. You have an idea and want it built.
 
    **`/reflect`** is its sibling for skills: it reads the session's transcript, and each durable lesson becomes an edit to a skill the session used, applied after you approve. `/retro` fixes the repo's environment, `/reflect` fixes the skills; each hands the other's findings back to you.
 
+   **`/friction`** reports up to two concrete slowdowns at handoff. With recording enabled, a separate review groups repeated problems by cause.
+
    **`/omp-session-retro`** does both over days or months of sessions across omp, Claude Code, Codex, Cursor and pi: one report with environment findings and skill findings kept apart.
 
 ### Context hygiene

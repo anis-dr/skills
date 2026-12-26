@@ -89,6 +89,7 @@ Add `-g` to install into your user folder instead of the current project. Not su
 - [estimate](skills/engineering/estimate/SKILL.md): Ranged, calibrated estimates for agent runs, tickets and quotes
 - [fable-5-2-prompt-audit](skills/engineering/fable-5-2-prompt-audit/SKILL.md): Audit the prompts and instructions in a project for lines written for earlier Claude models that Anthropic says to reconsider on Claude Fable 5.2: standing delegation rules, token budgets written into the prompt, harness code that edits earlier turns, "treat that answer as done" lines, think-less instructions, hard style limits, and cautions that have piled up in notes and memory.
 - [file-structure](skills/engineering/file-structure/SKILL.md): Place, name and tidy files so the tree explains the code
+- [friction](skills/engineering/friction/SKILL.md): Report task slowdowns and group recurring problems
 - [git-split-amended-followup](skills/engineering/git-split-amended-followup/SKILL.md): Split an amended fix into its own follow-up commit
 - [how](skills/engineering/how/SKILL.md): Use for "how does X work", code walkthroughs before changing something, and placement / ownership / layering questions ("where should this live", "which package owns this", "is this the right layer").
 - [likec4-postcss-isolation](skills/engineering/likec4-postcss-isolation/SKILL.md): Stop root PostCSS config breaking likec4 serve

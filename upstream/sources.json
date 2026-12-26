@@ -1596,6 +1596,11 @@
     "commit": "019a6a20592c10bf92869e5740368f578a9997fd"
   },
   {
+    "name": "friction",
+    "bucket": "engineering",
+    "mode": "ours"
+  },
+  {
     "name": "catch-up",
     "bucket": "productivity",
     "mode": "ours"
