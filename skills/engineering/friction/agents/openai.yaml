@@ -1,0 +1,3 @@
+interface:
+  display_name: "Friction"
+  short_description: "Report task slowdowns and group recurring problems"
