@@ -127,6 +127,26 @@ class FrictionTest(unittest.TestCase):
         self.assertEqual(self.server.requests, [])
         self.assertEqual(self.pending(), [])
 
+    def test_capture_identifies_ignored_causes_per_complaint(self):
+        self.server.answer = (200, dict(ok=True, ignoredTitles=["Missing database"], private="other"))
+        other = dict(excerpt="Another problem", source=dict(projectId="web", projectName="Web"))
+        result = self.cli("capture", dict(TASK, complaints=TASK["complaints"] + [other]))
+        self.assertEqual([json.loads(line) for line in result.splitlines()], [
+            {"complaint": 1, "ignoredTitles": ["Missing database"]},
+            {"complaint": 2, "ignoredTitles": ["Missing database"]},
+        ])
+        self.assertEqual(self.pending(), [])
+
+    def test_ignore_hints_do_not_leak_through_flush_or_prevent_acknowledgment(self):
+        self.server.answer = (503, {})
+        self.cli("capture", TASK)
+        self.server.answer = (200, dict(ok=True, ignoredTitles=["Missing database"]))
+        self.assertEqual(self.cli("flush"), "")
+        for titles in ["other", None, [None, " ", "password=hunter2", "x" * 301]]:
+            self.server.answer = (200, dict(ok=True, ignoredTitles=titles))
+            self.assertEqual(self.cli("capture", TASK), "")
+        self.assertEqual(self.pending(), [])
+
     def test_only_explicit_acknowledgment_clears_pending(self):
         for status in (302, 409, 200):
             self.server.answer = (status, dict(error="private content"))

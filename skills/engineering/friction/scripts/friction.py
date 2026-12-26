@@ -116,9 +116,20 @@ def enqueue(observation):
     return path
 
 
-def deliver(port, paths):
+def show_ignored_titles(result, position):
+    # Only return matching context for the current handoff. Ignore malformed optional hints.
+    titles = result.get("ignoredTitles")
+    if not isinstance(titles, list):
+        return
+    safe = [title for title in titles if isinstance(title, str) and title.strip()
+            and len(title) <= 300 and not SENSITIVE.search(title)]
+    if safe:
+        print(json.dumps({"complaint": position, "ignoredTitles": safe}))
+
+
+def deliver(port, paths, *, capture=False):
     errors = []
-    for path in paths:
+    for position, path in enumerate(paths, 1):
         try:
             data = json.loads(path.read_bytes())
         except FileNotFoundError:
@@ -128,8 +139,10 @@ def deliver(port, paths):
             continue
         try:
             check_text(json.dumps(data, ensure_ascii=False))
-            request(port, "observations", data)
+            result = request(port, "observations", data)
             path.unlink(missing_ok=True)
+            if capture:
+                show_ignored_titles(result, position)
         except Offline:
             print("Receiver unavailable. Undelivered observations queued for retry.")
             break
@@ -150,7 +163,7 @@ def main():
     if command == "capture":
         items = observations(json.load(sys.stdin))
         PENDING.mkdir(mode=0o700, exist_ok=True)
-        deliver(port, [enqueue(item) for item in items])
+        deliver(port, [enqueue(item) for item in items], capture=True)
     elif command == "flush":
         deliver(port, sorted(PENDING.glob("*.json")))
     elif command == "read":
