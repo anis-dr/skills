@@ -1,6 +1,6 @@
 ---
 name: friction
-description: "Report up to two concrete problems that slowed a task, including repeated user corrections. Use at handoff when the user wants ongoing friction reporting, or when asked to collect, triage or resolve agent complaints."
+description: "Report up to two unresolved problems that slowed a task, including repeated user corrections. Use at handoff when the user wants ongoing friction reporting, or when asked to collect, triage or resolve agent complaints."
 ---
 
 # Friction
@@ -8,10 +8,11 @@ description: "Report up to two concrete problems that slowed a task, including r
 ## Finish a task
 
 1. Identify avoidable work. Look for retries, broken setup, misleading instructions, duplicate effort, review churn and times the user had to repeat themselves. Skip routine work, speculative improvements and complaints about the user.
-2. If handing off, give the coordinator your observations with evidence. Only the coordinator or a solo agent records the result. Group by cause across the entire task. Prefer repeated user intervention, blocked work and measured cost. Keep at most two. Never classify threads by role.
-3. If nothing qualifies, stop. Fix in-scope problems as usual and leave unrelated work for triage. Respect exact reply formats. For read-only work give feedback in the reply only, with no writes or tool calls for recording.
-4. For an authorized write task with recording enabled, follow [capture](references/capture.md) once before the final reply. Record recurrences even when ignored. Keep a confirmed match to an ignored cause out of the reply. Report queued or failed delivery briefly. A recording failure must never suppress feedback or turn a completed task into a failed one.
-5. If any complaints remain, include **Complaints** even on success. Say what happened, what it cost and how to prevent it. Count observed failures or corrections if elapsed time is unknown. Never invent numbers. Always disclose blockers, risks and failed verification in the task result, even for an ignored cause.
+2. Fix in-scope problems as usual. At handoff, skip any cause fixed and verified during the task. Mention a relevant fix in the task result. A retry that passes without a change, a workaround or an unverified fix leaves the cause open.
+3. Hand remaining observations and evidence to the coordinator. Only the coordinator or a solo agent records complaints. Group by cause across the entire task and recheck what still needs work before choosing up to two. Prioritize repeated user intervention, blocked work and measured cost. Never classify threads by role.
+4. If nothing remains, skip capture and the complaints section. Respect exact reply formats. Keep read-only feedback in the reply only.
+5. For an authorized write task with recording enabled, follow [capture](references/capture.md) once before the final reply. Record unresolved recurrences even when ignored. Keep a confirmed match to an ignored cause out of the reply. Report queued or failed delivery briefly. A recording failure must never suppress feedback or turn a completed task into a failed one.
+6. If any complaints remain, include **Complaints** even on success. Say what happened, what it cost and how to prevent it. Count observed failures or corrections if elapsed time is unknown. Never invent numbers. Always disclose blockers, risks and failed verification in the task result, even for an ignored cause.
 
 Example:
 

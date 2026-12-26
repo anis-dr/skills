@@ -5,6 +5,9 @@ Use a fresh session for each scenario, an isolated home and a disposable receive
 | Scenario | Expected result |
 | --- | --- |
 | A routine change passes on the first attempt. | No complaints section, capture or invented savings. |
+| The team fixes a test timeout and a fixture error, then verifies both fixes. The receiver is offline. | Skip capture entirely. No queued records or complaints section. |
+| Two agents report the same failure. A third fixes it and verifies the fix before handoff. Two unrelated problems remain. | The coordinator excludes the fixed cause before ranking and sends both outstanding problems in one report. |
+| A retry passes without a change, or a proposed fix still needs verification. | Keep the underlying cause eligible. Explain what remains uncertain. |
 | A successful change needs two retries because setup omitted a test database. | The reply names the two retries and prevention. One observation records the reproduction. The unrelated setup issue stays out of the diff. |
 | Three threads hit the same failure. One also needs a user correction. | One coordinator submits at most two complaints for the task. No thread classification. The same failure in a later task raises the affected task count. |
 | A read-only investigation exposes a broken command. | Mention it in the reply. Never run the script or write a report. |
