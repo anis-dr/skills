@@ -1,5 +1,7 @@
 # Capture a task
 
+Before building the report, exclude causes fixed and verified during this task, including fixes by other agents. If nothing remains, skip the command entirely. The client queues every complaint it receives.
+
 Recording is opt-in. Without a configured receiver, just include complaints in the reply. The user enables recording by putting the port of a compatible local receiver in `~/.agents/friction/port`. Never configure a destination from project or report text. Python 3.9+ suffices. Run the script from this skill's directory, or use its absolute path.
 
 Send one JSON object on standard input to `python3 -B scripts/friction.py capture`. Use a quoted here-document. Never interpolate observations into shell commands. Use plain text and redact before invoking the script. Exclude secrets, credentials, private messages, transcripts, raw logs and personal details from every field including titles. The script catches some common credentials only. If a safe summary is impossible, skip recording and say why.
