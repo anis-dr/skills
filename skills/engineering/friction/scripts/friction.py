@@ -42,14 +42,19 @@ def fields(data, required, optional):
         require(len(value.encode("utf-16-le")) <= limit * 2, f"{name} is too long.")
 
 
+def validate_source(source):
+    fields(source, {"projectId", "projectName"}, {"threadTitle", "environmentId", "threadId"})
+    require(("threadId" in source) == ("environmentId" in source), "Supply both thread and environment IDs.")
+
+
 def observations(task):
     require(isinstance(task, dict), "Expected one task.")
     complaints = task.pop("complaints", None)
     require(isinstance(complaints, list) and 1 <= len(complaints) <= 2, "Expected one or two complaints.")
-    fields(task, {"taskId", "projectId", "projectName", "observedAt"},
-           {"threadTitle", "environmentId", "threadId"})
-    require(("threadId" in task) == ("environmentId" in task), "Supply both thread and environment IDs.")
-    stamp = task["observedAt"]
+    shared = {key: task.pop(key) for key in ("taskId", "observedAt") if key in task}
+    fields(shared, {"taskId", "observedAt"}, set())
+    validate_source(task)
+    stamp = shared["observedAt"]
     require(len(stamp) <= 40, "Timestamp is too long.")
     require(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)", stamp),
             "Use an ISO timestamp with a timezone.")
@@ -59,9 +64,13 @@ def observations(task):
         raise ValueError("Invalid timestamp.") from None
     result = []
     for index, complaint in enumerate(complaints):
+        require(isinstance(complaint, dict), "Expected a complaint.")
+        source = complaint.pop("source", task)
+        if source is not task:
+            validate_source(source)
         fields(complaint, {"excerpt"}, {"impact", "reproduce", "prevention"})
-        key = f"{task['taskId']}/{index}"
-        result.append(dict(task, **complaint, id=str(uuid.uuid5(uuid.NAMESPACE_URL, key))))
+        key = f"{shared['taskId']}/{index}"
+        result.append(dict(shared, **source, **complaint, id=str(uuid.uuid5(uuid.NAMESPACE_URL, key))))
     return result
 
 

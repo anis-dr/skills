@@ -76,6 +76,18 @@ class FrictionTest(unittest.TestCase):
         self.assertNotEqual(first[1]["id"], second[1]["id"])
         self.assertEqual(self.pending(), [])
 
+    def test_distinct_sources_share_one_task_without_inheriting_thread_metadata(self):
+        source = dict(projectId="web", projectName="Website", environmentId="local", threadId="thread:55")
+        task = dict(TASK, environmentId="local", threadId="thread:42", threadTitle="Fix tests",
+                    complaints=TASK["complaints"] + [dict(excerpt="The screenshot was unstyled.", source=source)])
+        self.cli("capture", task)
+        first, second = [data for _, data in self.server.requests]
+        self.assertEqual(first["threadId"], "thread:42")
+        self.assertEqual(first["taskId"], second["taskId"])
+        self.assertEqual({key: second[key] for key in source}, source)
+        self.assertNotIn("threadTitle", second)
+        self.assertNotIn("source", second)
+
     def test_offline_concurrent_capture_and_flush(self):
         self.server.answer = (404, {})
         with ThreadPoolExecutor(4) as pool:
@@ -102,6 +114,7 @@ class FrictionTest(unittest.TestCase):
 
     def test_validation_precedes_writes(self):
         for invalid in [dict(threadId="no-environment"), dict(complaints=TASK["complaints"] * 3),
+                        dict(complaints=[dict(excerpt="a", source=dict(projectId="web", projectName="Web", taskId="other"))]),
                         dict(threadTitle="password=hunter2"), dict(projectId="../escape"),
                         dict(observedAt="yesterday"), dict(complaints=[dict(excerpt="a", role="x")]), dict(complaints=[{}, {}]), dict(transcript="private")]:
             self.assertNotIn("hunter2", self.cli("capture", dict(TASK, **invalid), 1))
