@@ -15,7 +15,15 @@ Group observations by verified cause. Look for matches across **all** findings, 
 | Seen | Continue normal review. A new task clears the mark. Edits and retries from the same task leave it in Seen. |
 | No match | Create a finding only from current ungrouped evidence. Never reconstruct a deleted finding from previous runs, links or cached reports. A future occurrence can start fresh. |
 
-Recheck active findings against evidence on the target branch, related issues and PRs. Separate facts from guesses. Do not run reproductions with side effects during read-only triage. Use `waiting` for decisions only, `review` for open fixes, `watching` for other outstanding problems, and `resolved` only after confirming a fix on the target branch. A closed PR alone proves nothing. Keep linked PRs current. Include a concrete recommendation and tradeoff for decisions.
+## Verify fixes on every review
+
+Recheck active findings and related issues even on a quiet night. Include Seen and waiting findings. Leave manual resolutions (`resolvedByOwner`) alone until a new task reports the cause. For reopened or recurring problems, require fresh evidence that the fix covers the recurrence. Never close them again solely on the previous merge.
+
+1. Start with the finding's `prs`. For every follow-up in `threads`, list its PRs using the recorded environment and thread IDs, including settled threads and merged or closed PRs. Follow pagination. Keep the original report separate. Only associate PRs that address this cause in the owning project. Deduplicate by canonical URL.
+2. Refresh each PR from the forge. Check the actual target branch for the fix and relevant regression coverage. A settled thread, a cached state, a closed PR or a merge alone cannot establish resolution. Check for reverts, partial fixes and later reports.
+3. When the fix is present and covers the cause, publish `resolved` on the same finding. Include the merged fix in `prs` when applicable. Record the target branch and the evidence checked in `facts`. Remove obsolete requests for review or a decision. If verification fails, keep the finding active and record the missing check. Never replace a manual resolution with a PR state.
+
+Keep linked PRs current. Use `waiting` only for decisions, `review` for open fixes and `watching` for other outstanding problems. Separate facts from guesses. Include a concrete recommendation and tradeoff for decisions. Do not run reproductions with side effects during triage.
 
 ## Publish and verify
 
@@ -39,7 +47,7 @@ With permission to update the backlog, send the following shape as JSON on stdin
 }
 ```
 
-Use one stable ID per cause and one owning project. Include only changed findings. Send full fields as shown, with new observation IDs only and the full current PR list. Each PR needs `url` (canonical GitHub pull request URL), `title` and `state` (`open`, `merged` or `closed`). Omit server fields including `ignored`, `archived`, `resolvedAt`, `seen`, counts, timestamps and nested observations. At least one observation is required for a new finding. Never move an observation between causes. Use 1–20 facts, at most 300 characters per title or summary and 2,000 per fact or next step. Keep each update under 1 MiB, 200 findings, 1,000 new observations and 50 PRs per finding. Read the new revision between batches. Use an empty findings list for a successful quiet check.
+Use one stable ID per cause and one owning project. Include only changed findings. Send full fields as shown, with new observation IDs only and the full current PR list. Each PR needs `url` (canonical GitHub pull request URL), `title` and `state` (`open`, `merged` or `closed`). Omit server fields including `ignored`, `archived`, `resolvedAt`, `resolvedByOwner`, `threads`, `seen`, counts, timestamps and nested observations. At least one observation is required for a new finding. Never move an observation between causes. Use 1–20 facts, at most 300 characters per title or summary and 2,000 per fact or next step. Keep each update under 1 MiB, 200 findings, 1,000 new observations and 50 PRs per finding. Read the new revision between batches. Use an empty findings list for a successful quiet check.
 
 The list already shows task and project counts. Use the summary for measured impact or PR state, or leave it empty. Include the reproduction and cost in the facts when known.
 
